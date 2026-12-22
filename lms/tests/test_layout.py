@@ -83,5 +83,5 @@ def test_small_input_class_never_matches_a_container():
 
 def test_header_has_a_logo_and_favicon(client):
     html = client.get('/login').text
-    assert re.search(r'<div class="brandbar"><a class="site" href="/courses"><img src="/static/orangebd-logo.png"', html)
+    assert re.search(r'<div class="brandbar"><a class="site" href="/courses"><img src="/static/orangebd-logo\.png\?v=[0-9a-f]{12}"', html)
     assert 'rel="icon"' in html and client.get('/favicon.ico').status_code == 200

@@ -42,7 +42,7 @@
 
 <section id="allteams"><h2>All teams in this course</h2>
 {% set interactive = False %}{% include 'student/_matrix.html' %}</section>
-<script src="/static/teams.js"></script>
+<script src="{{ asset('teams.js') }}"></script>
 
 {% if feature('github') %}<details class="card"><summary>Team repository (for the software work)</summary>
 <p class="small">The code, branches and pull requests live in your team repository on GitHub. Save its address here so teachers can find it; nothing else is needed from GitHub for team admin.</p>
@@ -75,14 +75,14 @@
 </fieldset>
 <p class="selected small" id="seatchoice" aria-live="polite">Selected team: none yet.</p>
 <p><button class="btn">Confirm and join team</button></p></form></section>
-<script src="/static/teams.js"></script>
+<script src="{{ asset('teams.js') }}"></script>
 {% elif rules.mode == 'invite' and state == 'open' %}
 <h2>Ask to join a team</h2>
 {% if open_teams %}<table><tr><th>Team</th><th>Members</th><th></th></tr>{% for n, size in open_teams %}<tr><td>{{ n }}</td><td>{{ size }} of {{ rules.max_size }}</td>
 <td>{% if my_requests|selectattr('team', 'equalto', n)|list %}asked{% else %}<form class="inline" method="post" action="/student/team/request"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="team" value="{{ n }}"><button class="btn small secondary">Ask to join</button></form>{% endif %}</td></tr>{% endfor %}</table>
 {% else %}<p class="muted">No team has a free place to ask about yet.{% if rules.allow_create %} You can create a team below.{% endif %}</p>{% endif %}
 {% elif state != 'open' %}<div class="note"><p>{% if state == 'off' %}Your teacher puts students into teams in this course. You will see your team here as soon as you are placed.{% elif state == 'not_open' %}Team formation opens {{ opens|dt if opens else 'later' }}. Come back then: this page will let you choose or create a team.{% elif state == 'closed' %}The team deadline has passed. Ask your teacher to place you in a team{% if feature('discussions') %} (for example in <a href="/discussions">Discussions</a>){% endif %}.{% else %}Teams are locked by the teacher. Ask your teacher if you need a change.{% endif %}</p></div>
-<h2>Teams so far</h2>{% set interactive = False %}{% include 'student/_matrix.html' %}<script src="/static/teams.js"></script>{% endif %}
+<h2>Teams so far</h2>{% set interactive = False %}{% include 'student/_matrix.html' %}<script src="{{ asset('teams.js') }}"></script>{% endif %}
 
 {% if state == 'open' and rules.allow_create %}<section class="card" id="create"><h2>Create a team</h2>
 <p class="small muted">You become its first member. Then invite classmates from your team page.</p>

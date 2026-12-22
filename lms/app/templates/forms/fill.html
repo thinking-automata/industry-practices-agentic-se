@@ -29,5 +29,5 @@
 {% else %}<input type="hidden" name="agree" value="1"><p>When your team agrees on the charter, each member signs it here.</p><button class="btn small">I agree and sign</button>{% endif %}</form>{% endif %}
 {% if history %}<details class="card"><summary>Submission history ({{ history|length }})</summary><ul class="small">{% for h in history %}<li>{{ h.submitted_at|dt }}</li>{% endfor %}</ul></details>{% endif %}
 <p><a href="/reflections">← All reflections and documents</a></p>
-<script src="/static/forms.js"></script>
+<script src="{{ asset('forms.js') }}"></script>
 {% endblock %}

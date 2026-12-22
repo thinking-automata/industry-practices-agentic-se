@@ -60,7 +60,30 @@ from . import policy as _policy  # noqa: E402
 
 templates.env.filters.update(dt=fmt_dt, isodt=iso_dt, date=lambda d: fmt_dt(d, False), local_input=local_input, size=logic.human_size,
                              num=lambda x: ('%g' % round(x, 2)) if x is not None else '–')
-templates.env.globals.update(version=__version__, course_site=config.COURSE_SITE, state_text=logic.STATE_TEXT,
+import functools as _ft
+import hashlib as _hl
+import os as _os
+
+_STATIC = _os.path.join(_os.path.dirname(__file__), 'static')
+
+
+@_ft.lru_cache(maxsize=256)
+def asset(path):
+    """2.11.1: /static/<path>?v=<content hash>. A new file content gives a new URL, so no browser keeps an old copy after a
+    release; the server sends versioned URLs as immutable for a year."""
+    path = str(path).lstrip('/')
+    full = _os.path.realpath(_os.path.join(_STATIC, path))
+    try:
+        if not full.startswith(_os.path.realpath(_STATIC) + _os.sep):
+            raise OSError
+        with open(full, 'rb') as fh:
+            v = _hl.sha256(fh.read()).hexdigest()[:12]
+    except OSError:
+        v = __version__
+    return f'/static/{path}?v={v}'
+
+
+templates.env.globals.update(asset=asset, version=__version__, course_site=config.COURSE_SITE, state_text=logic.STATE_TEXT,
                              type_labels=quizfmt.TYPE_LABELS, answer_text=quizfmt.answer_text, response_text=quizfmt.response_text,
                              owner_email=config.OWNER_ADMIN_EMAIL, units=_policy.units, unit=_policy.unit_label,
                              attempt_status=logic.attempt_status_text, may_void=logic.may_void,

@@ -44,6 +44,6 @@
 </tbody></table></div>{% else %}<p class="muted">{{ V.drill.empty }}</p>{% endif %}
 {% elif V.drill_hint %}<p class="muted small">{{ V.drill_hint }}</p>{% endif %}
 </section>
-<script src="/static/app.js"></script>
-<script src="/static/analytics.js"></script>
+<script src="{{ asset('app.js') }}"></script>
+<script src="{{ asset('analytics.js') }}"></script>
 {% endblock %}

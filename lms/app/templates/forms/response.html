@@ -12,6 +12,6 @@
 <label class="plain"><input type="checkbox" name="release" value="1" {{ 'checked' if r.feedback_released and not use_ai }}> Release to the {{ 'team' if r.team else 'student' }} now</label>
 <p><button class="btn small">Save feedback</button></p></form>
 {% if r.status == 'submitted' and ai_ok %}<form method="post" action="/teacher/forms/response/{{ r.id }}/ai-feedback" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Draft feedback with AI (on this server)</button></form>{% endif %}
-<script src="/static/app.js"></script>{% endif %}
+<script src="{{ asset('app.js') }}"></script>{% endif %}
 <p><a href="/teacher/forms/{{ t.id }}?week={{ r.week }}">← Back</a></p>
 {% endblock %}

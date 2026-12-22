@@ -34,6 +34,11 @@ async def guard(request: Request, call_next):
         telemetry.count_request(500, request.url.path)        # an unhandled error still counts as one
         raise
     telemetry.count_request(response.status_code, request.url.path)
+    if request.url.path.startswith('/static/'):              # 2.11.1: versioned assets are immutable; anything else revalidates
+        response.headers['Cache-Control'] = ('public, max-age=31536000, immutable' if request.query_params.get('v')
+                                             else 'no-cache')
+    elif response.headers.get('content-type', '').startswith('text/html'):
+        response.headers.setdefault('Cache-Control', 'no-cache')
     response.headers.setdefault('X-Content-Type-Options', 'nosniff')
     response.headers.setdefault('X-Frame-Options', 'DENY')
     response.headers.setdefault('Referrer-Policy', 'same-origin')

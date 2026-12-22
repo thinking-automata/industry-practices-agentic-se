@@ -22,5 +22,5 @@
   <p class="note">Submitted at {{ attempt.submitted_at|dt }}. Your teacher will release the results.</p>
 {% endif %}
 <p>{% if quiz.kind == 'practice' %}<a class="btn secondary" href="/student/quiz/{{ quiz.id }}">Practise again</a> {% endif %}<a href="/student/week/{{ quiz.week }}">← Back to week {{ quiz.week }}</a></p>
-<script src="/static/app.js"></script>
+<script src="{{ asset('app.js') }}"></script>
 {% endblock %}

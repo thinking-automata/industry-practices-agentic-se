@@ -22,7 +22,7 @@ def test_sketch_on_sign_in_pages(client, db, path):
     assert r.status_code == 200
     html = r.text
     assert 'class="has-sketch"' in html
-    assert '<script src="/static/login-sketch.js" defer></script>' in html
+    assert re.search(r'<script src="/static/login-sketch\.js\?v=[0-9a-f]{12}" defer></script>', html)      # 2.11.1: versioned
     assert re.search(r'<canvas id="sketch"[^>]*aria-hidden="true"', html)
     assert not re.search(r'<script(?![^>]*\bsrc=)[^>]*>', html), 'inline script'
     assert '<form method="post"' in html   # the form is still there

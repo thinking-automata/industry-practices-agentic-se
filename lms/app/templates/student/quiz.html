@@ -37,5 +37,5 @@
 {% endif %}
 <p><a href="{{ '/teacher/quiz/' ~ quiz.id if preview else '/student/week/' ~ quiz.week }}">← Back</a></p>
 {% if attempt and save_url %}<script type="application/json" id="quiz-draft">{{ draft|tojson }}</script>
-<script src="/static/quiz.js" defer></script>{% endif %}
+<script src="{{ asset('quiz.js') }}" defer></script>{% endif %}
 {% endblock %}

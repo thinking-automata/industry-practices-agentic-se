@@ -29,4 +29,4 @@
   <div class="small error" data-failed>{% if st.failed %}Failed: {% for f in st.failed %}{{ f.who }} ({{ f.error }}){{ '; ' if not loop.last }}{% endfor %}{% endif %}</div>
   {% endif %}
 </section>
-<script src="/static/batch.js"></script>
+<script src="{{ asset('batch.js') }}"></script>

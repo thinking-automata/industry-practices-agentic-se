@@ -25,5 +25,5 @@
 </tbody></table>
 <p class="small muted">Collector data is {{ snap.collector_age_s if snap.collector_age_s is not none else '?' }} s old. Under "reduce motion" the lines stay still and only colours change. <a href="/admin/architecture">Architecture (HLD and LLDs) →</a></p>
 <script type="application/json" id="grid-pos">{{ P|tojson }}</script>
-<script src="/static/grid.js" defer></script>
+<script src="{{ asset('grid.js') }}" defer></script>
 {% endblock %}

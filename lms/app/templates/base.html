@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}{{ title or 'Course LMS' }}{% endblock %} · {{ course.code if course else site.name }}</title>
-<link rel="icon" href="/static/orangebd-logo.png"><link rel="stylesheet" href="/static/style.css"></head><body{% block bodyclass %}{% endblock %}>
+<link rel="icon" href="{{ asset('orangebd-logo.png') }}"><link rel="stylesheet" href="{{ asset('style.css') }}"></head><body{% block bodyclass %}{% endblock %}>
 <a class="skip" href="#main">Skip to the page content</a>
 {% block backdrop %}{% endblock %}
-<div class="brandbar"><a class="site" href="/courses"><img src="{{ ('/brand/site/' ~ site.logo) if site.logo else '/static/orangebd-logo.png' }}" alt="">{{ site.name }}</a>
+<div class="brandbar"><a class="site" href="/courses"><img src="{{ ('/brand/site/' ~ site.logo) if site.logo else asset('orangebd-logo.png') }}" alt="">{{ site.name }}</a>
 {% if user and not user.must_change_password %}<a href="/courses">My courses</a>{% endif %}</div>
 {% if course and user and not user.must_change_password %}<div class="coursebar">{% for l in course.logos %}<img src="/brand/course/{{ course.id }}/{{ l }}" alt="">{% endfor %}
 <span class="ctitle">{{ course.code }} · {{ course.name }}</span><span class="muted">{{ course.semester_label }}{% if course.department %} · {{ course.department }}{% endif %}</span>
@@ -55,8 +55,8 @@
 {% for kind, text in flashes %}<div class="flash {{ kind }}">{{ text }}</div>{% endfor %}
 {% block content %}{% endblock %}
 </main>
-{% if tour %}<script type="application/json" id="tour-data">{{ tour|tojson }}</script><script src="/static/tour.js" defer></script>{% endif %}
-{% if user and not user.must_change_password %}<script src="/static/search.js" defer></script>{% endif %}
+{% if tour %}<script type="application/json" id="tour-data">{{ tour|tojson }}</script><script src="{{ asset('tour.js') }}" defer></script>{% endif %}
+{% if user and not user.must_change_password %}<script src="{{ asset('search.js') }}" defer></script>{% endif %}
 {% if user and not user.must_change_password and not hide_guide %}{% include 'assist/_guide.html' %}{% endif %}
 <footer>{% block footer %}{% if course %}{{ course.name }} · {{ course.department }}{% if course.partner %}, with {{ course.partner }}{% endif %} · {% endif %}{{ site.name }} {{ version }}{% endblock %}</footer>
 </body></html>

@@ -19,5 +19,5 @@
 <label for="dj">JSON draft</label><textarea id="dj" readonly>{{ draft }}</textarea>
 {% endif %}
 <p><a href="/teacher/ai/questions">← AI question drafts</a></p>
-<script src="/static/app.js"></script>
+<script src="{{ asset('app.js') }}"></script>
 {% endblock %}

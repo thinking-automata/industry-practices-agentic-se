@@ -4,6 +4,8 @@
 (function () {
   var root = document.getElementById('guide');
   if (!root) return;
+  // 2.11.1: if the stylesheet with the guide's rules is missing (an old cached copy), stay hidden instead of showing a raw panel
+  if (getComputedStyle(root).position !== 'fixed') return;
   var csrf = root.getAttribute('data-csrf'), path = root.getAttribute('data-path') || location.pathname;
   var launch = document.getElementById('guide-launch'), panel = document.getElementById('guide-panel'), body = document.getElementById('guide-body');
   var form = document.getElementById('guide-ask'), input = document.getElementById('guide-q'), where = document.getElementById('guide-where');

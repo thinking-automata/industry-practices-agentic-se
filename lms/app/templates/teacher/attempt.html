@@ -51,5 +51,5 @@
 <form class="inline" method="post" action="/teacher/answer/{{ r.ans.id }}/ai"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">AI Assessment</button></form>
 {% if r.ans.ai_points is not none and r.ans.manual_points != r.ans.ai_points %}<form class="inline" method="post" action="/teacher/answer/{{ r.ans.id }}/ai-accept"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small">Accept AI score {{ r.ans.ai_points|num }}</button></form>{% endif %}</div>{% endfor %}{% endif %}</div>{% endif %}{% endif %}
 {% endif %}
-<script src="/static/app.js"></script>
+<script src="{{ asset('app.js') }}"></script>
 {% endblock %}

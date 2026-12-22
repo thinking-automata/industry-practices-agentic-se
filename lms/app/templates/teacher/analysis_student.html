@@ -36,6 +36,6 @@
 <p class="row"><a class="btn small" href="/teacher/student/{{ A.student.id }}">Full student record</a> <a class="btn small secondary" href="/teacher/student/{{ A.student.id }}#feedback">Write a note to the student</a> <a class="btn small secondary" href="/teacher/analysis.csv?{{ A.query }}">Download (CSV)</a></p>
 {% if user.is_staff %}<form method="post" action="/assistant/explain"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="query" value="{{ A.query }}"><button class="btn small ai">✨ Explain this student's progress</button></form>{% endif %}
 </section>{% endif %}
-<script src="/static/app.js"></script>
-<script src="/static/analytics.js"></script>
+<script src="{{ asset('app.js') }}"></script>
+<script src="{{ asset('analytics.js') }}"></script>
 {% endblock %}

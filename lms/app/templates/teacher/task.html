@@ -38,5 +38,5 @@
 <label for="f_due_at">Due</label><input id="f_due_at" type="datetime-local" name="due_at" value="{{ t.due_at|local_input }}">
 <label class="plain"><input type="checkbox" name="active" value="1" {{ 'checked' if t.active }}> Active (students see it)</label>
 <p><button class="btn small">Save</button></p></form>
-<script src="/static/app.js"></script>
+<script src="{{ asset('app.js') }}"></script>
 {% endblock %}

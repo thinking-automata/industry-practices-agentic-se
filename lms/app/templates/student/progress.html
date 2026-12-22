@@ -26,5 +26,5 @@
 <tr><th>Overall so far</th><th>100%</th><th>{{ (mine.to_date ~ '%') if mine.to_date is not none else '–' }}</th></tr></table>
 <p class="muted small">"So far" counts only work that has been marked and released.</p></details>{% endif %}
 </section>
-<script src="/static/analytics.js"></script>
+<script src="{{ asset('analytics.js') }}"></script>
 {% endblock %}

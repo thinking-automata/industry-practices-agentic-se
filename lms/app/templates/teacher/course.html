@@ -70,5 +70,5 @@ Weighting is on <a href="/teacher/weights">Weighting</a>; quizzes on <a href="/t
 <label for="dr">Recipients (comma separated)</label><input type="text" id="dr" name="recipients" value="{{ dg.recipients|join(', ') }}">
 <p class="muted small">Last sent: {{ dg.last_sent or 'never' }}</p>
 <p><button class="btn">Save digest</button></p></form>
-<script src="/static/course_setup.js" defer></script>
+<script src="{{ asset('course_setup.js') }}" defer></script>
 {% endblock %}

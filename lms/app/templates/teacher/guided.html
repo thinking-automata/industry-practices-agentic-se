@@ -38,7 +38,7 @@
 <label for="sm">Streams (comma separated)</label><input id="sm" name="streams" value="{{ (st.streams or [])|join(', ') }}">
 <input type="hidden" name="sections" value="{{ (st.sections or [])|join(', ') }}">
 <p class="stepnav"><a class="btn secondary" href="?step=1">Back</a> <button class="btn">Save and continue</button></p></form>
-<script src="/static/course_setup.js" defer></script>
+<script src="{{ asset('course_setup.js') }}" defer></script>
 
 {% elif step == 3 %}
 <form method="post" action="/teacher/course/insights?return=guided&amp;step=3" class="card stepcard"><input type="hidden" name="csrf" value="{{ csrf }}">
