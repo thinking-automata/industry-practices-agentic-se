@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% set title = 'Home' %}
-{% from '_macros.html' import badge %}
+{% from '_macros.html' import badge, callout %}
 {% block content %}
 {% set todo = invites|length + overdue|length + quiz_todo|length + upcoming|length + (1 if needs_team else 0) + (1 if unread else 0) + forms_todo|length + peer_todo|length + my_tasks|length + (1 if meeting else 0) %}
 <div class="hello" data-tour="home"><h1>{{ home.greet }}, {{ home.first }}</h1>
@@ -9,7 +9,7 @@
 {% for n in reminders if n.kind not in ('team_invite', 'team_answer') %}<p class="note small">Reminder: {{ n.text }}{% if n.link %} <a href="{{ n.link }}">Open</a>{% endif %}</p>{% endfor %}
 {% if user.is_preview %}<p class="note">Staff preview record: you can take quizzes and submit work like a student, but this record is left out of every class statistic and export.</p>{% endif %}
 
-{% if nxt and not (home.team and nxt.url == '/student/team') %}<div class="card nextact" data-tour="next"><h2>Your next activity</h2><p class="big"><b>{{ nxt.title }}</b></p><p>{{ nxt.why }}</p><p><a class="btn" href="{{ nxt.url }}">{{ nxt.action }}</a></p></div>{% endif %}
+{% if nxt and not (home.team and nxt.url == '/student/team') %}<div class="nextact" data-tour="next">{% call callout('tip', 'Your next activity') %}<p class="big"><b>{{ nxt.title }}</b></p><p>{{ nxt.why }}</p><p><a class="btn" href="{{ nxt.url }}">{{ nxt.action }}</a></p>{% endcall %}</div>{% endif %}
 
 {% if home.team %}<div class="card teamneed" data-tour="team-card"><h2>Project team required</h2>
 {% set open_inv = invites|rejectattr('team', 'in', home.full_teams)|list %}<p>You have not joined a project team{% if open_inv %}, and {{ open_inv|length }} invitation{{ 's are' if open_inv|length > 1 else ' is' }} waiting for you{% endif %}.</p>

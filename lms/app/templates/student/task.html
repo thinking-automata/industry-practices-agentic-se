@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% set title = task.title %}
-{% block content %}
+{% from '_macros.html' import callout %}{% block content %}
 <h1>{{ task.title }}</h1>
 <p class="muted">{% if task.week %}{{ unit(task.week) }} · {% endif %}{% if task.due_at %}due {{ task.due_at|dt }}{% else %}no deadline{% endif %} · out of {{ task.max_points|num }} marks
 {% if task.due_at %} · late work: {% if task.late_policy == 'allow' %}accepted, marked late{% elif task.late_policy == 'penalty' %}accepted with {{ task.late_penalty }}% off{% else %}not accepted{% endif %}{% endif %}</p>
@@ -15,7 +15,7 @@
 {% endif %}
 
 {% if errors %}<div class="flash error">{% for e in errors %}{{ e }}<br>{% endfor %}</div>{% endif %}
-{% if blocked %}<p class="note">{{ blocked }}</p>
+{% if blocked %}{% call callout('warning') %}<p>{{ blocked }}</p>{% endcall %}
 {% else %}
 <h2>{{ 'Change my submission' if sub else 'Submit my work' }}</h2>
 <form method="post" action="/student/task/{{ task.id }}" enctype="multipart/form-data">
@@ -27,7 +27,7 @@
   {% endif %}
   <p><button class="btn">{{ 'Submit again' if sub else 'Submit' }}</button></p>
 </form>
-{% if task.due_at and task.due_at < now %}<p class="muted small">The deadline has passed, so this will be marked late.</p>{% endif %}
+{% if task.due_at and task.due_at < now %}{% call callout('note') %}<p>The deadline has passed, so this will be marked late{% if task.late_policy == 'penalty' %} ({{ task.late_penalty }}% off){% endif %}.</p>{% endcall %}{% endif %}
 {% endif %}
 <p><a href="/student/tasks">← All assignments</a></p>
 {% endblock %}

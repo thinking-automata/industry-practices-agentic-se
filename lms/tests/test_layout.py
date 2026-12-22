@@ -83,5 +83,6 @@ def test_small_input_class_never_matches_a_container():
 
 def test_header_has_a_logo_and_favicon(client):
     html = client.get('/login').text
-    assert re.search(r'<div class="brandbar"><a class="site" href="/courses"><img src="/static/orangebd-logo\.png\?v=[0-9a-f]{12}"', html)
+    assert re.search(r'<header class="topbar" role="banner">\s*<a class="tb-brand" href="/login"><img src="/static/orangebd-globe\.png\?v=[0-9a-f]{12}"', html)
+    assert html.count('class="tb-brand"') == 1                                 # 2.11.3: the brand appears once
     assert 'rel="icon"' in html and client.get('/favicon.ico').status_code == 200

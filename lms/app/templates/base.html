@@ -4,44 +4,74 @@
 <link rel="icon" href="{{ asset('orangebd-logo.png') }}"><link rel="stylesheet" href="{{ asset('style.css') }}"></head><body{% block bodyclass %}{% endblock %}>
 <a class="skip" href="#main">Skip to the page content</a>
 {% block backdrop %}{% endblock %}
-<div class="brandbar"><a class="site" href="/courses"><img src="{{ ('/brand/site/' ~ site.logo) if site.logo else asset('orangebd-logo.png') }}" alt="">{{ site.name }}</a>
-{% if user and not user.must_change_password %}<a href="/courses">My courses</a>{% endif %}</div>
-{% if course and user and not user.must_change_password %}<div class="coursebar">{% for l in course.logos %}<img src="/brand/course/{{ course.id }}/{{ l }}" alt="">{% endfor %}
-<span class="ctitle">{{ course.code }} · {{ course.name }}</span><span class="muted">{{ course.semester_label }}{% if course.department %} · {{ course.department }}{% endif %}</span>
-{% if course.read_only %}<span class="badge ro">read-only (past term){% if course.grading_until %}: marking until {{ course.grading_until }}{% endif %}</span>{% endif %}<a href="/courses">Switch course</a></div>{% endif %}
-{% if user %}<nav aria-label="Main">
 {% set path = request.url.path %}
+{% set signed_in = user and not user.must_change_password %}
 {% set portal = 'admin' if path.startswith('/admin') else ('teacher' if path.startswith('/teacher') else ('student' if path.startswith('/student') else
    ('student' if last_portal == 'student' and user and user.is_student else ('teacher' if last_portal in ('teacher', 'admin') and user and user.is_grader else
    ('admin' if user and user.has('admin') and not user.is_student and not user.is_grader else ('teacher' if user and user.is_grader else 'student')))))) %}
-{% if user and not user.must_change_password %}
-  {# one navigation per role, same order and wording in every course (LMS audit issue 1); the current page is marked #}
-  {% macro nl(href, label, match=None) %}<a href="{{ href }}"{% if path == href or (match and path.startswith(match)) %} aria-current="page" class="active"{% endif %}>{{ label }}</a>{% endmacro %}
-  {% if portal == 'admin' and user.has('admin') %}
-  {{ nl('/admin', 'Admin home') }}{{ nl('/admin/courses', 'Courses', '/admin/courses') }}{{ nl('/admin/terms', 'Terms') }}{{ nl('/admin/people', 'People', '/admin/people') }}{{ nl('/admin/bulk', 'Bulk setup', '/admin/bulk') }}{{ nl('/admin/notify', 'Notify', '/admin/notify') }}{{ nl('/admin/feedback', 'Feedback', '/admin/feedback') }}{{ nl('/admin/audit', 'Audit log') }}{{ nl('/admin/demo', 'Demo Centre', '/admin/demo') }}{{ nl('/admin/architecture', 'Architecture') }}{{ nl('/admin/system/grid', 'Live grid', '/admin/system/grid') }}
-  {% elif portal in ('teacher', 'admin') and user.is_grader and course %}
-  {{ nl('/teacher', 'Dashboard') }}{{ nl('/teacher/students', 'Students', '/teacher/student') }}{% if feature('teams') %}{{ nl('/teacher/teams', 'Teams', '/teacher/teams') }}{% endif %}{% if feature('quizzes') %}{{ nl('/teacher/quizzes', 'Quizzes', '/teacher/quiz') }}{% endif %}{% if feature('assignments') %}{{ nl('/teacher/tasks', 'Assignments', '/teacher/task') }}{% endif %}{% if feature('reflections') or feature('templates') or feature('peer_feedback') %}{{ nl('/teacher/forms', 'Reflections and feedback', '/teacher/f') }}{% endif %}{{ nl('/teacher/grading', 'Grading', '/teacher/grading') }}{% if feature('discussions') %}{{ nl('/discussions', 'Discussions', '/discussions') }}{% endif %}{{ nl('/teacher/announcements', 'Announcements') }}{% if feature('analytics') %}{{ nl('/teacher/analysis', 'Analytics') }}{% endif %}{{ nl('/teacher/course', 'Course setup') }}
-  {% elif (user.is_student or view_as) and course %}
-  {{ nl('/student', 'Home') }}{{ nl('/timeline', 'Timeline') }}{% if feature('materials') %}{{ nl('/materials', 'Materials', '/materials') }}{% endif %}{% if feature('assignments') %}{{ nl('/student/tasks', 'Assignments', '/student/task') }}{% endif %}{% if feature('reflections') %}{{ nl('/reflections', 'Reflections', '/forms') }}{% endif %}{% if feature('teams') %}{{ nl('/student/team', 'Team', '/team') }}{% endif %}{{ nl('/feedback', 'Feedback', '/feedback') }}{% if feature('discussions') %}{{ nl('/discussions', 'Discussions', '/discussions') }}{% endif %}{{ nl('/student/progress', 'My progress', '/student/progress') }}{{ nl('/student/course', 'Course info') }}
-  {% endif %}
+{# 2.11.3: ONE dark top bar (JetBrains style): brand once, course switcher, search + Ask AI, icon buttons, Create (teachers), avatar menu #}
+<header class="topbar" role="banner">
+  <a class="tb-brand" href="{{ '/courses' if user else '/login' }}"><img src="{{ ('/brand/site/' ~ site.logo) if site.logo else asset('orangebd-globe.png') }}" alt="" width="22" height="22"><span>{{ site.name }}</span></a>
+  {% if signed_in and course %}<details class="tb-dd tb-course"><summary class="tb-pill" aria-label="Course: {{ course.code }}. Switch course">{{ course.code }} <span aria-hidden="true">▾</span></summary>
+    <div class="tb-menu tb-menu-wide" role="menu">
+      <div class="tb-cinfo">{% for l in course.logos %}<img src="/brand/course/{{ course.id }}/{{ l }}" alt="" height="28">{% endfor %}
+        <div><b>{{ course.name }}</b><br><span>{{ course.semester_label }}{% if course.department %} · {{ course.department }}{% endif %}</span>
+        {% if course.read_only %}<br><span class="badge ro">read-only (past term){% if course.grading_until %}: marking until {{ course.grading_until }}{% endif %}</span>{% endif %}</div></div>
+      {% for label, terms in (my_course_groups or []) %}<p class="tb-mh">{{ label }}</p>{% for term, rows in terms %}{% for c, roles in rows %}<a role="menuitem" href="/c/{{ c.id }}"{% if c.id == course.id %} aria-current="true"{% endif %}><b>{{ c.code }}</b> <span>{{ c.title }} · {{ term.name if term else '' }}</span></a>{% endfor %}{% endfor %}{% endfor %}
+      <a role="menuitem" class="tb-all" href="/courses">All courses</a>
+      {% if course.website and user.is_grader and portal != 'student' %}<a role="menuitem" href="{{ course.website }}" rel="noopener">Public course website ↗</a>{% endif %}
+    </div></details>{% elif signed_in %}<a class="tb-pill" href="/courses">My courses</a>{% endif %}
+  {% if signed_in %}<div class="tb-center">
+    <button type="button" class="tb-search" id="searchbtn" data-tour="search" aria-keyshortcuts="Control+K Meta+K" title="Search (Ctrl+K or Cmd+K)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2a8 8 0 0 1 6.3 12.9l5.4 5.4-1.4 1.4-5.4-5.4A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg><span class="tb-lbl">Search</span> <kbd>⌘K</kbd></button>
+    <button type="button" class="tb-ask" data-guide-open aria-keyshortcuts="Control+I Meta+I" title="LMS Assistant (Ctrl+I or Cmd+I)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z"/></svg><span class="tb-lbl">Ask AI</span> <kbd>⌘I</kbd></button>
+  </div>{% endif %}
+  <div class="tb-right">
+    {% if signed_in %}<a class="tb-icon bell" href="/notifications" data-tour="bell" title="Notifications" aria-label="Notifications{{ ', ' ~ notif_unread ~ ' unread' if notif_unread }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11a6 6 0 0 0-5-5.9V4a1 1 0 0 0-2 0v1.1A6 6 0 0 0 6 11v5l-2 2v1h16v-1z"/></svg>{% if notif_unread %}<span class="tb-dot">{{ notif_unread }}</span>{% endif %}</a>{% endif %}
+    <button type="button" class="tb-icon tb-lang" id="tb-lang" title="Language: বাংলা / English" aria-label="Language: বাংলা / English"><span aria-hidden="true">অ/EN</span></button>
+    {% if signed_in %}<a class="tb-icon" href="/help" data-tour="help" title="Help" aria-label="Help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2zm2.1-7.7-.9.9A3.4 3.4 0 0 0 13 15h-2v-.5a4 4 0 0 1 1.2-2.8l1.2-1.3A2 2 0 1 0 10 9H8a4 4 0 1 1 7.1 2.3z"/></svg></a>
+    {% if portal == 'teacher' and user.is_staff and course %}<details class="tb-dd tb-createdd"><summary class="tb-outline">Create <span aria-hidden="true">▾</span></summary>
+      <div class="tb-menu" role="menu"><a role="menuitem" href="/teacher/tasks#new">Assignment</a><a role="menuitem" href="/teacher/author/new">Quiz</a>
+      <a role="menuitem" href="/teacher/announcements">Announcement</a><a role="menuitem" href="/materials">Learning material</a></div></details>{% endif %}
+    {% set n_portals = (1 if user.has('admin') else 0) + (1 if user.is_grader else 0) + (1 if user.is_student else 0) %}
+    {% set me = request.state.real_user if request.state.real_user is defined else user %}
+    <details class="tb-dd tb-userdd"><summary class="tb-avatar" aria-label="Account: {{ me.full_name }}" title="{{ me.full_name }}">{{ (me.full_name or me.username or '?')[:1]|upper }}</summary>
+      <div class="tb-menu" role="menu"><p class="tb-who"><b>{{ me.full_name }}</b><br><span>{{ {'admin': 'Administrator', 'teacher': 'Teacher', 'student': 'Student'}[portal] }}{% if view_as %} · view as student{% endif %}</span></p>
+        {% if n_portals > 1 %}<p class="tb-mh">Switch role</p><div class="tb-roles">{% if user.has('admin') %}<a role="menuitemradio" href="/admin" aria-checked="{{ 'true' if portal == 'admin' else 'false' }}">Admin</a>{% endif %}{% if user.is_grader %}<a role="menuitemradio" href="/teacher" aria-checked="{{ 'true' if portal == 'teacher' else 'false' }}">Teacher</a>{% endif %}{% if user.is_student %}<a role="menuitemradio" href="/student" aria-checked="{{ 'true' if portal == 'student' and not view_as else 'false' }}">Student</a>{% endif %}</div>{% endif %}
+        <a role="menuitem" href="/account/email">Email preferences</a><a role="menuitem" href="/account/password">Password</a><a role="menuitem" href="/assistant/settings">My AI assistant</a>
+        <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button role="menuitem" class="tb-logout">Log out</button></form></div></details>{% elif user %}
+    <form method="post" action="/logout" class="tb-plainform"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tb-outline">Log out</button></form>{% endif %}
+  </div>
+</header>
+{% if signed_in %}
+{# 2.11.3: ONE slim row of tabs, the same order and wording in every course; rarely used items under More (never wraps at 1280 px) #}
+{% macro tab(href, label, match=None) %}<a href="{{ href }}"{% if path == href or (match and path.startswith(match)) %} aria-current="page" class="active"{% endif %}>{{ label }}</a>{% endmacro %}
+{% set tabs = [] %}{% set more = [] %}
+{% if portal == 'admin' and user.has('admin') %}
+  {% set tabs = [('/admin', 'Home', None), ('/admin/people', 'People', '/admin/people'), ('/admin/courses', 'Courses', '/admin/courses'), ('/admin/terms', 'Terms', None), ('/admin/notify', 'Notify', '/admin/notify'), ('/admin/feedback', 'Feedback', '/admin/feedback')] %}
+  {% set more = [('/admin/bulk', 'Bulk setup', '/admin/bulk'), ('/admin/audit', 'Audit log', None), ('/admin/demo', 'Demo Centre', '/admin/demo'), ('/admin/architecture', 'Architecture', None), ('/admin/system/grid', 'Live grid', '/admin/system/grid')] %}
+{% elif portal in ('teacher', 'admin') and user.is_grader and course %}
+  {% set tabs = [('/teacher', 'Dashboard', None), ('/teacher/students', 'Students', '/teacher/student')]
+     + ([('/teacher/teams', 'Teams', '/teacher/teams')] if feature('teams') else []) + ([('/teacher/quizzes', 'Quizzes', '/teacher/quiz')] if feature('quizzes') else [])
+     + ([('/teacher/tasks', 'Assignments', '/teacher/task')] if feature('assignments') else []) + [('/teacher/grading', 'Grading', '/teacher/gradi')]
+     + ([('/teacher/forms', 'Reflections & forms', '/teacher/f')] if feature('reflections') or feature('templates') or feature('peer_feedback') else []) %}
+  {% set more = ([('/discussions', 'Discussions', '/discussions')] if feature('discussions') else []) + [('/teacher/announcements', 'Announcements', '/teacher/announcements'), ('/teacher/analysis', 'Analytics', '/teacher/analysis'), ('/teacher/replies', 'Replies', '/teacher/replies'), ('/materials', 'Materials', '/materials'), ('/teacher/course', 'Course setup', '/teacher/course')] %}
+{% elif (user.is_student or view_as) and course %}
+  {% set tabs = [('/student', 'Home', None)] + ([('/materials', 'Materials', '/materials')] if feature('materials') else []) + ([('/student/tasks', 'Assignments', '/student/task')] if feature('assignments') else [])
+     + ([('/student/team', 'Team', '/team')] if feature('teams') else []) + [('/student/feedback', 'Feedback', '/student/feedback')] %}
+  {% set more = [('/timeline', 'Timeline', None)] + ([('/reflections', 'Reflections & forms', '/forms')] if feature('reflections') else []) + ([('/discussions', 'Discussions', '/discussions')] if feature('discussions') else [])
+     + [('/feedback', 'Peer feedback', '/feedback'), ('/student/progress', 'My progress', None), ('/student/course', 'Course info', None)] %}
 {% endif %}
-  {% if course and course.website and user and user.is_grader and portal != 'student' %}<a href="{{ course.website }}" class="external" rel="noopener">Public course website</a>{% endif %}
-{% if user %}
-  <span class="who">
-  {% set n_portals = (1 if user.has('admin') else 0) + (1 if user.is_grader else 0) + (1 if user.is_student else 0) %}
-  {% if not user.must_change_password and n_portals > 1 %}<span class="switcher" aria-label="Switch portal">
-    {% if user.has('admin') %}<a href="/admin" class="{{ 'current' if portal == 'admin' }}">Admin</a>{% endif %}
-    {% if user.is_grader %}<a href="/teacher" class="{{ 'current' if portal == 'teacher' }}">Teacher</a>{% endif %}
-    {% if user.is_student %}<a href="/student" class="{{ 'current' if portal == 'student' and not view_as }}">Student</a>{% endif %}
-  </span>{% endif %}
-  {% if not user.must_change_password %}<button type="button" class="linkbtn searchbtn" id="searchbtn" data-tour="search" aria-keyshortcuts="Control+K Meta+K" title="Search (Ctrl+K or Cmd+K)">Search <kbd>Ctrl K</kbd></button><button type="button" class="askbtn" data-guide-open aria-keyshortcuts="Control+I Meta+I" title="LMS Assistant (Ctrl+I or Cmd+I)" hidden>সহায়ক <kbd>⌘I</kbd></button>
-  <a class="bell" href="/notifications" data-tour="bell" aria-label="Notifications{{ ', ' ~ notif_unread ~ ' unread' if notif_unread }}">Notifications{% if notif_unread %}<span class="count">{{ notif_unread }}</span>{% endif %}</a>
-  <a href="/assistant" class="ainav">Assistant</a>
-  <a href="/help" data-tour="help">Help</a>{% endif %}
-  {{ request.state.real_user.full_name if request.state.real_user is defined else user.full_name }} <a href="/account/password">Password</a> <a href="/account/email">Email</a>
-  <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn">Log out</button></form></span>
+{% if tabs %}<nav class="maintabs" aria-label="Main">{% for h, l, m in tabs %}{{ tab(h, l, m) }}{% endfor %}
+  {% if more %}<details class="tb-dd tabs-more"><summary{% if more|selectattr(0, 'equalto', path)|list %} class="active"{% endif %}>More <span aria-hidden="true">▾</span></summary><div class="tb-menu" role="menu">{% for h, l, m in more %}{{ tab(h, l, m) }}{% endfor %}</div></details>{% endif %}
+</nav>
+{# QW-7: on phones the main tabs move to a fixed bottom bar (5 items) #}
+{% if portal == 'admin' and user.has('admin') %}{% set bottom = [('/admin', 'Home', None), ('/admin/people', 'People', '/admin/people'), ('/admin/courses', 'Courses', '/admin/courses'), ('/admin/notify', 'Notify', '/admin/notify')] %}
+{% elif portal in ('teacher', 'admin') and user.is_grader and course %}{% set bottom = [('/teacher', 'Home', None), ('/teacher/grading', 'Marking', '/teacher/gradi'), ('/teacher/students', 'Students', '/teacher/student'), ('/discussions', 'Discussions', '/discussions') if feature('discussions') else ('/teacher/tasks', 'Assignments', '/teacher/task')] %}
+{% else %}{% set bottom = [('/student', 'Home', None), ('/timeline', 'To do', '/timeline'), ('/discussions', 'Discussions', '/discussions') if feature('discussions') else ('/materials', 'Materials', '/materials'), ('/student/feedback', 'Feedback', '/student/feedback')] %}{% endif %}
+{% set bottom_urls = bottom|map(attribute=0)|list %}
+<nav class="bottombar" aria-label="Main (phone)">{% for h, l, m in bottom %}<a href="{{ h }}"{% if path == h or (m and path.startswith(m)) %} aria-current="page"{% endif %}>{{ l }}</a>{% endfor %}
+  <details class="tb-dd bb-more"><summary>More</summary><div class="tb-menu tb-menu-up" role="menu">{% for h, l, m in tabs + more %}{% if h not in bottom_urls %}<a role="menuitem" href="{{ h }}">{{ l }}</a>{% endif %}{% endfor %}</div></details></nav>{% endif %}
 {% endif %}
-</nav>{% endif %}
 {% if demo_banner %}<div class="demobar" role="region" aria-label="Demo mode"><span><b>DEMO MODE</b> · viewing as {{ user.full_name }} ({{ demo_banner.role }})</span>
 <form method="post" action="/demo/switch" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><label for="demo-p" class="sr-only">Switch persona</label>
 <select id="demo-p" name="uid">{% for group, people in demo_banner.personas %}<optgroup label="{{ group }}">{% for u, note in people %}<option value="{{ u.id }}"{% if u.id == user.id %} selected{% endif %}>{{ u.full_name }}</option>{% endfor %}</optgroup>{% endfor %}</select>
@@ -57,6 +87,7 @@
 </main>
 {% if tour %}<script type="application/json" id="tour-data">{{ tour|tojson }}</script><script src="{{ asset('tour.js') }}" defer></script>{% endif %}
 {% if user and not user.must_change_password %}<script src="{{ asset('search.js') }}" defer></script>{% endif %}
+<script src="{{ asset('topbar.js') }}" defer></script>
 {% if user and not user.must_change_password and not hide_guide %}{% include 'assist/_guide.html' %}{% endif %}
 <footer>{% block footer %}{% if course %}{{ course.name }} · {{ course.department }}{% if course.partner %}, with {{ course.partner }}{% endif %} · {% endif %}{{ site.name }} {{ version }}{% endblock %}</footer>
 </body></html>

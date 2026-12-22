@@ -65,7 +65,9 @@ def test_signin_css_lower_left_frosted_and_quiet_motion():
     rm = CSS[CSS.index('@media (prefers-reduced-motion:reduce){body.has-sketch main.narrow'):]
     assert 'animation:none' in rm.split('}}')[0] + '}'
     assert 'body.has-sketch .skip{position:relative' not in CSS        # the skip link no longer pushes the banner down
-    sign = CSS[CSS.index('/* sign-in pages 2.2.1 + 2.2.2'):]
+    start = CSS.index('/* sign-in pages 2.2.1 + 2.2.2')
+    nxt = [i for i in (CSS.find('\n/* 2.', start + 10),) if i > 0]
+    sign = CSS[start:nxt[0] if nxt else None]                          # only the sign-in section (later sections have callout yellow)
     for r, g, b in re.findall(r'rgba?\((\d+),\s*(\d+),\s*(\d+)', sign):
         r, g, b = int(r), int(g), int(b)
         assert not (r > g + 25 and r > b + 25), (r, g, b)              # no orange or rust

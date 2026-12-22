@@ -151,7 +151,11 @@
     var d = el('details', 'g-over'); d.open = !!open;
     d.appendChild(el('summary', '', t('overview')));
     var w = el('div', 'g-over-in');
-    w.appendChild(el('p', 'g-headline', data.headline));
+    var tip = el('div', 'callout co-tip'); tip.setAttribute('role', 'note');            // 2.11.3: the LMS summary as a dark tip
+    var ts = svg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false'});
+    ts.appendChild(svg('path', {d: 'M21 5c-1.1-.35-2.3-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5z'}));
+    var tb = el('div', 'co-body'); tb.appendChild(el('span', 'sr-only', 'Tip: ')); tb.appendChild(el('span', '', data.headline));
+    tip.appendChild(ts); tip.appendChild(tb); w.appendChild(tip);
     var tiles = el('div', 'g-tiles');
     (data.stats || []).forEach(function (s) {
       var tl = el('div', 'g-tile' + (s.warn ? ' g-tile-warn' : '')); tl.appendChild(el('b', '', String(s.value)));

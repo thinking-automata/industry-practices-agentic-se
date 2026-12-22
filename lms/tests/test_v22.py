@@ -314,14 +314,14 @@ def test_features_off_hide_and_refuse_but_keep_records(content, login):
     make_user(content, 'stu', team='Blue')
     make_user(content, 'teach', role='faculty')
     s, t = login('stu'), login('teach')
-    assert '>Team</a>' in s.get('/student').text and '>Reflections</a>' in s.get('/student').text
+    assert '>Team</a>' in s.get('/student').text and '>Reflections &amp; forms</a>' in s.get('/student').text
     t.get('/teacher/course')
     form = {k: '1' for k in policy.FEATURES if k not in ('teams', 'reflections', 'reminders')}
     form.update(team_days='2', reflection_days='1', feedback_days='1')
     t.post('/teacher/course/features', form)
     policy.clear()
     home = s.get('/student').text
-    assert '>Team</a>' not in home and '>Reflections</a>' not in home
+    assert '>Team</a>' not in home and '>Reflections &amp; forms</a>' not in home
     assert s.get('/student/team').status_code == 404
     assert 'Weekly reflection' not in s.get('/reflections').text                                  # documents may stay on; reflections are gone
     with ctx.using(1):
@@ -369,7 +369,7 @@ def test_teacher_attention_and_idempotent_reminders(content, login, monkeypatch)
 
 
 @pytest.mark.parametrize('name,on,absent', [
-    ('quiz-based course', {'quizzes', 'assignments', 'materials', 'analytics'}, ['>Team</a>', '>Reflections</a>', '>Discussions</a>']),
+    ('quiz-based course', {'quizzes', 'assignments', 'materials', 'analytics'}, ['>Team</a>', '>Reflections &amp; forms</a>', '>Discussions</a>']),
     ('reflection course', {'reflections', 'discussions', 'materials'}, ['>Team</a>', '>Assignments</a>']),
     ('team project without GitHub', set(policy.FEATURES) - {'github', 'reminders'}, ['Team repository']),
 ])

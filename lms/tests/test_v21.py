@@ -421,7 +421,8 @@ def test_student_navigation_is_lms_only(content, login):
     assert 'github' not in nav.lower() and 'Course website' not in nav
     assert 'To do next' in page
     tnav = login('teach').get('/teacher').text.split('<nav', 1)[1].split('</nav>', 1)[0]
-    assert 'Public course website' in tnav and 'aria-current="page"' in tnav
+    tpage = login('teach').get('/teacher').text                              # 2.11.3: the course website is in the course switcher
+    assert 'Public course website' in tpage.split('</header>', 1)[0] and 'aria-current="page"' in tnav
     assert 'Requires attention' in login('teach').get('/teacher').text        # 2.3 wording
 
 

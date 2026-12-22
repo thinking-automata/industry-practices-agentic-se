@@ -2,7 +2,7 @@
 {% block content %}
 <p class="small"><a href="/materials">Learning materials</a> › Week {{ week }}</p>
 <h1>Week {{ week }}: {{ w.title }}{% if w.outline %} <span class="badge">outline</span>{% endif %}</h1>
-<p class="lead">{{ w.intro }}</p>
+{% if w.outline %}{% from '_macros.html' import callout %}{% call callout('note') %}<p>{{ w.intro }}</p>{% endcall %}{% else %}<p class="lead">{{ w.intro }}</p>{% endif %}
 <div class="grid two">
 <section class="card"><h2>Learning objectives</h2><ul>{% for o in w.objectives %}<li>{{ o }}</li>{% endfor %}</ul></section>
 <section class="card"><h2>This week</h2><table class="kv">

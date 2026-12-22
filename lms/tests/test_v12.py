@@ -63,7 +63,7 @@ def test_multi_role_switcher_and_permissions(db, login):
     make_user(db, 'stu')
     b = login('boss')
     page = b.get('/teacher').text
-    assert 'class="switcher"' in page and '>Admin</a>' in page and '>Teacher</a>' in page and '>Student</a>' in page
+    assert 'class="tb-roles"' in page and '>Admin</a>' in page and '>Teacher</a>' in page and '>Student</a>' in page
     for url in ('/teacher', '/teacher/staff', '/teacher/settings', '/student', '/student/progress', '/student/tasks'):
         assert b.get(url).status_code == 200, url
     t = login('teach')

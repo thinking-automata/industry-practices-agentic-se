@@ -1,10 +1,10 @@
 {% extends 'base.html' %}{% set title = 'Teacher dashboard' %}
-{% from '_macros.html' import badge %}
+{% from '_macros.html' import badge, callout %}
 {% block content %}
 <div class="hello" data-tour="home"><h1>{{ greet }}</h1>
 <p class="muted">{{ course.code }} · {{ n_students }} active student{{ 's' if n_students != 1 }}{% if team_counts %} · {{ team_counts.teams }} team{{ 's' if team_counts.teams != 1 }}, {{ team_counts.unassigned }} student{{ 's' if team_counts.unassigned != 1 }} without one{% endif %}.</p></div>
 {% include 'assist/_bar.html' %}
-{% if no_term_dates %}<p class="flash warn termbanner">Set term dates in Admin › Terms to turn on deadlines.{% if user.has('admin') %} <a class="btn small" href="/admin/terms">Admin › Terms</a>{% else %} Ask an administrator.{% endif %}</p>{% endif %}
+{% if no_term_dates %}<div class="termbanner">{% call callout('note') %}<p>Set term dates in Admin › Terms to turn on deadlines.{% if user.has('admin') %} <a class="btn small" href="/admin/terms">Admin › Terms</a>{% else %} Ask an administrator.{% endif %}</p>{% endcall %}</div>{% endif %}
 {% if start_here %}<section class="card starthere" aria-labelledby="sh-h"><h2 id="sh-h">Start here</h2>
 <p class="small muted">Everything else is set up. Tick each item when it is done; the list disappears when all are done.</p>
 <ol class="todo">{% for i in start_here %}<li><a href="{{ i.link }}">{{ i.text }}</a>

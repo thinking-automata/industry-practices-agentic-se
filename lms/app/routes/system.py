@@ -23,7 +23,7 @@ def _sections():
             md = open(os.path.join(ARCH_DIR, f), encoding='utf-8').read()
             title = next((line[2:].strip() for line in md.splitlines() if line.startswith('# ')), f)
             body = '\n'.join(line for line in md.splitlines() if not line.startswith('# '))
-            out.append({'id': f[:-3], 'title': title, 'html': markdown.markdown(body, extensions=['tables', 'fenced_code']),
+            out.append({'id': f[:-3], 'title': title, 'html': __import__('app.callouts', fromlist=['transform']).transform(markdown.markdown(body, extensions=['tables', 'fenced_code'])),
                         'diagrams': _diagrams(f[:-3])})
     return out
 

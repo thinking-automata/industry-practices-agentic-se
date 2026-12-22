@@ -112,6 +112,14 @@ def render(request: Request, name, status_code=200, **ctx):
             ctx['notif_unread'] = unread_count(s, u) if s is not None else 0
         except Exception:
             ctx['notif_unread'] = 0
+        try:                                                      # 2.11.3: the top bar's course switcher (your courses, by term)
+            from sqlalchemy.orm import object_session as _os2
+            from . import courses as _courses
+            _s = _os2(u)
+            if _s is not None and not getattr(u, 'must_change_password', False):
+                ctx.setdefault('my_course_groups', _courses.grouped(_courses.my_courses(_s, u)[:30]))
+        except Exception:
+            ctx.setdefault('my_course_groups', [])
         try:                                                      # 2.4: the demo banner while a presenter uses a persona
             if getattr(u, 'demo_env_id', None) and request.session.get('demo_presenter'):
                 from sqlalchemy.orm import object_session as _os

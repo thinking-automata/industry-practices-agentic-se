@@ -56,7 +56,8 @@ def test_admin_pages_render(content, login):
         if _ == 'GET' and '/1' not in path and not path.endswith('.csv'):
             assert a.get(path).status_code == 200, path
     assert a.get('/admin/people/1').status_code == 200
-    assert 'Admin home' in a.get('/admin').text and 'class="switcher"' in a.get('/admin').text
+    home = a.get('/admin').text                                              # 2.11.3: one top bar + tabs; role switch in the avatar menu
+    assert 'class="maintabs"' in home and '>Home</a>' in home and 'class="tb-roles"' in home
     assert a.get('/admin/people.csv').text.startswith('username,')
 
 

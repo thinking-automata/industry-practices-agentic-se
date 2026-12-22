@@ -232,7 +232,8 @@ def render_markdown(text, rel):
     """(html, title) of a markdown page at repo path `rel`, with its links rewritten."""
     text = _COMMENT.sub('', text or '')
     md = markdown.Markdown(extensions=['tables', 'fenced_code', 'sane_lists', 'toc'])
-    return rewrite_html(md.convert(text), rel), title_of(text, rel)
+    from .callouts import transform                     # 2.11.3: > [!TIP] / [!NOTE] / [!WARNING] / [!INFO] blocks
+    return rewrite_html(transform(md.convert(text)), rel), title_of(text, rel)
 
 
 def read(rel):
