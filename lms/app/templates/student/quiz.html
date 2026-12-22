@@ -35,7 +35,7 @@
     {% else %}<p>You have used all your attempts.</p>{% endif %}
   {% elif state == 'open' %}<p>You have used all {{ allowed }} practice attempts for this set.</p>{% endif %}
 {% endif %}
-<p><a href="{{ '/teacher/quiz/' ~ quiz.id if preview else '/student/week/' ~ quiz.week }}">← Back</a></p>
+<p><a href="{{ '/teacher/quiz/' ~ quiz.id if preview else '/student/week/' ~ quiz.week }}">← Back</a>{% if not preview %} · <a href="/messages/new?about=quiz:{{ quiz.id }}">Ask your teacher about this</a>{% endif %}</p>
 {% if attempt and save_url %}<script type="application/json" id="quiz-draft">{{ draft|tojson }}</script>
 <script src="{{ asset('quiz.js') }}" defer></script>{% endif %}
 {% endblock %}

@@ -76,7 +76,7 @@ def events(db, user):
 
 
 def _esc(s):
-    return str(s).replace('\\', '\\\\').replace(';', '\;').replace(',', '\\,').replace('\r', '').replace('\n', '\\n')
+    return str(s).replace('\\', '\\\\').replace(';', '\\;').replace(',', '\\,').replace('\r', '').replace('\n', '\\n')
 
 
 def _fold(line):

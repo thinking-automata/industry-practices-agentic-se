@@ -1,0 +1,24 @@
+{% extends 'base.html' %}{% set title = c.subject %}
+{% block content %}
+<p class="small"><a href="{{ '/teacher/messages' if staff_view else '/messages' }}">← {{ 'Messages' if staff_view else 'Ask your teacher' }}</a></p>
+<h1>{{ c.subject }}</h1>
+<p class="small muted">{% if staff_view %}{{ c.student.full_name }}{% if c.student.student_id %} ({{ c.student.student_id }}){% endif %} · {% endif %}{% if c.about_label %}About {% if about_link %}<a href="{{ about_link }}">{{ c.about_label }}</a>{% else %}{{ c.about_label }}{% endif %} · {% endif %}
+<span class="badge {{ {'open': 'closed', 'answered': 'ok', 'closed': 'locked'}[c.state] }}">{{ {'open': ('Waiting for an answer' if staff_view else 'Waiting for reply'), 'answered': 'Answered', 'closed': 'Closed'}[c.state] }}</span>
+{% if staff_view and c.state == 'open' and age %} · waiting {{ age }}{% if overdue %} <span class="badge late">past the {{ reply_days }}-day reply time</span>{% endif %}{% endif %}</p>
+<section class="thread" aria-label="Conversation">
+{% for m in msgs %}{% set mine = m.author_id == user.id %}<div class="tmsg {{ 'mine' if mine else 'theirs' }}" id="m{{ m.id }}">
+<div class="small muted">{{ 'You' if mine else (m.author.full_name if m.author else 'Former member') }} · {{ m.created_at|dt }}</div>
+<div class="prewrap">{{ m.body }}</div>
+{% if mine %}<div class="small muted">{{ ('Seen by student' if staff_view else 'Seen by your teacher') if m.seen_at else 'Not seen yet' }}</div>{% endif %}
+</div>{% endfor %}
+</section>
+{% if read_only %}<p class="muted small">Read-only.</p>{% else %}
+<form method="post" action="/messages/{{ c.id }}" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="m_body">{{ 'Reply to the student' if staff_view else 'Write to your teaching team' }}</label><textarea id="m_body" name="body" rows="4" maxlength="5000" required {% if staff_view %}data-bank{% endif %}></textarea>
+<p class="small muted">Only {{ 'this student and the course staff' if staff_view else 'you and your course staff' }} can read this. Messages are kept with the course record.{% if c.state == 'closed' %} Writing again reopens the conversation.{% endif %}</p>
+<p><button class="btn">Send</button></p></form>
+<form method="post" action="/messages/{{ c.id }}/state"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% if c.state == 'closed' %}<button class="btn secondary small" name="action" value="reopen">Reopen</button>
+{% else %}<button class="btn secondary small" name="action" value="close">{{ 'Close (no answer needed)' if staff_view else 'Close: my question is answered' }}</button>{% endif %}</form>
+{% endif %}
+{% endblock %}

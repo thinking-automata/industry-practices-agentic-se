@@ -636,6 +636,38 @@ class BankComment(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class Conversation(Base):
+    """2.12.0 (Q-1): a private thread between one student and the course's teaching team ("Ask your teacher"), optionally about
+    one item (task | quiz | week). state: open (waits for staff) | answered | closed. Kept with the course (rollover archives it)."""
+    __tablename__ = 'conversations'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey('courses.id', ondelete='CASCADE'), index=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    subject: Mapped[str] = mapped_column(String(200))
+    about_kind: Mapped[str | None] = mapped_column(String(8))
+    about_id: Mapped[int | None] = mapped_column(Integer)
+    about_label: Mapped[str | None] = mapped_column(String(200))
+    state: Mapped[str] = mapped_column(String(10), default='open')
+    started_by: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    source: Mapped[str | None] = mapped_column(String(80))                   # e.g. QW-1 group key when a teacher started it
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    last_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    waiting_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))   # first unanswered student message
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    student: Mapped[User] = relationship(foreign_keys=[student_id])
+
+
+class ConversationMessage(Base):
+    __tablename__ = 'conversation_messages'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey('conversations.id', ondelete='CASCADE'), index=True)
+    author_id: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    author: Mapped[User | None] = relationship(foreign_keys=[author_id])
+
+
 class ThreadMark(Base):
     """2.11.6 (QW-5): one student's "Same question" (+1) or Follow on a thread; one of each per user and thread."""
     __tablename__ = 'thread_marks'

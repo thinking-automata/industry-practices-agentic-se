@@ -59,6 +59,8 @@ def _build_archive(db: Session, label, cid):
             [db.get(User, f.student_id).username, f.author.username if f.author else '', f.week, f.created_at, f.text] for f in fb]))
         ann = list(db.scalars(select(Announcement).where(Announcement.course_id == cid).order_by(Announcement.id)))
         z.writestr(f'{root}/announcements.csv', _csv([['at', 'title', 'target', 'team', 'body']] + [[a.created_at, a.title, a.target, a.target_team, a.body] for a in ann]))
+        from . import convos as _convos                   # 2.12.0 (Q-1): private messages are kept with the course record
+        z.writestr(f'{root}/messages.csv', _csv(_convos.archive_rows(db, cid)))
         logs = list(db.scalars(select(AuditLog).where(AuditLog.course_id == cid).order_by(AuditLog.id)))
         z.writestr(f'{root}/audit.csv', _csv([['at', 'actor', 'action', 'target', 'detail', 'ip']] + [
             [x.at, x.actor.username if x.actor else '', x.action, x.target, x.detail, x.ip] for x in logs]))

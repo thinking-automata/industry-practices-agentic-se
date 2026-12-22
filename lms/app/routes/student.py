@@ -77,7 +77,8 @@ def dashboard(request: Request, user=Depends(require_student), db: Session = Dep
     todo = _todo_groups(t, overdue, invites, needs_team and policy.feature('teams') and not home.get('team'), _teams.deadline(tr), quiz_todo,
                         forms_todo, peer_todo, my_tasks, meeting, upcoming, sum(1 for f in feedback if not f.read_at), home,
                         [n for n in _auto.unread(db, user) if n.kind not in ('team_invite', 'team_answer')])
-    return render(request, 'student/dashboard.html', user=user, prog=prog, overdue=overdue, quiz_todo=quiz_todo, invites=invites,
+    from .. import convos as _convos                       # 2.12.0 (Q-1)
+    return render(request, 'student/dashboard.html', user=user, unread_msgs=_convos.unread_for_student(db, user, cid()), prog=prog, overdue=overdue, quiz_todo=quiz_todo, invites=invites,
                   home=home, todo_groups=todo, my_team=my_team,
                   needs_team=needs_team and policy.feature('teams'), team_deadline=_teams.deadline(tr), cur_week=cur_week,
                   forms_todo=forms_todo, peer_todo=peer_todo, meeting=meeting, my_tasks=my_tasks, nxt=nxt, reminders=_auto.unread(db, user), announcements=announcements_for(db, user), weeks=weeks_with_content, open_quizzes=open_quizzes,

@@ -30,5 +30,5 @@
 </form>
 {% if task.due_at and task.due_at < now %}{% call callout('note') %}<p>The deadline has passed, so this will be marked late{% if task.late_policy == 'penalty' %} ({{ task.late_penalty }}% off){% endif %}.</p>{% endcall %}{% endif %}
 {% endif %}
-<p><a href="/student/tasks">← All assignments</a></p>
+<p><a href="/student/tasks">← All assignments</a> · <a href="/messages/new?about=task:{{ task.id }}">Ask your teacher about this</a></p>
 {% endblock %}

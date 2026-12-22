@@ -1,0 +1,16 @@
+{% if from_student %}Question from a student{% else %}Reply from your teacher{% endif %}: {{ subject }}
+
+প্রিয় {{ name }},
+
+{{ who }} {% if from_student %}Course-এর Teaching team-কে একটি প্রশ্ন পাঠিয়েছেন{% else %}আপনার প্রশ্নের উত্তর দিয়েছেন{% endif %}:
+
+{{ text }}
+
+Open the conversation: {{ site_url }}{{ path }}
+{% if from_student and reply_days %}
+Students are told to expect a reply within {{ reply_days }} working day{{ 's' if reply_days != 1 }}.
+{% endif %}
+উত্তর দিতে LMS-এ লিখুন; এই Email-এর Reply কেউ পড়বে না।
+
+{{ site_name }} · {{ site_url }}
+Developed by Jahidul Arafat · Orangebd LMS

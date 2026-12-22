@@ -97,18 +97,22 @@ def send(db, actor, group, text, email):
     stamp = now().strftime('%Y%m%d%H%M%S')
     sent = []
     course = policy.get('course')
+    from . import convos
     for s in studs:
         if s.id in skip:
             continue
+        # 2.12.0 (Q-1): each private copy is also a conversation, so the student can answer in the same place
+        c = convos.start(db, actor, cid(), s, title, text.replace('**', ''), source=group[:80], notify=False)
         db.add(Notification(course_id=cid(), user_id=s.id, kind='message', key=f'{group}|{stamp}', text=text.replace('**', '')[:300],
-                            link=link, channel='email' if email else 'inapp'))
+                            link=f'/messages/{c.id}', channel='email' if email else 'inapp'))
         sent.append(s)
+        s._conv_path = f'/messages/{c.id}'
     db.flush()
     if email:
         for s in sent:
             from . import prefs
             if s.email and s.email_verified and prefs.mode(s, 'announcements') == 'instant':
                 jobs.enqueue('app.tasks.send_email', s.email, f'Message from your teacher · {course.get("code")}', 'message',
-                             {'name': s.full_name, 'text': text, 'sender': actor.full_name, 'path': link, 'title': title,
+                             {'name': s.full_name, 'text': text, 'sender': actor.full_name, 'path': getattr(s, '_conv_path', link), 'title': title,
                               'course_id': course.get('id')})
     return sent, [s for s in studs if s.id in skip]

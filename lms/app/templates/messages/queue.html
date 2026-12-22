@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% set title = 'Messages' %}
+{% block content %}
+<h1>Messages from students</h1>
+<p class="muted">Private questions from students to the teaching team, and replies on feedback.{% if reply_days %} Students are told to expect a reply within {{ reply_days }} working day{{ 's' if reply_days != 1 }} (Course setup).{% endif %}</p>
+<nav class="subtabs" aria-label="Show">{% for k, label in [('open', 'Unanswered'), ('answered', 'Answered'), ('closed', 'Closed')] %}<a href="/teacher/messages?show={{ k }}"{% if show == k %} aria-current="page" class="active"{% endif %}>{{ label }} ({{ counts.get(k, 0) + (fb|length if k == 'open' else 0) }})</a> {% endfor %}</nav>
+{% if rows or fb %}<table class="msgtable"><tr><th>Student</th><th>Subject</th><th>About</th><th>{{ 'Waiting' if show == 'open' else 'Last message' }}</th></tr>
+{% for c in rows %}<tr><td>{{ c.student.full_name }}</td><td><a href="/messages/{{ c.id }}">{{ c.subject }}</a></td><td class="small">{{ c.about_label or '—' }}</td>
+<td class="small">{% if show == 'open' %}{{ age(c) }}{% if overdue(c) %} <span class="badge late">over {{ reply_days }} working day{{ 's' if reply_days != 1 }}</span>{% endif %}{% else %}{{ c.last_at|dt }}{% endif %}</td></tr>{% endfor %}
+{% for r, info in fb %}<tr><td>{{ r.author.full_name if r.author else '—' }}</td><td><a href="/replies/{{ r.item }}/{{ r.item_id }}">Reply on feedback</a></td><td class="small">{{ info.title }}</td><td class="small">{{ r.created_at|dt }}</td></tr>{% endfor %}
+</table>
+{% else %}<p class="muted">{{ 'Nothing is waiting for an answer.' if show == 'open' else 'None.' }}</p>{% endif %}
+<p class="small muted">To write to one student first, open the student's page and choose "Message privately".</p>
+{% endblock %}

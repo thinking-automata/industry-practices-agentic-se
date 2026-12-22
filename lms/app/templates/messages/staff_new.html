@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% set title = 'Message a student' %}
+{% block content %}
+<p class="small"><a href="/teacher/student/{{ student.id }}">← {{ student.full_name }}</a></p>
+<h1>Message {{ student.full_name }} privately</h1>
+<form method="post" action="/teacher/messages/new" class="card"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="student" value="{{ student.id }}">
+<label for="m_subject">Subject</label><input id="m_subject" name="subject" maxlength="200" required>
+<label for="m_body">Message</label><textarea id="m_body" name="body" rows="6" maxlength="5000" required data-bank></textarea>
+<p class="small muted">Only this student and the course staff can read it. The student is told in the LMS, and by email if they chose instant email for "Feedback and replies".</p>
+<p><button class="btn">Send</button></p></form>
+{% endblock %}

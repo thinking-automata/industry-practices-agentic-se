@@ -621,3 +621,7 @@ nav.bottombar{display:none}
 .bankuse{flex:1;text-align:left;background:none;border:0;font:inherit;font-size:14px;color:var(--fg);cursor:pointer;padding:6px;min-height:36px;white-space:pre-wrap}
 .bankuse:hover,.bankuse:focus{background:#E6EEF7}
 .bankdel{background:none;border:1px solid var(--line);color:var(--bad);cursor:pointer;min-width:36px;min-height:36px;font-size:18px}
+
+/* 2.12.0 (Q-1): filter tabs on the Messages queue */
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}.subtabs a{padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);text-decoration:none;min-height:24px}
+.subtabs a.active{background:#11151C;color:#fff;border-color:#11151C}

@@ -131,8 +131,10 @@ def _attention(db):
     out = []
     from .. import replies as _R                                    # 2.11 (QW-2): student replies waiting for an answer
     n_rep = len(_R.unanswered(db, cid()))
+    from .. import convos as _C                                     # 2.12.0 (Q-1): private questions waiting, same queue
+    n_rep += len(_C.queue(db, cid(), 'open'))
     if n_rep:
-        out.append((n_rep, 'student repl' + ('y waits' if n_rep == 1 else 'ies wait') + ' for your answer', '/teacher/replies', 'Answer'))
+        out.append((n_rep, 'student message' + (' waits' if n_rep == 1 else 's wait') + ' for your answer', '/teacher/messages', 'Answer'))
     risk = logic.at_risk(db, [s for s in students(db, active_only=True, class_only=True)], now())   # 2.11 (QW-1)
     if risk:
         out.append((len(risk), 'student' + ('' if len(risk) == 1 else 's') + ' may need help (missing work, low quiz scores or no login)',

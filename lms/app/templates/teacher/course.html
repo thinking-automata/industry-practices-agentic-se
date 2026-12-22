@@ -49,6 +49,10 @@ Weighting is on <a href="/teacher/weights">Weighting</a>; quizzes on <a href="/t
 <fieldset><legend>Discussions</legend>
 <label class="plain"><input type="checkbox" name="disc_anonymous" value="1" {{ 'checked' if discs.get('anonymous', True) }}> Students may post anonymously to classmates</label>
 <p class="small muted">Teachers and TAs always see who wrote a post. Turning this off stops new anonymous posts; posts already anonymous stay anonymous.</p></fieldset>
+<fieldset><legend>Ask your teacher (private messages)</legend>
+<label for="reply_days">Expected reply time, in working days (Friday and Saturday not counted; 0 = do not show one)</label>
+<input class="input-narrow" type="number" id="reply_days" name="reply_days" min="0" max="10" value="{{ msgs.get('reply_days', 2) }}">
+<p class="small muted">Students see this when they ask a question. Questions waiting longer are marked in your Messages queue.</p></fieldset>
 <fieldset><legend>Automatic reminders (when on): days before a deadline</legend>
 <label for="rt">Team formation</label><input class="input-narrow" type="number" id="rt" name="team_days" min="0" max="14" value="{{ rem.team_days }}">
 <label for="rr">Reflections and documents</label><input class="input-narrow" type="number" id="rr" name="reflection_days" min="0" max="14" value="{{ rem.reflection_days }}">

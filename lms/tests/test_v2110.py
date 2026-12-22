@@ -100,7 +100,7 @@ def test_qw2_reply_thread_privacy_read_state_and_delete_window(db, login, outbox
     assert f'action="/replies/note/{f.id}"' in page and 'Reply' in page                     # a Reply box on every item
     st.post(f'/replies/note/{f.id}', {'body': 'Thank you. Which part of the model is wrong?'})
     dash = a.get('/teacher').text
-    assert 'student reply waits for your answer' in dash and '/teacher/replies' in dash      # within one page load
+    assert 'student message waits for your answer' in dash and '/teacher/messages' in dash      # within one page load
     other = login(s2.username)
     assert other.get(f'/replies/note/{f.id}').status_code == 404                              # private to the student and staff
     assert 'Not seen yet' in st.get(f'/replies/note/{f.id}').text
