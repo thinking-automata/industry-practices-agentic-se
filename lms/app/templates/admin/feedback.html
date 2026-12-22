@@ -1,0 +1,24 @@
+{% extends 'base.html' %}{% set title = 'Feedback' %}
+{% block content %}
+<h1>Feedback</h1>
+<p class="muted">What people said about the assistant's answers (👍/👎) and about pages ("Was this page helpful?"). No other personal data is stored with it.</p>
+<form method="get" action="/admin/feedback" class="card row">
+<label for="f_kind">Kind</label><select id="f_kind" name="kind"><option value="">All</option><option value="assistant" {{ 'selected' if f.kind == 'assistant' }}>Assistant answers</option><option value="page" {{ 'selected' if f.kind == 'page' }}>Pages</option></select>
+<label for="f_role">Role</label><select id="f_role" name="role"><option value="">All</option>{% for r in ('STUDENT', 'FACULTY', 'TEACHING_ASSISTANT', 'ADMINISTRATOR') %}<option {{ 'selected' if f.role == r }}>{{ r }}</option>{% endfor %}</select>
+<label for="f_h">Helpful</label><select id="f_h" name="helpful"><option value="">All</option><option value="yes" {{ 'selected' if f.helpful == 'yes' }}>Yes</option><option value="no" {{ 'selected' if f.helpful == 'no' }}>No</option></select>
+<label for="f_p">Page contains</label><input id="f_p" name="page" value="{{ f.page }}" class="input-narrow">
+<label for="f_s">State</label><select id="f_s" name="state"><option value="open" {{ 'selected' if f.state == 'open' }}>Unresolved</option><option value="all" {{ 'selected' if f.state != 'open' }}>All</option></select>
+<button class="btn small">Filter</button> <a class="btn small secondary" href="/admin/feedback.csv?kind={{ f.kind }}&amp;role={{ f.role }}&amp;helpful={{ f.helpful }}&amp;page={{ f.page|urlencode }}&amp;state={{ f.state }}">Export CSV</a></form>
+<div class="grid two">
+<section class="card"><h2>Per assistant source</h2>{% if per_source %}<table><tr><th>Source</th><th>Votes</th><th>Helpful</th></tr>
+{% for s, n, yes in per_source %}<tr><td>{{ {'builtin': 'LMS', 'ai': 'Own AI', 'cache': 'Cache'}.get(s, s) }}</td><td>{{ n }}</td><td>{{ yes or 0 }}</td></tr>{% endfor %}</table>{% else %}<p class="muted">No votes yet.</p>{% endif %}</section>
+<section class="card"><h2>Per page</h2>{% if per_page %}<table><tr><th>Page</th><th>Answers</th><th>Helpful</th></tr>
+{% for p, n, yes in per_page %}<tr><td class="small">{{ p or '(not shared)' }}</td><td>{{ n }}</td><td>{{ yes or 0 }}</td></tr>{% endfor %}</table>{% else %}<p class="muted">No page feedback yet.</p>{% endif %}</section>
+</div>
+<h2>Items</h2>
+{% if rows %}<table><tr><th>When</th><th>Kind</th><th>Role</th><th>Helpful</th><th>Where</th><th>Reason / comment</th><th></th></tr>
+{% for r in rows %}<tr><td class="small">{{ r.at|dt }}</td><td>{{ r.kind }}</td><td class="small">{{ r.role or '' }}</td><td>{{ '👍' if r.helpful else '👎' }}</td>
+<td class="small">{{ r.where }}{% if r.answer %}<div class="muted">“{{ r.answer }}”</div>{% endif %}</td><td class="small">{{ r.detail }}</td>
+<td>{% if r.resolved %}<span class="small muted">resolved</span>{% else %}<form method="post" action="/admin/feedback/{{ r.kind }}/{{ r.id }}/resolve"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Mark resolved</button></form>{% endif %}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">Nothing here.</p>{% endif %}
+{% endblock %}

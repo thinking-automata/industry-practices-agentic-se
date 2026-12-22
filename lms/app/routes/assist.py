@@ -146,11 +146,13 @@ def _ask(db, request, user, q, path, lang=None):
     r = guide.answer(db, user, q, role, cid, path, user.has('admin'), lang)
     if q:
         db.add(AIMessage(user_id=user.id, course_id=cid, role='user', text=q))
-        db.add(AIMessage(user_id=user.id, course_id=cid, role='assistant', text=r['text'][:4000], source=r['source'] if r['source'] != 'blocked' else 'builtin',
-                         links=r['links']))
+        m = AIMessage(user_id=user.id, course_id=cid, role='assistant', text=r['text'][:4000], source=r['source'] if r['source'] != 'blocked' else 'builtin',
+                      links=r['links'])
+        db.add(m)
         if r['source'] == 'ai':
             audit(db, request, user, 'ai_request', 'feature:chat', ok=True, cached=bool(r.get('cached')))
         db.commit()
+        r = dict(r, mid=m.id)                       # 2.11.2: the answer's id, for 👍/👎
     return r
 
 
@@ -168,7 +170,11 @@ def widget(request: Request, path: str = '/', user=Depends(require_user), db: Se
     role = _role(request, user, db)
     p = guide.panel(db, user, role, request.state.course_id, path[:200], user.has('admin'))
     msgs = list(db.scalars(select(AIMessage).where(AIMessage.user_id == user.id).order_by(AIMessage.id.desc()).limit(12)))[::-1]
-    p['history'] = [{'role': m.role, 'text': m.text, 'links': m.links or [], 'source': m.source} for m in msgs]
+    from ..models import AnswerVote
+    votes = dict(db.execute(select(AnswerVote.message_id, AnswerVote.vote).where(AnswerVote.user_id == user.id,
+                                                                                 AnswerVote.message_id.in_([m.id for m in msgs]))).all()) if msgs else {}
+    p['history'] = [{'role': m.role, 'text': m.text, 'links': m.links or [], 'source': m.source,
+                     **({'id': m.id, 'vote': votes.get(m.id, 0)} if m.role == 'assistant' else {})} for m in msgs]
     p['suggestions'] = guide.suggestions(role)
     p['ai_connected'] = bool(G.ready(db, user, 'chat')[0])
     return JSONResponse(guide.to_json(p), headers={'Cache-Control': 'no-store'})

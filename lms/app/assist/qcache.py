@@ -185,3 +185,23 @@ def single_flight(scope, question, compute, wait=12.0):
                 pass
         with _lock:
             _flight.pop(k, None)
+
+
+def expire(scope, question, text):
+    """2.11.2: a 👎 on a reused answer removes it from the cache, but only if the stored answer is the one that was shown."""
+    if not scope or not question:
+        return False
+    k = f'lms:qcache:a:{scope}:{key_of(words(question))}'
+    hit = _get(k)
+    if not hit or (hit.get('text') or '') != (text or ''):
+        return False
+    r = _redis()
+    if r is not None:
+        try:
+            r.delete(k)
+        except Exception:
+            pass
+    with _lock:
+        _mem.pop(k, None)
+    _count('flagged')
+    return True

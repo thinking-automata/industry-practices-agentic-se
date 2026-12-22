@@ -192,11 +192,11 @@ def answer(db, user, q, role, course_id, path, is_admin, lang='bn'):
         scope = Q.scope_key('nav', group_of(role), is_admin, lang)
         got, how = Q.lookup(scope, q)
         if got:
-            return dict(got, cached=how)
+            return dict(got, cached=how, scope=scope)
         text = ('এই পাতাগুলো দেখুন:' if bn else 'These pages:') + ''.join(f'\n• {t}: {b}' for _, t, b, _ in hits)
         r = _reply(text, 'builtin', [(t, u) for _, t, _, u in hits])
         Q.store(scope, q, r, 'shared')
-        return r
+        return dict(r, scope=scope)
     # 4. my tasks: the LMS's own records (personal; never shared)
     if role == 'STUDENT':
         built = A.answer(db, user, q, 'bn' if bn else 'en')
@@ -224,7 +224,7 @@ def answer(db, user, q, role, course_id, path, is_admin, lang='bn'):
             Q.store(scope, q, r, 'shared')
             return r
         r, how = Q.single_flight(scope, q, compute)
-        return dict(r, cached=how)
+        return dict(r, cached=how, scope=scope)
     # 6. anything else: the user's own AI if connected (cached per language), else guidance
     if ai_ok:
         scope = Q.scope_key('general', group_of(role), lang)
@@ -236,7 +236,7 @@ def answer(db, user, q, role, course_id, path, is_admin, lang='bn'):
             return r
         r, how = Q.single_flight(scope, q, compute)
         if r is not None:
-            return dict(r, cached=how)
+            return dict(r, cached=how, scope=scope)
     return _reply(('এটা আমি LMS-এর তথ্য থেকে উত্তর দিতে পারছি না। নিচের কোনোটা চেষ্টা করুন, অথবা Teacher-কে জিজ্ঞেস করুন।' if bn else
                    'I cannot answer that from the LMS. Try one of these, or ask your teacher.'), 'builtin',
                   [(x['title'], x['url']) for x in nav_items(role, is_admin)[:3]])
@@ -251,7 +251,8 @@ def _ai(db, user, q, role, course_id, excerpts, lang):
         return None
     text = r['data']['answer'] + (('\n(নিশ্চিত নই: Course page দেখুন বা Teacher-কে জিজ্ঞেস করুন।' if lang == 'bn' else
                                     '\n(Not sure: check the course page or ask your teacher.)') if r['data'].get('uncertain') else '')
-    return _reply(text, 'ai', [(e['title'], e['url']) for e in excerpts if e['id'] in (r['data'].get('sourceIds') or [])])
+    return dict(_reply(text, 'ai', [(e['title'], e['url']) for e in excerpts if e['id'] in (r['data'].get('sourceIds') or [])]),
+                model=r.get('model'))
 
 
 def suggestions(role, lang='bn'):

@@ -271,6 +271,13 @@ def admin_summary(db, t=None):
                       '/admin/terms'))
     if failed:
         items.append(('MEDIUM', f'{failed} email{"s" if failed != 1 else ""} failed to send in the last 7 days.', '/admin/email'))
+    try:                                                     # 2.11.2: unresolved negative feedback on answers or pages
+        from ..routes.feedbackops import open_negatives
+        neg = open_negatives(db)
+    except Exception:
+        neg = 0
+    if neg >= 3:
+        items.append(('MEDIUM', f'{neg} unresolved "not helpful" feedback items (assistant answers or pages).', '/admin/feedback'))
     facts = {'role': 'ADMINISTRATOR', 'activeCourses': len(courses), 'coursesWithoutFaculty': len(no_fac), 'termsIncomplete': len(terms),
              'emailFailures7d': failed, 'items': [{'id': f'I{n + 1}', 'priority': p, 'text': x, 'url': u} for n, (p, x, u) in enumerate(items)]}
     head = (f'{len(items)} administrative item{"s" if len(items) != 1 else ""} need{"s" if len(items) == 1 else ""} attention.' if items

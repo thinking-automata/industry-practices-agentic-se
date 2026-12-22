@@ -1,21 +1,42 @@
-{#- 2.9: the floating guide. The markup is a shell; /static/guide.js fills it from /assistant/widget (no inline script or style). -#}
+{#- 2.11.2: the LMS assistant, a docked full-height panel (black, ash and white). The markup is a shell; guide.js fills it from
+    /assistant/widget. No inline script or style (CSP). Also the page "Feedback" tab on the right edge of every page. -#}
 <div id="guide" class="guide" data-csrf="{{ csrf }}" data-path="{{ request.url.path }}" hidden>
-  <button type="button" class="guide-launch" id="guide-launch" aria-expanded="false" aria-controls="guide-panel" aria-label="LMS সহায়ক খুলুন">
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path class="gl-a" d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z"/><circle class="gl-b" cx="19" cy="18" r="2.4"/></svg>
+  <button type="button" class="guide-launch" id="guide-launch" aria-expanded="false" aria-controls="guide-panel" aria-label="LMS সহায়ক খুলুন (Ctrl+I)">
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z"/></svg>
     <span class="guide-launch-text">সহায়ক</span><span class="guide-dot" id="guide-dot" hidden></span>
   </button>
-  <section class="guide-panel" id="guide-panel" role="dialog" aria-modal="false" aria-labelledby="guide-title" hidden>
+  <section class="guide-panel" id="guide-panel" role="dialog" aria-modal="true" aria-labelledby="guide-title" hidden>
+    <div class="guide-resize" id="guide-resize" role="separator" aria-orientation="vertical" aria-label="Panel width" tabindex="0"></div>
     <header class="guide-head">
-      <div class="gh-top"><div><h2 id="guide-title">LMS সহায়ক</h2><p class="gh-where" id="guide-where">আপনি এখন: …</p></div>
-        <div class="gh-tools"><div class="gh-lang" role="group" aria-label="ভাষা / Language"><button type="button" data-lang="bn" aria-pressed="true">বাংলা</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
-        <button type="button" class="gh-close" id="guide-close" aria-label="বন্ধ করুন">×</button></div></div>
+      <div class="gh-title"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z"/></svg>
+        <div><h2 id="guide-title">সহায়ক</h2><p class="gh-where" id="guide-where"></p></div></div>
+      <div class="gh-tools">
+        <div class="gh-lang" role="group" aria-label="ভাষা / Language"><button type="button" data-lang="bn" aria-pressed="true">বাংলা</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+        <button type="button" class="gh-btn" id="guide-clear" aria-label="কথোপকথন মুছুন" title="Clear conversation"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4zm-3 6h12l-1 12H7z"/></svg></button>
+        <button type="button" class="gh-btn" id="guide-collapse" aria-label="ছোট করুন" title="Collapse"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 11h16v2H4z"/></svg></button>
+        <button type="button" class="gh-btn" id="guide-close" aria-label="বন্ধ করুন" title="Close (Esc)"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4L12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z"/></svg></button>
+      </div>
     </header>
-    <div class="guide-body" id="guide-body" aria-live="polite"><p class="guide-loading">লোড হচ্ছে…</p></div>
-    <form class="guide-ask" id="guide-ask" autocomplete="off">
-      <label for="guide-q" class="sr-only">প্রশ্ন লিখুন</label>
-      <input id="guide-q" name="q" maxlength="1000" placeholder="যেকোনো প্রশ্ন লিখুন… (যেমন: আমার Deadline কবে?)">
-      <button type="submit" class="guide-send" aria-label="পাঠান"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg></button>
-    </form>
+    <div class="guide-body" id="guide-body" aria-live="polite"><p class="g-small">লোড হচ্ছে…</p></div>
+    <footer class="guide-foot">
+      <div class="g-suggest" id="guide-suggest"></div>
+      <form class="guide-ask" id="guide-ask" autocomplete="off">
+        <label for="guide-q" class="sr-only">প্রশ্ন লিখুন</label>
+        <textarea id="guide-q" name="q" rows="1" maxlength="1000" placeholder="প্রশ্ন লিখুন…"></textarea>
+        <div class="g-askrow"><label class="g-pagectx"><input type="checkbox" id="guide-pagectx" checked> <span id="guide-pagectx-l">এই পাতা নিয়ে জিজ্ঞেস করুন</span></label>
+          <button type="submit" class="guide-send" id="guide-send" aria-label="পাঠান"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M11 20V8.8l-4.6 4.6L5 12l7-7 7 7-1.4 1.4L13 8.8V20z"/></svg></button></div>
+      </form>
+      <p class="g-disc" id="guide-disc">AI-generated responses may be inaccurate; LMS facts come from your records.</p>
+    </footer>
   </section>
 </div>
+<button type="button" class="fbtab" id="fbtab" aria-expanded="false" aria-controls="fbcard" hidden>Feedback</button>
+<section class="fbcard" id="fbcard" role="dialog" aria-labelledby="fb-h" hidden>
+  <h2 id="fb-h">Was this page helpful?</h2>
+  <div class="row"><button type="button" class="fb-yes" data-helpful="yes" aria-pressed="false">Yes</button><button type="button" class="fb-no" data-helpful="no" aria-pressed="false">No</button></div>
+  <label for="fb-c">Comment (optional)</label><textarea id="fb-c" rows="3" maxlength="1000"></textarea>
+  <label class="plain"><input type="checkbox" id="fb-url" checked> Include the page address</label>
+  <p class="row"><button type="button" class="g-btn" id="fb-send">Send</button> <button type="button" class="g-btn g-btn-ghost" id="fb-cancel">Cancel</button></p>
+  <p class="small" id="fb-msg" aria-live="polite"></p>
+</section>
 <script src="{{ asset('guide.js') }}" defer></script>

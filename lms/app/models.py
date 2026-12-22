@@ -1007,3 +1007,34 @@ class FeedbackReply(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     author: Mapped[User | None] = relationship(foreign_keys=[author_id])
+
+
+class AnswerVote(Base):
+    """2.11.2: 👍/👎 on one assistant answer (one per user per answer; it can be changed). No personal data beyond the vote."""
+    __tablename__ = 'answer_votes'
+    __table_args__ = (UniqueConstraint('message_id', 'user_id', name='uq_answer_vote_once'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    message_id: Mapped[int] = mapped_column(ForeignKey('ai_messages.id', ondelete='CASCADE'))
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'))
+    vote: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str | None] = mapped_column(String(20))
+    comment: Mapped[str | None] = mapped_column(String(1000))
+    qhash: Mapped[str | None] = mapped_column(String(32))
+    source: Mapped[str | None] = mapped_column(String(12))
+    model: Mapped[str | None] = mapped_column(String(200))
+    role: Mapped[str | None] = mapped_column(String(24))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PageFeedback(Base):
+    """2.11.2: "Was this page helpful?" from the Feedback tab on every page."""
+    __tablename__ = 'page_feedback'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    role: Mapped[str | None] = mapped_column(String(24))
+    path: Mapped[str | None] = mapped_column(String(200))
+    helpful: Mapped[bool] = mapped_column(Boolean)
+    comment: Mapped[str | None] = mapped_column(String(1000))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
