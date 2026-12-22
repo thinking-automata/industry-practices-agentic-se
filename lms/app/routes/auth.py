@@ -79,7 +79,31 @@ def logout(request: Request):
 @router.get('/account')
 def account_page(request: Request, user=Depends(require_user)):
     """2.11.6 (QW-6, S5): one My account page: password, notifications, the AI assistant, language, sign out everywhere."""
-    return render(request, 'account.html', user=user)
+    from .. import calfeed
+    return render(request, 'account.html', user=user, cal_url=calfeed.url(user))
+
+
+@router.get('/calendar/{tok}.ics')
+def calendar_feed(tok: str, db: Session = Depends(get_db)):
+    """2.11.9 (QW-9): the personal calendar feed. No sign-in (calendar apps cannot sign in): the secret link is the key."""
+    from fastapi import HTTPException
+    from fastapi.responses import Response
+    from .. import calfeed
+    u = calfeed.find(db, tok)
+    if u is None:
+        raise HTTPException(404)
+    return Response(calfeed.ics(db, u), media_type='text/calendar; charset=utf-8',
+                    headers={'Cache-Control': 'private, max-age=900', 'Content-Disposition': 'inline; filename="orangebd-lms.ics"',
+                             'X-Robots-Tag': 'noindex'})
+
+
+@router.post('/account/calendar/reset')
+def calendar_reset(request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
+    user.calendar_version += 1                # the old link stops working at once
+    audit(db, request, user, 'calendar_link_reset', f'user:{user.id}')
+    db.commit()
+    flash(request, 'Your calendar link is new. Add the new link to your calendar app; the old one no longer works.')
+    return RedirectResponse('/account#calendar', status_code=303)
 
 
 @router.post('/account/signout-everywhere')

@@ -8,6 +8,17 @@
 <section class="card"><h2>My AI assistant</h2><p class="small">Your own AI key and what the assistant may do for you.</p><p><a class="btn small secondary" href="/assistant/settings">Open</a></p></section>
 <section class="card"><h2>Language</h2><p class="small">Use the অ/EN button in the top bar to switch between বাংলা and English.</p></section>
 </div>
+<section class="card" id="calendar"><h2>My calendar</h2>
+<p class="small">Your deadlines, quiz windows and team meetings from every current course, in Google Calendar, Apple Calendar or Outlook. It updates by itself (calendar apps check about once an hour or less often).</p>
+<label for="calurl">Your private calendar link</label><input type="text" id="calurl" class="mono" readonly value="{{ cal_url }}">
+<p class="small"><b>Keep this link private:</b> anyone with it can see your dates. If it leaked, reset it.</p>
+<details><summary>How to add it</summary>
+<p class="small"><b>Google Calendar</b> (on a computer): Other calendars → + → From URL → paste the link → Add calendar.<br>
+<b>Google Calendar</b> (কম্পিউটারে): Other calendars → + → From URL → link টি paste করুন → Add calendar। Phone app-এ এটি একবার কম্পিউটারে করলেই হবে।</p>
+<p class="small"><b>iPhone / Apple Calendar</b>: Settings → Calendar → Accounts → Add Account → Other → Add Subscribed Calendar → paste the link.<br>
+<b>iPhone / Apple Calendar</b>: Settings → Calendar → Accounts → Add Account → Other → Add Subscribed Calendar → link টি paste করুন।</p>
+<p class="small"><b>Outlook</b>: Add calendar → Subscribe from web → paste the link.</p></details>
+<form method="post" action="/account/calendar/reset"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Reset the link</button></form></section>
 <section class="card"><h2>Sign out everywhere</h2><p class="small">Ends every session of yours, on every device, this one too. Use it if you signed in on a shared or lost device.</p>
 <form method="post" action="/account/signout-everywhere"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Sign out everywhere</button></form></section>
 {% endblock %}

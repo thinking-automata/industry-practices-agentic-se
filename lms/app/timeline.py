@@ -33,7 +33,8 @@ def _course_items(db, user, course):
                 continue
             used = db.scalar(select(Attempt.id).where(Attempt.quiz_id == q.id, Attempt.user_id == user.id, Attempt.status == 'submitted').limit(1))
             out.append({'when': q.closes_at, 'kind': 'quiz', 'title': q.title + (' (graded)' if q.kind == 'graded' else ' (practice)'),
-                        'url': f'/student/quiz/{q.id}', 'done': bool(used), 'note': 'attempted' if used else 'closes', 'course': code, 'cid': course.id})
+                        'url': f'/student/quiz/{q.id}', 'done': bool(used), 'note': 'attempted' if used else 'closes', 'course': code, 'cid': course.id,
+                        'start': q.opens_at})
     my_team = teams.team_of(db, user.id) if policy.feature('teams') else None
     if policy.feature('reflections') or policy.feature('templates'):
         for i in F.student_items(db, user, my_team):
@@ -52,7 +53,7 @@ def _course_items(db, user, course):
         for m in db.scalars(select(Meeting).where(Meeting.course_id == course.id, Meeting.team == my_team, Meeting.status.in_(('scheduled', 'held')),
                                                   Meeting.starts_at >= t - timedelta(days=7))):
             out.append({'when': m.starts_at, 'kind': 'meeting', 'title': m.title, 'url': f'/team/meetings/{m.id}', 'done': m.starts_at < t,
-                        'note': 'held' if m.starts_at < t else 'starts', 'course': code, 'cid': course.id})
+                        'note': 'held' if m.starts_at < t else 'starts', 'course': code, 'cid': course.id, 'minutes': m.duration_min or 60})
     if policy.feature('teams'):
         r = teams.rules(db)
         d = teams.deadline(r)
