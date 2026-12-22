@@ -7,3 +7,6 @@ jetbrains-mono-400.woff2 is a Latin subset (Regular) made with fontTools for cod
 Noto Sans Bengali v3.011 (https://github.com/notofonts/bengali, release NotoSansBengali-v3.011) by the Noto Project Authors,
 licensed under the SIL Open Font License 1.1 (full text: OFL-NotoSansBengali.txt). noto-sans-bengali-400/600.woff2 are
 Bengali-block subsets (Regular, SemiBold; unhinted; all layout features kept for correct shaping) made with fontTools.
+Source archive: https://github.com/notofonts/bengali/releases/download/NotoSansBengali-v3.011/NotoSansBengali-v3.011.zip
+(14,185,062 bytes, sha256 2aca24bf71665e66c32e14862ee58857dd8b8b07b6321ec7c96f3121ad6683b1, matching GitHub's published digest;
+downloaded 2026-12-22). NotoSansBengali-Regular/SemiBold.ttf are the same subsets as TTF, for the course-plan PDF.
