@@ -8,11 +8,18 @@
 
 {% if sub %}
 <h2>My submission</h2>
-<p>Submitted {{ sub.submitted_at|dt }}{% if sub.is_late %} <span class="badge late">late</span>{% endif %}</p>
+{% if sub.revision_state == 'returned' and sub.graded_at is none %}{% call callout('note') %}<p class="co-title">Returned for revision</p>{% set rv = versions|selectattr('returned_at')|list|last %}{% if rv and rv.return_note %}<p class="prewrap">{{ rv.return_note }}</p>{% endif %}<p>Your new due date: <b>{{ sub.revision_due_at|dt }}</b>. Submit again below; your earlier version is kept.</p>{% endcall %}{% endif %}
+<p>{% if sub.version > 1 %}Version {{ sub.version }} · {% endif %}Submitted {{ sub.submitted_at|dt }}{% if sub.is_late %} <span class="badge late">late</span>{% endif %}</p>
 {% if sub.text %}<div class="card prewrap">{{ sub.text }}</div>{% endif %}
 {% if sub.files %}<ul>{% for f in sub.files %}<li><a href="/file/{{ f.id }}">{{ f.original_name }}</a> <span class="muted">({{ f.size|size }})</span></li>{% endfor %}</ul>{% endif %}
 {% if sub.grade is not none %}<p class="score">{{ effective_grade(sub)|num }} / {{ task.max_points|num }}</p>{% if sub.is_late and task.late_policy == 'penalty' %}<p class="muted small">Includes the {{ task.late_penalty }}% late penalty (grade before penalty {{ sub.grade|num }}).</p>{% endif %}{% endif %}
 {% if sub.feedback %}<div class="expl"><b>Feedback:</b> <span class="prewrap">{{ sub.feedback }}</span></div>{% endif %}
+{% set older = versions|rejectattr('number', 'equalto', sub.version)|list %}{% if older %}<h3>Earlier versions</h3>
+{% for v in older|reverse %}<details class="card"><summary>Version {{ v.number }} · {{ v.submitted_at|dt }}{% if v.is_late %} · late{% endif %}{% if v.grade is not none %} · {{ v.grade|num }} / {{ task.max_points|num }}{% endif %}</summary>
+<div class="prewrap">{{ v.text or 'No text.' }}</div>
+{% if v.files %}<ul>{% for f in v.files %}<li><a href="/file/v/{{ v.id }}/{{ loop.index0 }}">{{ f.original_name }}</a> <span class="muted">({{ f.size|size }})</span></li>{% endfor %}</ul>{% endif %}
+{% if v.feedback %}<div class="expl small"><b>Feedback:</b> <span class="prewrap">{{ v.feedback }}</span></div>{% endif %}
+{% if v.return_note %}<div class="expl small"><b>Revision note:</b> <span class="prewrap">{{ v.return_note }}</span></div>{% endif %}</details>{% endfor %}{% endif %}
 {% endif %}
 
 {% if errors %}<div class="flash error">{% for e in errors %}{{ e }}<br>{% endfor %}</div>{% endif %}
@@ -28,7 +35,7 @@
   {% endif %}
   <p><button class="btn">{{ 'Submit again' if sub else 'Submit' }}</button></p>
 </form>
-{% if task.due_at and task.due_at < now %}{% call callout('note') %}<p>The deadline has passed, so this will be marked late{% if task.late_policy == 'penalty' %} ({{ task.late_penalty }}% off){% endif %}.</p>{% endcall %}{% endif %}
+{% set my_due = sub.revision_due_at if sub and sub.revision_due_at else task.due_at %}{% if my_due and my_due < now %}{% call callout('note') %}<p>The deadline has passed, so this will be marked late{% if task.late_policy == 'penalty' %} ({{ task.late_penalty }}% off){% endif %}.</p>{% endcall %}{% endif %}
 {% endif %}
 <p><a href="/student/tasks">← All assignments</a> · <a href="/messages/new?about=task:{{ task.id }}">Ask your teacher about this</a></p>
 {% endblock %}

@@ -39,7 +39,7 @@ def build(db: Session, use_ai=True):
     attempts = list(db.scalars(select(Attempt).where(in_q, Attempt.submitted_at > since, Attempt.user_id.in_(ids), Attempt.status == 'submitted')))
     subs_new = db.scalar(select(func.count()).select_from(Submission).where(in_t, Submission.submitted_at > since, Submission.user_id.in_(ids)))
     pend_a = list(db.scalars(select(Attempt).where(in_q, Attempt.needs_grading.is_(True), Attempt.status == 'submitted', Attempt.user_id.in_(ids)).order_by(Attempt.submitted_at)))
-    pend_s = list(db.scalars(select(Submission).where(in_t, Submission.graded_at.is_(None), Submission.user_id.in_(ids)).order_by(Submission.submitted_at)))
+    pend_s = list(db.scalars(select(Submission).where(in_t, Submission.graded_at.is_(None), logic.awaiting_marking(), Submission.user_id.in_(ids)).order_by(Submission.submitted_at)))
     pending = [{'what': f'Quiz: {a.quiz.title}', 'who': a.user.full_name, 'when': fmt_dt(a.submitted_at)} for a in pend_a] + \
               [{'what': f'Assignment: {s.task.title}', 'who': s.user.full_name, 'when': fmt_dt(s.submitted_at)} for s in pend_s]
     risk = logic.at_risk(db, students, t)

@@ -21,8 +21,12 @@ def resolve(db, item, item_id):
                         link_student='/student/feedback', link_staff=f'/teacher/student/{f.student_id}')
     elif item == 'submission':
         s = db.get(Submission, item_id)
-        if s and (s.feedback or s.graded_at):
-            return dict(course_id=s.task.course_id, student_id=s.user_id, author_id=s.graded_by, title=s.task.title, text=s.feedback or '',
+        old = None
+        if s and not (s.feedback or s.graded_at):              # 2.12.2 (Q-4): feedback on an earlier version keeps its thread
+            old = next((v for v in reversed(logic.versions(db, s)) if v.feedback or v.graded_at), None)
+        if s and (s.feedback or s.graded_at or old):
+            return dict(course_id=s.task.course_id, student_id=s.user_id, author_id=s.graded_by or (old.graded_by if old else None),
+                        title=s.task.title, text=s.feedback or (old.feedback if old else '') or '',
                         link_student=f'/student/task/{s.task_id}', link_staff=f'/teacher/submission/{s.id}')
     elif item == 'attempt':
         a = db.get(Attempt, item_id)

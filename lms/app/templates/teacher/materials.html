@@ -6,13 +6,13 @@
 <input type="hidden" name="csrf" value="{{ csrf }}">
 <h2>Add to a week</h2>
 <label for="r_week">Week</label><select id="r_week" name="week">{% for w in range(1, weeks + 1) %}<option value="{{ w }}">{{ unit(w) }}</option>{% endfor %}</select>
-<label for="r_title">Title</label><input id="r_title" name="title" maxlength="200" placeholder="e.g. Lecture 3 slides">
+<label for="r_title">Title</label><input type="text" id="r_title" name="title" maxlength="200" placeholder="e.g. Lecture 3 slides">
 <fieldset><legend>What are you adding?</legend>
 <label class="plain"><input type="radio" name="source" value="file" checked> A file</label>
 <label class="plain"><input type="radio" name="source" value="link"> A link (web page, YouTube, Google Drive)</label></fieldset>
 <label for="r_file">File (if adding a file)</label><input id="r_file" type="file" name="upload" accept=".pdf,.pptx,.docx,.png,.jpg,.jpeg,.gif,.webp,.zip">
 <label for="r_url">Link (if adding a link)</label><input id="r_url" name="url" type="url" maxlength="500" placeholder="https://">
-<label class="plain"><input type="checkbox" name="required" value="1"> Required (students should open it and mark it done)</label>
+<p><label class="plain"><input type="checkbox" name="required" value="1"> Required (students should open it and mark it done)</label></p>
 <p><button class="btn">Add</button></p></form>
 {% else %}<p class="note">Teaching assistants can see this list; teachers add and remove items.</p>{% endif %}
 {% for w, rows in by_week.items() %}{% if rows %}<section class="card" id="w{{ w }}"><h2>{{ unit(w) }}</h2>

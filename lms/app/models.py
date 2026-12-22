@@ -432,9 +432,38 @@ class Submission(Base):
     prov_user: Mapped['User | None'] = relationship(foreign_keys=[prov_by], viewonly=True)
     prov_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     embedding_model: Mapped[str | None] = mapped_column(String(120))
+    # 2.12.2 (Q-4): the number of the version shown here (the latest); a teacher may return it for revision with a due date
+    # for this student only. returned -> the student may resubmit; earlier versions live in submission_versions.
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
+    revision_state: Mapped[str | None] = mapped_column(String(12))            # None | returned | resubmitted
+    revision_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     task: Mapped[Task] = relationship()
     user: Mapped[User] = relationship(foreign_keys=[user_id])
     files: Mapped[list['SubmissionFile']] = relationship(back_populates='submission', cascade='all, delete-orphan', order_by='SubmissionFile.id')
+
+
+class SubmissionVersion(Base):
+    """2.12.2 (Q-4): an earlier version of a submission, kept when the student submits again (numbered from 1). Holds what
+    the student sent then, the grade and feedback it had, and, when a teacher returned it for revision, the note and the new
+    due date. files: [{original_name, stored_name, size, sha256}] (the stored files are never deleted while a version names them)."""
+    __tablename__ = 'submission_versions'
+    __table_args__ = (UniqueConstraint('submission_id', 'number', name='uq_submission_version'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    submission_id: Mapped[int] = mapped_column(ForeignKey('submissions.id', ondelete='CASCADE'), index=True)
+    number: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text, default='')
+    files: Mapped[list] = mapped_column(JSON, default=list)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    is_late: Mapped[bool] = mapped_column(Boolean, default=False)
+    grade: Mapped[float | None] = mapped_column(Float)
+    feedback: Mapped[str | None] = mapped_column(Text)
+    graded_by: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    graded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    returned_by: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    returned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    return_note: Mapped[str | None] = mapped_column(Text)
+    new_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class SubmissionFile(Base):

@@ -73,7 +73,7 @@ def dashboard(request: Request, user=Depends(require_staff), db: Session = Depen
     pending_attempts = db.scalar(select(func.count()).select_from(Attempt).join(User, User.id == Attempt.user_id).join(Quiz, Quiz.id == Attempt.quiz_id)
                                  .where(Quiz.course_id == cid(), Attempt.needs_grading.is_(True), Attempt.status == 'submitted', User.is_preview.is_(False)))
     pending_subs = db.scalar(select(func.count()).select_from(Submission).join(User, User.id == Submission.user_id).join(Task, Task.id == Submission.task_id)
-                             .where(Task.course_id == cid(), Submission.graded_at.is_(None), User.is_preview.is_(False)))
+                             .where(Task.course_id == cid(), Submission.graded_at.is_(None), logic.awaiting_marking(), User.is_preview.is_(False)))
     course_ = db.get(Course, cid())
     cs = (course_.settings or {}) if course_ else {}
     done_ = set((cs.get('start_here_done') or {}).get(str(user.id), []))
@@ -177,7 +177,7 @@ def grading(request: Request, group: str = '', user=Depends(require_staff), db: 
     atts = list(db.scalars(select(Attempt).join(Quiz, Quiz.id == Attempt.quiz_id)
                            .where(Quiz.course_id == cid(), Attempt.needs_grading.is_(True), Attempt.status == 'submitted').order_by(Attempt.submitted_at)))
     subs = list(db.scalars(select(Submission).join(Task, Task.id == Submission.task_id)
-                           .where(Task.course_id == cid(), Submission.graded_at.is_(None)).order_by(Submission.submitted_at)))
+                           .where(Task.course_id == cid(), Submission.graded_at.is_(None), logic.awaiting_marking()).order_by(Submission.submitted_at)))
     # 2.4: a teaching assistant starts with their own tutorial group; provisional marks wait for faculty approval
     from ..models import CourseMember as _CM
     ta = db.scalar(select(_CM).where(_CM.course_id == cid(), _CM.user_id == user.id, _CM.role == 'ta')) if not user.is_staff else None
@@ -794,7 +794,10 @@ def submission_page(sid: int, request: Request, user=Depends(require_staff), db:
     s = scoped(db, Submission, sid)
     if not s:
         raise HTTPException(404)
+    from datetime import timedelta as _td
+    from ..web import local_input
     return render(request, 'teacher/submission.html', user=user, s=s, effective_grade=logic.effective_grade, ai_ok=policy.ai_on(),
+                  versions=logic.versions(db, s), due_default=local_input(max(d for d in (logic.due_for(s.task, s), now()) if d) + _td(days=7)),
                   ai_job=ai_tasks.latest_job(db, 'assess_submission', f'submission:{s.id}'), fb_job=ai_tasks.latest_job(db, 'draft_feedback', f'submission:{s.id}'))
 
 
@@ -834,6 +837,50 @@ def grade_submission(sid: int, request: Request, grade: str = Form(''), feedback
     msg = ('Approved and released: the student now sees the mark and feedback.' if approved else 'Saved and released to the student.') if g is not None \
         else 'Feedback saved; no grade yet, so the student can still resubmit.'
     return back(f'/teacher/submission/{sid}', request, msg)
+
+
+@router.post('/submission/{sid}/return')
+def return_submission(sid: int, request: Request, note: str = Form(''), due: str = Form(''), user=Depends(require_staff), db: Session = Depends(get_db)):
+    """2.12.2 (Q-4): Return for revision: feedback and a new due date for this student only. Faculty only."""
+    from ..web import fmt_dt, parse_local
+    s = scoped(db, Submission, sid)
+    if not s:
+        raise HTTPException(404)
+    if not user.is_staff:
+        raise HTTPException(403)
+    note, d = note.strip()[:10000], parse_local(due)
+    if not note:
+        return back(f'/teacher/submission/{sid}#revise', request, 'Write what the student should change.', 'error')
+    if d is None or d <= now():
+        return back(f'/teacher/submission/{sid}#revise', request, 'Choose a new due date in the future.', 'error')
+    v = logic.return_for_revision(db, user, s, note, d)
+    audit(db, request, user, 'submission_return', f'submission:{s.id}', student=s.user.username, task=s.task_id, version=v.number,
+          due=d.isoformat())
+    from .. import automation as _auto
+    _auto.notify(db, s.user, 'reply', f'revise:{s.id}:{v.number}', f'Returned for revision: {s.task.title}. New due date {fmt_dt(d)}.',
+                 f'/student/task/{s.task_id}', email=True,
+                 email_text=f'আপনার **{s.task.title}** Revision-এর জন্য ফেরত দেওয়া হয়েছে। নতুন Deadline: {fmt_dt(d)}।\n\n{note}',
+                 title=f'Returned for revision: {s.task.title}')
+    db.commit()
+    return back(f'/teacher/submission/{sid}', request, f'Returned to {s.user.full_name} for revision, due {fmt_dt(d)}. Version {v.number} is kept.')
+
+
+@router.post('/submission/{sid}/use-version')
+def use_version(sid: int, request: Request, number: int = Form(0), user=Depends(require_staff), db: Session = Depends(get_db)):
+    """2.12.2 (Q-4): the grade counts for the latest version unless the teacher chooses an earlier version's grade."""
+    s = scoped(db, Submission, sid)
+    if not s:
+        raise HTTPException(404)
+    if not user.is_staff:
+        raise HTTPException(403)
+    before = s.grade
+    v = logic.use_version_grade(db, user, s, number)
+    if v is None:
+        return back(f'/teacher/submission/{sid}', request, 'That version has no grade.', 'error')
+    audit(db, request, user, 'submission_grade', f'submission:{s.id}', student=s.user.username, task=s.task_id, before=before, after=v.grade,
+          from_version=v.number)
+    db.commit()
+    return back(f'/teacher/submission/{sid}', request, f'The grade of version {v.number} ({v.grade:g}) now counts and is released.')
 
 
 # ---------------- grades, audit, staff ----------------

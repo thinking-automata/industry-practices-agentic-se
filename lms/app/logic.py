@@ -324,13 +324,78 @@ def students_for_task(db: Session, task: Task, include_preview=False):
     return list(db.scalars(q.order_by(User.student_id, User.username)))
 
 
+def due_for(task: Task, sub: Submission | None):
+    """2.12.2 (Q-4): the deadline that counts for this student: the individual one after a return for revision, else the task's."""
+    return sub.revision_due_at if sub is not None and sub.revision_due_at else task.due_at
+
+
 def submission_blocked(task: Task, sub: Submission | None, t=None):
     t = t or now()
     if sub and sub.graded_at:
         return 'This work has been graded, so it cannot be changed.'
-    if task.due_at and t > task.due_at and task.late_policy == 'block':
+    due = due_for(task, sub)
+    if due and t > due and task.late_policy == 'block':
         return 'The deadline has passed and this task does not accept late work.'
     return None
+
+
+# ---------------- 2.12.2 (Q-4): versions and return for revision ----------------
+
+def awaiting_marking():
+    """SQL filter: submitted work a teacher can mark now (not returned and waiting for the student's new version)."""
+    return or_(Submission.revision_state.is_(None), Submission.revision_state != 'returned')
+
+
+def versions(db: Session, sub: Submission):
+    from .models import SubmissionVersion
+    return list(db.scalars(select(SubmissionVersion).where(SubmissionVersion.submission_id == sub.id).order_by(SubmissionVersion.number)))
+
+
+def kept_files(db: Session, sub: Submission):
+    """Stored file names that an earlier version still names (never deleted from disk)."""
+    return {f.get('stored_name') for v in versions(db, sub) for f in (v.files or [])}
+
+
+def snapshot(db: Session, sub: Submission, **extra):
+    """Keep the submission as it is now as version sub.version (once). Returns the version row."""
+    from .models import SubmissionVersion
+    v = db.scalar(select(SubmissionVersion).where(SubmissionVersion.submission_id == sub.id, SubmissionVersion.number == sub.version))
+    if v is None:
+        v = SubmissionVersion(submission_id=sub.id, number=sub.version, text=sub.text or '', submitted_at=sub.submitted_at, is_late=bool(sub.is_late),
+                              grade=sub.grade, feedback=sub.feedback, graded_by=sub.graded_by, graded_at=sub.graded_at,
+                              files=[{'original_name': f.original_name, 'stored_name': f.stored_name, 'size': f.size, 'sha256': f.sha256}
+                                     for f in sub.files])
+        db.add(v)
+    for k, val in extra.items():
+        setattr(v, k, val)
+    db.flush()
+    return v
+
+
+def clear_marking(sub: Submission):
+    """The latest version starts unmarked: grade, provisional mark and AI results belong to the version they were made for."""
+    sub.grade = sub.feedback = sub.graded_by = sub.graded_at = None
+    sub.prov_grade = sub.prov_feedback = sub.prov_by = sub.prov_at = None
+    sub.ai_score = sub.ai_feedback = sub.ai_model = sub.ai_at = None
+    sub.embedding = sub.embedding_model = None
+
+
+def return_for_revision(db: Session, actor, sub: Submission, note, due):
+    v = snapshot(db, sub, returned_by=actor.id, returned_at=now(), return_note=note, new_due_at=due)
+    clear_marking(sub)
+    sub.revision_state, sub.revision_due_at = 'returned', due
+    return v
+
+
+def use_version_grade(db: Session, actor, sub: Submission, number):
+    from .models import SubmissionVersion
+    v = db.scalar(select(SubmissionVersion).where(SubmissionVersion.submission_id == sub.id, SubmissionVersion.number == number))
+    if v is None or v.grade is None:
+        return None
+    sub.grade, sub.feedback = v.grade, v.feedback
+    sub.graded_by, sub.graded_at = actor.id, now()
+    sub.revision_state = None
+    return v
 
 
 def effective_grade(sub: Submission):
@@ -397,12 +462,13 @@ def file_path(f: SubmissionFile):
     return path
 
 
-def remove_files(sub: Submission):
+def remove_files(sub: Submission, keep=()):
     for f in list(sub.files):
-        try:
-            os.remove(file_path(f))
-        except OSError:
-            pass
+        if f.stored_name not in keep:                       # 2.12.2 (Q-4): an earlier version still needs it
+            try:
+                os.remove(file_path(f))
+            except OSError:
+                pass
         sub.files.remove(f)
 
 

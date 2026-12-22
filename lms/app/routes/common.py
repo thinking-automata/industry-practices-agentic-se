@@ -47,6 +47,28 @@ def download(f: SubmissionFile):
                         headers={'Content-Disposition': f"attachment; filename*=UTF-8''{name}"})
 
 
+@router.get('/file/v/{vid}/{idx}')
+def get_version_file(vid: int, idx: int, user=Depends(require_user), db: Session = Depends(get_db)):
+    """2.12.2 (Q-4): a file of an earlier version: the student who sent it and the course's staff only."""
+    import os
+    from .. import config
+    from ..models import SubmissionVersion
+    v = db.get(SubmissionVersion, vid)
+    from ..models import Submission
+    s = db.get(Submission, v.submission_id) if v else None
+    if not s or not 0 <= idx < len(v.files or []):
+        raise HTTPException(404)
+    staff = user.has('admin') or bool(user.course_roles(s.task.course_id) & {'faculty', 'ta'})
+    if s.user_id != user.id and not staff:
+        raise HTTPException(404)
+    f = v.files[idx]
+    path = os.path.abspath(os.path.join(config.UPLOAD_DIR, f.get('stored_name') or ''))
+    if not path.startswith(os.path.abspath(config.UPLOAD_DIR) + os.sep) or not os.path.exists(path):
+        raise HTTPException(404)
+    name = urllib.parse.quote(f.get('original_name') or 'file')
+    return FileResponse(path, media_type='application/octet-stream', headers={'Content-Disposition': f"attachment; filename*=UTF-8''{name}"})
+
+
 @router.get('/file/{file_id}')
 def get_file(file_id: int, user=Depends(require_user), db: Session = Depends(get_db)):
     f = scoped_any(db, SubmissionFile, file_id)

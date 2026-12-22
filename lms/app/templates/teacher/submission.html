@@ -1,7 +1,9 @@
 {% extends 'base.html' %}{% set title = 'Submission' %}
 {% block content %}{% from '_macros.html' import run_again %}
 <h1>{{ s.task.title }}</h1>
-<p class="muted"><a href="/teacher/student/{{ s.user.id }}">{{ s.user.full_name }} ({{ s.user.student_id or s.user.username }})</a> · submitted {{ s.submitted_at|dt }}{% if s.is_late %} · <span class="badge late">late</span>{% endif %} · <a href="/teacher/task/{{ s.task.id }}">all submissions</a></p>
+<p class="muted"><a href="/teacher/student/{{ s.user.id }}">{{ s.user.full_name }} ({{ s.user.student_id or s.user.username }})</a> · version {{ s.version }}{% if versions %} of {{ s.version }}{% endif %} · submitted {{ s.submitted_at|dt }}{% if s.is_late %} · <span class="badge late">late</span>{% endif %} · <a href="/teacher/task/{{ s.task.id }}">all submissions</a></p>
+{% if s.revision_state == 'returned' and s.graded_at is none %}<p class="note">Returned for revision; the student's new due date is {{ s.revision_due_at|dt }}. Not resubmitted yet: what you see is still version {{ s.version }}.</p>
+{% elif s.revision_state == 'resubmitted' %}<p class="note">Resubmitted after revision (due {{ s.revision_due_at|dt }}{% if s.is_late %}, late{% endif %}).</p>{% endif %}
 <h2>Answer</h2>
 <div class="card prewrap">{{ s.text or 'No text.' }}</div>
 {% if s.files %}<h2>Files</h2><ul>{% for f in s.files %}<li><a href="/file/{{ f.id }}">{{ f.original_name }}</a> <span class="muted">({{ f.size|size }}, sha256 {{ f.sha256[:12] }}…)</span></li>{% endfor %}</ul>{% endif %}
@@ -25,5 +27,19 @@
 <p class="muted small">Leave the grade empty to send feedback only; the student can then resubmit. Once graded, the submission is closed.</p>
 <p><button class="btn">{{ 'Save provisional mark' if not user.is_staff else ('Approve and release' if s.prov_grade is not none and s.grade is none else 'Save') }}</button></p></form>
 {% if s.grade is not none %}<p>Grade after any penalty: <b>{{ effective_grade(s)|num }}</b></p>{% endif %}
+{% if user.is_staff %}<details class="card" id="revise"{% if request.query_params.get('revise') %} open{% endif %}><summary><b>Return for revision</b></summary>
+<form method="post" action="/teacher/submission/{{ s.id }}/return"><input type="hidden" name="csrf" value="{{ csrf }}">
+<p class="small">The student sees your note, gets a new due date for this assignment (only for them) and can submit again. This version, with any grade and feedback it has, is kept and stays visible to both of you. The grade then counts for the new version unless you choose an earlier version's grade below.</p>
+<label for="rv_note">What should the student change?</label><textarea id="rv_note" name="note" rows="4" maxlength="10000" required data-bank="1"></textarea>
+<label for="rv_due">New due date (Asia/Dhaka)</label><input type="datetime-local" id="rv_due" name="due" value="{{ due_default }}" required>
+<p><button class="btn secondary">Return for revision</button></p></form></details>{% endif %}
+{% if versions %}<h2>Earlier versions</h2>
+{% for v in versions|reverse %}{% if v.number != s.version or v.returned_at %}<details class="card"><summary>Version {{ v.number }} · submitted {{ v.submitted_at|dt }}{% if v.is_late %} · late{% endif %}{% if v.grade is not none %} · grade {{ v.grade|num }}{% endif %}{% if v.returned_at %} · returned for revision {{ v.returned_at|dt }}{% endif %}</summary>
+<div class="prewrap">{{ v.text or 'No text.' }}</div>
+{% if v.files %}<ul>{% for f in v.files %}<li><a href="/file/v/{{ v.id }}/{{ loop.index0 }}">{{ f.original_name }}</a> <span class="muted">({{ f.size|size }})</span></li>{% endfor %}</ul>{% endif %}
+{% if v.feedback %}<p class="small"><b>Feedback then:</b></p><div class="prewrap small">{{ v.feedback }}</div>{% endif %}
+{% if v.return_note %}<p class="small"><b>Revision note:</b></p><div class="prewrap small">{{ v.return_note }}</div><p class="small muted">New due date {{ v.new_due_at|dt }}</p>{% endif %}
+{% if v.grade is not none and user.is_staff and s.grade != v.grade %}<form method="post" action="/teacher/submission/{{ s.id }}/use-version"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="number" value="{{ v.number }}"><button class="btn small secondary">Use this version's grade ({{ v.grade|num }}) instead</button></form>{% endif %}
+</details>{% endif %}{% endfor %}{% endif %}
 <script src="{{ asset('app.js') }}"></script>
 {% endblock %}

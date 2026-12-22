@@ -7,7 +7,7 @@
 <label for="m_about">About (optional)</label>
 <select id="m_about" name="about"><option value="">Nothing in particular</option>
 {% for k, i, label in choices %}{% set v = k ~ ':' ~ i %}<option value="{{ v }}" {{ 'selected' if v == about }}>{{ {'task': 'Assignment', 'quiz': 'Quiz', 'week': 'Week'}[k] }}: {{ label }}</option>{% endfor %}</select>
-<label for="m_subject">Subject</label><input id="m_subject" name="subject" maxlength="200" placeholder="A few words, e.g. Gate 1 file format">
+<label for="m_subject">Subject</label><input type="text" id="m_subject" name="subject" maxlength="200" placeholder="A few words, e.g. Gate 1 file format">
 <label for="m_body">Your question</label><textarea id="m_body" name="body" rows="6" maxlength="5000" required></textarea>
 <p class="small muted">Only you and your course staff (teachers and teaching assistants) can read this.{% if reply_days %} Expected reply: within {{ reply_days }} working day{{ 's' if reply_days != 1 }}.{% endif %}</p>
 <p><button class="btn" {{ 'disabled' if limit_hit }}>Send</button></p></form>

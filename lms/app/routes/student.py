@@ -78,7 +78,8 @@ def dashboard(request: Request, user=Depends(require_student), db: Session = Dep
     todo = _todo_groups(t, overdue, invites, needs_team and policy.feature('teams') and not home.get('team'), _teams.deadline(tr), quiz_todo,
                         forms_todo, peer_todo, my_tasks, meeting, upcoming, sum(1 for f in feedback if not f.read_at), home,
                         [n for n in _auto.unread(db, user) if n.kind not in ('team_invite', 'team_answer')],
-                        materials=_resources.required_todo(db, user, cid()) if policy.feature('materials') else ())
+                        materials=_resources.required_todo(db, user, cid()) if policy.feature('materials') else (),
+                        revisions=[(x, subs[x.id]) for x in tasks if x.id in subs and subs[x.id].revision_state == 'returned' and not subs[x.id].graded_at])
     from .. import convos as _convos                       # 2.12.0 (Q-1)
     return render(request, 'student/dashboard.html', user=user, unread_msgs=_convos.unread_for_student(db, user, cid()), prog=prog, overdue=overdue, quiz_todo=quiz_todo, invites=invites,
                   home=home, todo_groups=todo, my_team=my_team,
@@ -89,7 +90,7 @@ def dashboard(request: Request, user=Depends(require_student), db: Session = Dep
 
 
 def _todo_groups(t, overdue, invites, needs_team, team_deadline, quiz_todo, forms_todo, peer_todo, my_tasks, meeting, upcoming, unread, home,
-                 reminders=(), materials=()):
+                 reminders=(), materials=(), revisions=()):
     """2.11.6 (QW-6, S1): ONE To-do list for the student home, grouped Overdue / This week / Later. Each item: badge, title, url,
     when (or None), note, new (changed since the last visit). Items without a date that you can act on now count as This week."""
     from datetime import timedelta
@@ -116,6 +117,8 @@ def _todo_groups(t, overdue, invites, needs_team, team_deadline, quiz_todo, form
         add('Meeting', meeting.title, f'/team/meetings/{meeting.id}', meeting.starts_at)
     for x in upcoming:
         add('Assignment', x.title, f'/student/task/{x.id}', x.due_at)
+    for x, s in revisions:                  # 2.12.2 (Q-4): returned for revision, with the student's own due date
+        add('Revise', x.title, f'/student/task/{x.id}', s.revision_due_at, 'returned for revision')
     for r in materials:                     # 2.12.1 (Q-6): required files and links not marked done
         add('Material', r.title, f'/student/week/{r.week}', note='required')
     if unread:
@@ -475,7 +478,7 @@ def task_page(task_id: int, request: Request, user=Depends(require_student), db:
     task = visible_task(db, task_id, user)
     sub = db.scalar(select(Submission).where(Submission.task_id == task.id, Submission.user_id == user.id))
     return render(request, 'student/task.html', user=user, task=task, sub=sub, blocked=logic.submission_blocked(task, sub),
-                  now=now(), effective_grade=logic.effective_grade)
+                  now=now(), effective_grade=logic.effective_grade, versions=logic.versions(db, sub) if sub else [])
 
 
 @router.post('/task/{task_id}')
@@ -494,20 +497,27 @@ async def submit_task(task_id: int, request: Request, text: str = Form(''), file
         errors = ['Write something or attach at least one file.']
     if errors:
         return render(request, 'student/task.html', status_code=400, user=user, task=task, sub=sub, blocked=blocked, errors=errors,
-                      text=text, now=now(), effective_grade=logic.effective_grade)
+                      text=text, now=now(), effective_grade=logic.effective_grade, versions=logic.versions(db, sub) if sub else [])
     t = now()
     if not sub:
-        sub = Submission(task_id=task.id, user_id=user.id)
+        sub = Submission(task_id=task.id, user_id=user.id, version=1)
         db.add(sub)
         db.flush()
+    else:                                                   # 2.12.2 (Q-4): the earlier version is kept, numbered
+        logic.snapshot(db, sub)
+        sub.version = (sub.version or 1) + 1
+        logic.clear_marking(sub)                            # feedback, AI and similarity belong to the earlier version
+        if sub.revision_state == 'returned':
+            sub.revision_state = 'resubmitted'
     sub.text = text[:100000]
     sub.submitted_at = t
-    sub.is_late = bool(task.due_at and t > task.due_at)
+    due = logic.due_for(task, sub)                          # the individual due date after a return for revision
+    sub.is_late = bool(due and t > due)
     if uploads:
-        logic.remove_files(sub)
+        logic.remove_files(sub, keep=logic.kept_files(db, sub))
         for name, data in uploads:
             logic.store_file(sub, name, data)
-    audit(db, request, user, 'task_submit', f'submission:{sub.id}', task=task.id, files=len(sub.files), late=sub.is_late)
+    audit(db, request, user, 'task_submit', f'submission:{sub.id}', task=task.id, files=len(sub.files), late=sub.is_late, version=sub.version)
     db.commit()
     flash(request, 'Your work was submitted.' + (' It is marked late.' if sub.is_late else ''))
     return RedirectResponse(f'/student/task/{task.id}', status_code=303)
