@@ -1,6 +1,6 @@
 Reminder: {{ title }}
 
-{{ text }}
+{{ text|replace('**', '') }}
 
 Open in the LMS: {{ site_url }}{{ path or '/student' }}
 

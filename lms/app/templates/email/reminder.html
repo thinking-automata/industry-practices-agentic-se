@@ -2,7 +2,7 @@
 {% block preheader %}Reminder: {{ title }}{% endblock %}
 {% block heading %}<span style="display:inline-block;font-size:12px;font-weight:700;color:#8E5A00;background:#FFF4D6;border-radius:6px;padding:2px 8px;margin-bottom:6px;">Reminder</span><br>{{ title }}{% endblock %}
 {% block body %}
-<p style="margin:0 0 10px 0;">{{ text }}</p>
+<p style="margin:0 0 10px 0;">{% for part in text.split('**') %}{% if loop.index is even %}<b>{{ part }}</b>{% else %}{{ part }}{% endif %}{% endfor %}</p>
 {% with link=site_url ~ (path or '/student'), label='Open in the LMS' %}{% include 'email/_button.html' %}{% endwith %}
 {% endblock %}
 {% block footer_extra %}{{ course }} থেকে একটি automatic Reminder। Activity আপনার জন্য খোলা থাকা পর্যন্তই এটি পাবেন।{% endblock %}

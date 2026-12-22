@@ -26,7 +26,7 @@ def _mailable(user):
     return bool(user.email and user.email_verified and (policy.get('reminders') or {}).get('email', True))
 
 
-def notify(db, user, kind, key, text, link=None, email=True):
+def notify(db, user, kind, key, text, link=None, email=True, email_text=None, title=None):
     """Record (and email) one reminder unless this exact one was already given. Returns True if new."""
     try:
         with db.begin_nested():
@@ -38,9 +38,10 @@ def notify(db, user, kind, key, text, link=None, email=True):
     if email and email_on() and _mailable(user):
         from . import jobs
         course = policy.get('course')
-        jobs.enqueue('app.tasks.send_email', user.email, f'Reminder: {text[:80]}', 'reminder',
-                     {'title': 'Reminder', 'text': text, 'path': link, 'course': f'{course.get("code")} {course.get("name")}',
-                      'course_id': course.get('id')})
+        # 2.8.1: the email says it in Bangla with English key terms; the LMS notification keeps its own text
+        jobs.enqueue('app.tasks.send_email', user.email, f'Reminder: {(title or text)[:80]}', 'reminder',
+                     {'title': title or 'Reminder', 'text': email_text or text, 'path': link,
+                      'course': f'{course.get("code")} {course.get("name")}', 'course_id': course.get('id')})
     return True
 
 
@@ -53,7 +54,9 @@ def remind_unassigned(db, force=False):
     key = f'team:{now().date().isoformat()}' if force else f'team-deadline:{r.get("deadline") or "none"}'
     from .web import fmt_dt
     text = 'You are not in a team yet. Choose a free place in a team' + (f' before {fmt_dt(d)}' if d else '') + '.'
-    return sum(notify(db, s, 'team', key, text, '/student/team') for s in teams.classmates_without_team(db))
+    bn = ('আপনি এখনো কোনো Team-এ নেই। Team matrix থেকে একটি Team-এ খালি জায়গা বেছে নিন।'
+          + (f' Deadline: **{fmt_dt(d)}**।' if d else ''))
+    return sum(notify(db, s, 'team', key, text, '/student/team', email_text=bn, title='Team formation') for s in teams.classmates_without_team(db))
 
 
 def _dt(d):
@@ -94,14 +97,19 @@ def run(db, t=None):
                     resp = F.response(db, tpl, w, s, team)
                     if resp and resp.status == 'submitted':
                         continue
+                    name = f'{tpl.title}' + (f' (Week {w})' if w else '')
+                    who = 'আপনার Team এখনো' if tpl.owner == 'team' else 'আপনি এখনো'
+                    did = 'Submit করেনি' if tpl.owner == 'team' else 'Submit করেননি'
                     n += notify(db, s, 'form', f'form:{tpl.id}:{w}', f'{tpl.title}' + (f' (week {w})' if w else '') +
-                                f' is due {_dt(due)}.', f'/forms/{tpl.id}' + (f'?week={w}' if w else ''))
+                                f' is due {_dt(due)}.', f'/forms/{tpl.id}' + (f'?week={w}' if w else ''),
+                                email_text=f'{who} **{name}** {did}। Deadline: **{_dt(due)}**।', title=name)
     if policy.feature('peer_feedback'):
         for f in peer.forms(db):
             if _days(cfg, 'feedback_days', 1) <= 0 or not (peer.is_open(f, t) and f.closes_at and f.closes_at <= t + timedelta(days=_days(cfg, 'feedback_days', 1))):
                 continue
             for s, left in peer.completion(db, f)['missing']:
-                n += notify(db, s, 'peer', f'peer:{f.id}', f'{f.title}: please give your feedback before {_dt(f.closes_at)}.', '/feedback')
+                n += notify(db, s, 'peer', f'peer:{f.id}', f'{f.title}: please give your feedback before {_dt(f.closes_at)}.', '/feedback',
+                            email_text=f'**{f.title}**-এ আপনার Feedback এখনো দেওয়া হয়নি। Deadline: **{_dt(f.closes_at)}**।', title=f.title)
     return n
 
 

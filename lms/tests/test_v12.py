@@ -134,7 +134,7 @@ def test_preview_student_excluded_from_every_statistic_and_export(content, login
     assert [r['user'].id for r in logic.at_risk(content, grades.class_students(content))] == [content.query(User).filter_by(username='stu').one().id]
     data = digest.build(content, use_ai=False)
     assert all('Boss' not in r['name'] for r in data['at_risk']) and all(p['who'] != 'Boss' for p in data['pending'])
-    assert dict(data['headline'])['quiz attempts'] == 1
+    assert dict(data['headline'])['Quiz attempts'] == 1
     # class median for students ignores the preview
     from app.routes.student import class_medians
     assert class_medians(content)[1]['graded'] is None             # unreleased: no median for students

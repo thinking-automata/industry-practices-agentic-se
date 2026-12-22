@@ -48,18 +48,20 @@ def build(db: Session, use_ai=True):
         st = logic.quiz_stats(db, q)
         quizzes.append({'title': q.title, 'state': logic.STATE_TEXT[logic.quiz_state(q)], 'n': st['students'],
                         'median': f'{st["median"]}%' if st['median'] is not None else '–'})
-    headline = [('students active', logins or 0), ('quiz attempts', sum(1 for a in attempts if a.quiz.kind == 'graded')),
-                ('practice attempts', sum(1 for a in attempts if a.quiz.kind == 'practice')), ('new submissions', subs_new or 0),
-                ('to grade', len(pending)), ('at risk', len(risk))]
+    headline = [('Active students', logins or 0), ('Quiz attempts', sum(1 for a in attempts if a.quiz.kind == 'graded')),
+                ('Practice attempts', sum(1 for a in attempts if a.quiz.kind == 'practice')), ('New submissions', subs_new or 0),
+                ('To grade', len(pending)), ('At risk', len(risk))]
+    risk = [dict(r, reasons=[bn_reason(x) for x in r['reasons']]) for r in risk]      # 2.8.1: the digest e-mail is bilingual
     facts = '\n'.join(f'{k}: {v}' for k, v in headline) + '\nAt risk: ' + '; '.join(f'{r["name"]}: {", ".join(r["reasons"])}' for r in risk[:10]) \
         + '\nQuizzes: ' + '; '.join(f'{q["title"]} {q["state"]}, {q["n"]} submitted, median {q["median"]}' for q in quizzes)
-    summary, source = plain_summary(headline, risk), 'written by the portal'
+    summary, source = plain_summary(headline, risk), 'LMS-এর লেখা'
     from . import policy
     if use_ai and policy.ai_on('digest'):
         try:
             summary, model = ai.summarise('You write a 3-4 sentence morning summary for a course coordinator. Use only the facts given. '
-                                          'Lead with what needs action today. Plain English, no lists, no greetings.', facts)
-            source = f'AI draft by {model}; check the tables below'
+                                          'Lead with what needs action today. Write in Bangla, keeping names, numbers, course titles and '
+                                          'key terms (Student, Quiz, Assignment, Submission, Grading, Team) in English. No lists, no greetings.', facts)
+            source = f'AI draft ({model}); নিচের Table মিলিয়ে নিন'
         except Exception:
             pass
     return {'day': t.astimezone(tz()).strftime('%A %d %B %Y'), 'week': semester_week(db), 'headline': headline, 'pending': pending[:30],
@@ -67,13 +69,25 @@ def build(db: Session, use_ai=True):
 
 
 def plain_summary(headline, risk):
+    """2.8.1: Bangla with English key terms and numbers, like the rest of the digest e-mail."""
     h = dict(headline)
-    parts = [f'{h["students active"]} students were active, with {h["quiz attempts"]} quiz and {h["practice attempts"]} practice attempts '
-             f'and {h["new submissions"]} new submissions.']
-    parts.append(f'{h["to grade"]} items wait for grading.' if h['to grade'] else 'Nothing waits for grading.')
+    parts = [f'গত 24 hours-এ {h["Active students"]} জন Student active ছিলেন: {h["Quiz attempts"]}টি Quiz attempt, '
+             f'{h["Practice attempts"]}টি Practice attempt এবং {h["New submissions"]}টি নতুন Submission।']
+    parts.append(f'{h["To grade"]}টি item Grading-এর অপেক্ষায়।' if h['To grade'] else 'Grading-এর জন্য কিছু অপেক্ষায় নেই।')
     if risk:
-        parts.append(f'{len(risk)} students may need help, starting with {risk[0]["name"]}.')
+        parts.append(f'{len(risk)} জন Student-এর সাহায্য লাগতে পারে, প্রথমে {risk[0]["name"]}।')
     return ' '.join(parts)
+
+
+def bn_reason(text):
+    """The at-risk reasons of logic.at_risk, in Bangla with English key terms (the LMS pages keep the English)."""
+    import re
+    if text.startswith('low graded quiz: '):
+        return 'Graded Quiz-এ কম Score: ' + text[len('low graded quiz: '):]
+    m = re.fullmatch(r'(\d+) assignments missing after the deadline', text)
+    if m:
+        return f'Deadline-এর পরেও {m.group(1)}টি Assignment জমা হয়নি'
+    return {'no login for 7 days': '7 days ধরে Login নেই', 'has never logged in': 'এখনো কখনো Login করেননি'}.get(text, text)
 
 
 def due(db: Session, t: datetime = None):
