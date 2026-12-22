@@ -1,14 +1,17 @@
 {% extends 'email/_layout.html' %}
-{% block heading %}Your result: {{ title }}{% endblock %}
+{% block preheader %}আপনার Result: {{ title }} · {{ score }} ({{ percent }}%){% endblock %}
+{% block heading %}আপনার Result: {{ title }}{% endblock %}
 {% block body %}
-<p>Hello {{ name }},</p>
-<p>Your teacher has released the results of <b>{{ title }}</b>.</p>
-<p style="font-family:Georgia,serif;font-size:26px;color:#1F3A5F;margin:10px 0;">{{ score }} ({{ percent }}%)</p>
-{% if summary %}<div style="border-left:3px solid #1F3A5F;background:#F4F6F9;padding:10px 14px;margin:12px 0;"><b>Feedback</b><br><span style="white-space:pre-wrap;">{{ summary }}</span></div>{% endif %}
-{% if full and items %}<h3 style="font-family:Georgia,serif;font-weight:normal;margin:18px 0 6px;">Questions to review</h3>
+<p style="margin:0 0 10px 0;">প্রিয় {{ name }},</p>
+<p style="margin:0 0 10px 0;">আপনার Teacher <b>{{ title }}</b>-এর Result release করেছেন।</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:10px 0 14px 0;"><tr><td style="border:1px solid #D6D9DE;border-radius:10px;padding:12px 20px;background:#F6F7F9;">
+<div style="font-size:28px;font-weight:700;color:#1F2F4D;line-height:1.2;">{{ score }}</div><div style="font-size:13px;color:#5C636B;">Score · {{ percent }}%</div></td></tr></table>
+{% if summary %}<div style="border-left:3px solid #1F2F4D;background:#F4F6F9;padding:10px 14px;margin:12px 0;"><b>Feedback</b><br><span style="white-space:pre-wrap;">{{ summary }}</span></div>{% endif %}
+{% if full and items %}<p style="margin:16px 0 6px 0;font-weight:700;">Questions to review</p>
 {% for it in items %}<div style="border-top:1px solid #E1E4E8;padding:8px 0;font-size:14px;"><b>{{ it.n }}. {{ it.question }}</b><br>
 Your answer: {{ it.yours }}{% if it.right %}<br>Correct answer: {{ it.right }}{% endif %}<br>Marks: {{ it.marks }}
 {% if it.feedback %}<br><i>{{ it.feedback }}</i>{% endif %}</div>{% endfor %}
-{% elif not full %}<p style="color:#5C636B;">Your teacher released the score only; the answers are not released yet.</p>{% endif %}
+{% elif not full %}<p style="color:#5C636B;font-size:13px;">Teacher শুধু Score release করেছেন; উত্তরগুলো এখনো release হয়নি।</p>{% endif %}
 {% with link=link, label='See it in the course portal' %}{% include 'email/_button.html' %}{% endwith %}
 {% endblock %}
+{% block footer_extra %}আপনার Teacher Result release করেছেন বলে এই email পাচ্ছেন।{% endblock %}

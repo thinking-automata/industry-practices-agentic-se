@@ -224,7 +224,7 @@ def test_announcements_to_team_with_email(db, login):
     assert 'Lab moved' not in login('blue').get('/student').text
     assert [m['To'] for m in mailer.OUTBOX] == ['red@example.edu']
     msg = mailer.OUTBOX[0]
-    assert msg.get_body(('html',)).get_content().count('cid:') == 1 and 'Room 301' in msg.get_body(('plain',)).get_content()
+    assert msg.get_body(('html',)).get_content().count('cid:') == 2 and 'Room 301' in msg.get_body(('plain',)).get_content()
 
 
 # ---------------- sign-up, verification, reset ----------------
@@ -326,7 +326,7 @@ def test_digest_schedule_and_test_send(content, monkeypatch):
     content.expire_all()
     assert settings.get(content, 'digest')['last_sent'] is None
     html = mailer.OUTBOX[0].get_body(('html',)).get_content()
-    assert 'Daily course digest' in html and 'cid:' in html
+    assert 'Daily Digest' in html and 'cid:' in html
     term.start = today + timedelta(days=1)
     content.commit()
     assert not digest.due(content)                                   # before the semester
@@ -341,7 +341,7 @@ def test_admin_settings_page(db, login):
     db.expire_all()
     assert settings.get(db, 'digest')['time'] == '07:30'
     assert settings.get(db, 'semester') == {'start': None, 'end': None}     # 2.1: dates belong to the term, not to this form
-    assert 'Daily course digest' in b.get('/admin/email/preview/digest').text
+    assert 'Daily Digest' in b.get('/admin/email/preview/digest').text
     assert not mailer.OUTBOX                                         # previewing sends nothing
 
 

@@ -1,6 +1,10 @@
-{{ title }}
+Announcement: {{ title }}
 
 {{ body }}
 
-Posted by {{ author }} on {{ when }}.
-Course portal: {{ site_url }}/student
+Posted by {{ author }} · {{ when }}
+Open the course portal: {{ site_url }}/student
+
+আপনি এই Course-এর সদস্য, তাই Course Announcement পাচ্ছেন।
+{{ site_name }} · {{ site_url }}
+Developed by Jahidul Arafat · Orangebd LMS

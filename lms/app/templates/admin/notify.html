@@ -1,0 +1,33 @@
+{% extends 'base.html' %}{% set title = 'Notify' %}
+{% block content %}
+<h1>Notify</h1>
+<p class="muted">Write one message for individuals, a role, a course or a team. Each person gets their own email (no one sees other addresses). You review a preview, can send a test to yourself, and confirm the number of recipients before anything is sent.</p>
+{% if not email_ok %}<p class="flash error">Email is not configured on this server: you can prepare a notice, but it cannot be sent.</p>{% endif %}
+<form method="post" action="/admin/notify" class="card notify">
+<input type="hidden" name="csrf" value="{{ csrf }}">{% if n %}<input type="hidden" name="draft_id" value="{{ n.id }}">{% endif %}
+<fieldset><legend>Category</legend>
+{% for k, label in cats %}<label class="plain"><input type="radio" name="category" value="{{ k }}" {{ 'checked' if (n and n.category == k) or (not n and loop.first) }} required> {{ label }}{% if k in essential %} <span class="small muted">(always delivered)</span>{% endif %}</label>{% endfor %}
+<p class="small muted">People can turn off the other categories in their email preferences; Account &amp; access and Urgent always go.</p></fieldset>
+<fieldset><legend>Recipients</legend>
+<label class="plain"><input type="radio" name="mode" value="course" {{ 'checked' if a.mode == 'course' }}> A course</label>
+<div class="row"><label for="n_course">Course</label><select id="n_course" name="course_id">{% for c in courses %}<option value="{{ c.id }}" {{ 'selected' if a.course_id|string == c.id|string }}>{{ c.code }} · {{ c.title }}</option>{% endfor %}</select>
+<label for="n_crole">Who</label><select id="n_crole" name="course_role"><option value="all">Everyone in the course</option>{% for k, l in roles if k != 'admin' %}<option value="{{ k }}" {{ 'selected' if a.course_role == k }}>{{ l }}</option>{% endfor %}</select></div>
+<label class="plain"><input type="radio" name="mode" value="team" {{ 'checked' if a.mode == 'team' }}> A team in that course</label>
+<div class="row"><label for="n_team">Team</label><select id="n_team" name="team"><option value="">Choose a team</option>{% for c in courses %}{% for t in teams.get(c.id, []) %}<option value="{{ t }}" {{ 'selected' if a.team == t }}>{{ c.code }} · {{ t }}</option>{% endfor %}{% endfor %}</select></div>
+<label class="plain"><input type="radio" name="mode" value="role" {{ 'checked' if a.mode == 'role' }}> Everyone with a role (all courses)</label>
+<div class="row"><label for="n_role">Role</label><select id="n_role" name="role">{% for k, l in roles %}<option value="{{ k }}" {{ 'selected' if a.role == k }}>{{ l }}</option>{% endfor %}</select></div>
+<label class="plain"><input type="radio" name="mode" value="people" {{ 'checked' if a.mode == 'people' }}> Selected people</label>
+<label for="n_people">Usernames or email addresses, one per line or separated by commas</label><textarea id="n_people" name="people" rows="3">{{ a.people or '' }}</textarea>
+</fieldset>
+<label for="n_title">Subject</label><input id="n_title" name="title" maxlength="200" required value="{{ n.title if n else '' }}">
+<label for="n_body">Message (sent as written)</label><textarea id="n_body" name="body" rows="9" required>{{ n.body if n else '' }}</textarea>
+<div class="row"><div><label for="n_link">Button link (optional)</label><input id="n_link" name="link" placeholder="/student or https://…" value="{{ n.link or '' if n else '' }}"></div>
+<div><label for="n_ll">Button label</label><input id="n_ll" name="link_label" maxlength="80" placeholder="Open in the LMS" value="{{ n.link_label or '' if n else '' }}"></div></div>
+<p><button class="btn">Review and preview</button></p>
+</form>
+<h2>Sent notices</h2>
+{% if recent %}<table><tr><th>When</th><th>Category</th><th>Subject</th><th>Recipients</th><th>Status</th></tr>
+{% for x in recent %}{% set c = counts[x.id] %}<tr><td class="small">{{ x.sent_at|dt }}</td><td>{{ dict(cats)[x.category] }}</td><td><a href="/admin/notify/{{ x.id }}">{{ x.title }}</a></td><td class="small">{{ x.audience.description }}</td>
+<td class="small">{{ c.get('sent', 0) }} sent · {{ c.get('queued', 0) }} queued · {{ c.get('failed', 0) }} failed · {{ c.get('skipped', 0) }} skipped</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No notice sent yet.</p>{% endif %}
+{% endblock %}

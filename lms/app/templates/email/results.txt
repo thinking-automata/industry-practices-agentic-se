@@ -1,19 +1,23 @@
-Hello {{ name }},
+প্রিয় {{ name }},
 
-Your teacher has released the results of {{ title }}.
+আপনার Teacher {{ title }}-এর Result release করেছেন।
+
 Score: {{ score }} ({{ percent }}%)
 {% if summary %}
 Feedback:
 {{ summary }}
 {% endif %}{% if full and items %}
-Questions to review:
+Questions to review
 {% for it in items %}
 {{ it.n }}. {{ it.question }}
-   Your answer: {{ it.yours }}{% if it.right %}
-   Correct answer: {{ it.right }}{% endif %}
-   Marks: {{ it.marks }}{% if it.feedback %}
-   {{ it.feedback }}{% endif %}
+Your answer: {{ it.yours }}{% if it.right %}
+Correct answer: {{ it.right }}{% endif %}
+Marks: {{ it.marks }}{% if it.feedback %}
+{{ it.feedback }}{% endif %}
 {% endfor %}{% elif not full %}
-Your teacher released the score only; the answers are not released yet.
+Teacher শুধু Score release করেছেন; উত্তরগুলো এখনো release হয়নি।
 {% endif %}
 See it in the course portal: {{ link }}
+
+{{ site_name }} · {{ site_url }}
+Developed by Jahidul Arafat · Orangebd LMS

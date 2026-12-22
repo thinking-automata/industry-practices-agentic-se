@@ -1,0 +1,11 @@
+{% extends 'email/_layout.html' %}
+{% block preheader %}{{ category_label }}: {{ title }}{% endblock %}
+{% block heading %}{% set chip = {'announcement': ('#1F2F4D', '#E7ECF4'), 'deadline': ('#8E5A00', '#FFF4D6'), 'account': ('#0F5B4E', '#DFF3EE'),
+               'policy': ('#4A3A8C', '#ECE8F8'), 'event': ('#1B5E8C', '#E1EFF9'), 'urgent': ('#8E2418', '#FBE3E0')}.get(category, ('#1F2F4D', '#E7ECF4')) %}<span style="display:inline-block;font-size:12px;font-weight:700;color:{{ chip[0] }};background:{{ chip[1] }};border-radius:6px;padding:2px 8px;margin-bottom:6px;">{{ category_label }}</span><br>{{ title }}{% endblock %}
+{% block body %}
+{% if name %}<p style="margin:0 0 10px 0;">প্রিয় {{ name }},</p>{% endif %}
+<div style="white-space:pre-wrap;margin:0 0 10px 0;">{{ body }}</div>
+{% if link %}{% with link=link, label=(link_label or 'Open in the LMS') %}{% include 'email/_button.html' %}{% endwith %}{% endif %}
+<p style="color:#5C636B;font-size:13px;">Sent by {{ sender }} · {{ when }}</p>
+{% endblock %}
+{% block footer_extra %}{% if essential %}{{ category_label }}-সংক্রান্ত এই email সবসময় পাঠানো হয়।{% else %}আপনি {{ category_label }} email পাচ্ছেন। বন্ধ করতে চাইলে: <a href="{{ site_url }}/account/email" style="color:#1F3A5F;">Email preferences</a>।{% endif %}{% endblock %}

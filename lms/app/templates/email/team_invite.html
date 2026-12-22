@@ -1,17 +1,20 @@
 {% extends 'email/_layout.html' %}
-{% block heading %}You have been invited to join {{ team }}{% endblock %}
+{% block preheader %}{{ inviter }} আপনাকে {{ team }}-এ Invite করেছেন{% endblock %}
+{% block heading %}{{ team }}-এ যোগ দেওয়ার Invitation{% endblock %}
 {% block body %}
-<p>Hello {{ name }},</p>
-<p><b>{{ inviter }}</b> has invited you to join their project team in {{ course }}.</p>
-<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:8px 0 14px 0;font-size:14px;">
-<tr><td style="padding:4px 16px 4px 0;color:#5C636B;">Course</td><td style="padding:4px 0;">{{ course }}</td></tr>
-<tr><td style="padding:4px 16px 4px 0;color:#5C636B;">Team</td><td style="padding:4px 0;">{{ team }} ({{ members }} of {{ capacity }} places taken)</td></tr>
-<tr><td style="padding:4px 16px 4px 0;color:#5C636B;">Invited by</td><td style="padding:4px 0;">{{ inviter }}</td></tr>
-{% if expires %}<tr><td style="padding:4px 16px 4px 0;color:#5C636B;">Invitation expires</td><td style="padding:4px 0;">{{ expires }} (course time)</td></tr>{% endif %}
-{% if deadline %}<tr><td style="padding:4px 16px 4px 0;color:#5C636B;">Team deadline</td><td style="padding:4px 0;">{{ deadline }}</td></tr>{% endif %}
+{% set td1 = 'padding:5px 16px 5px 0;color:#5C636B;font-size:14px;vertical-align:top;' %}{% set td2 = 'padding:5px 0;font-size:14px;' %}
+<p style="margin:0 0 10px 0;">প্রিয় {{ name }},</p>
+<p style="margin:0 0 10px 0;"><b>{{ inviter }}</b> আপনাকে <b>{{ course }}</b>-এ তাঁর Project Team-এ যোগ দিতে Invite করেছেন।</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:8px 0 14px 0;">
+<tr><td style="{{ td1 }}">Course</td><td style="{{ td2 }}">{{ course }}</td></tr>
+<tr><td style="{{ td1 }}">Team</td><td style="{{ td2 }}">{{ team }} ({{ members }} of {{ capacity }} places taken)</td></tr>
+<tr><td style="{{ td1 }}">Invited by</td><td style="{{ td2 }}">{{ inviter }}</td></tr>
+{% if expires %}<tr><td style="{{ td1 }}">Invitation expires</td><td style="{{ td2 }}">{{ expires }} (Asia/Dhaka)</td></tr>{% endif %}
+{% if deadline %}<tr><td style="{{ td1 }}">Team Deadline</td><td style="{{ td2 }}">{{ deadline }}</td></tr>{% endif %}
 </table>
-{% if message %}<p style="margin:0 0 4px 0;color:#5C636B;font-size:13px;">Message from {{ inviter.split()[0] }}</p>
-<p style="margin:0 0 12px 0;padding:10px 14px;border-left:3px solid #C5CAD0;background:#F8F9FA;white-space:pre-wrap;">{{ message }}</p>{% endif %}
+{% if message %}<p style="margin:0 0 4px 0;color:#5C636B;font-size:13px;">{{ inviter.split()[0] }}-এর বার্তা</p>
+<p style="margin:0 0 12px 0;padding:10px 14px;border-left:3px solid #1F2F4D;background:#F4F6F9;white-space:pre-wrap;">{{ message }}</p>{% endif %}
 {% with link=site_url ~ path, label='Review the invitation' %}{% include 'email/_button.html' %}{% endwith %}
-<p style="font-size:13px;color:#5C636B;">Opening the link does not accept anything: you decide on the invitation page. You can also answer from your LMS Home page. An invitation does not hold a place: if the team fills up first, you can still join another team. If you decline or it expires, you stay free to join any team with a free place.</p>
+<p style="color:#5C636B;font-size:13px;">Link খুললে কিছু accept হয় না: Invitation page-এ আপনি সিদ্ধান্ত নেবেন; LMS Home থেকেও উত্তর দিতে পারেন। Invitation কোনো জায়গা ধরে রাখে না: Team আগে পূর্ণ হলে অন্য Team-এ যোগ দিতে পারবেন। Decline করলে বা মেয়াদ শেষ হলে যেকোনো খালি Team-এ যোগ দিতে পারবেন।</p>
 {% endblock %}
+{% block footer_extra %}{{ course }}-এর Team Invitation, কারণ একজন সহপাঠী আপনাকে Invite করেছেন।{% endblock %}

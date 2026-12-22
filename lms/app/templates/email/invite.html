@@ -1,8 +1,10 @@
 {% extends 'email/_layout.html' %}
-{% block heading %}Your account on the course portal{% endblock %}
+{% block preheader %}{{ site_name }}-এ আপনার Account তৈরি হয়েছে{% endblock %}
+{% block heading %}{{ site_name }}-এ আপনার Account{% endblock %}
 {% block body %}
-<p>Hello {{ name }},</p>
-<p>An account was made for you on {{ site_name }} (roles: {{ roles }}). Your username is <b>{{ username }}</b>.</p>
+<p style="margin:0 0 10px 0;">প্রিয় {{ name }},</p>
+<p style="margin:0 0 10px 0;">আপনার জন্য একটি Account তৈরি করা হয়েছে (Roles: <b>{{ roles }}</b>)। আপনার Username: <b>{{ username }}</b>।</p>
 {% with link=link, label='Choose your password' %}{% include 'email/_button.html' %}{% endwith %}
-<p>The link works for 7 days and only once.</p>
+<p style="margin:0 0 10px 0;">Link-টি <b>7 days</b> কাজ করবে, একবারই।</p>
 {% endblock %}
+{% block footer_extra %}Account-সংক্রান্ত এই email সবসময় পাঠানো হয়।{% endblock %}

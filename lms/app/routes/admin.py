@@ -509,6 +509,19 @@ def person_reset(uid: int, request: Request, mode: str = Form('otp'), user=Depen
     return render(request, 'teacher/new_passwords.html', user=user, rows=[(u, pw)], title='Password reset')
 
 
+@router.post('/people/{uid}/signout')
+def person_signout(uid: int, request: Request, user=Depends(require_admin), db: Session = Depends(get_db)):
+    """2.8: end every session of this person (the session version changes); the password is not touched."""
+    u = get_person(db, uid)
+    if policy.is_owner(u) and not policy.is_owner(user):
+        return back(f'/admin/people/{uid}', request, 'Only the owner can sign the owner out.', 'error')
+    u.session_version += 1
+    audit(db, request, user, 'sign_out_everywhere', f'user:{u.id}')
+    db.commit()
+    msg = 'You are signed out everywhere, here too.' if u.id == user.id else f'{u.full_name} is signed out everywhere.'
+    return back(f'/admin/people/{uid}', request, msg)
+
+
 @router.post('/people/{uid}/unlock')
 def person_unlock(uid: int, request: Request, user=Depends(require_admin), db: Session = Depends(get_db)):
     u = get_person(db, uid)

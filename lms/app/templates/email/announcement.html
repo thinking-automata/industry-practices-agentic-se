@@ -1,7 +1,9 @@
 {% extends 'email/_layout.html' %}
-{% block heading %}{{ title }}{% endblock %}
+{% block preheader %}Course Announcement: {{ title }}{% endblock %}
+{% block heading %}<span style="display:inline-block;font-size:12px;font-weight:700;color:#1F2F4D;background:#E7ECF4;border-radius:6px;padding:2px 8px;margin-bottom:6px;">Announcement</span><br>{{ title }}{% endblock %}
 {% block body %}
-<p style="white-space:pre-wrap;">{{ body }}</p>
-<p style="color:#5C636B;font-size:13px;">Posted by {{ author }} on {{ when }}.</p>
+<div style="white-space:pre-wrap;margin:0 0 10px 0;">{{ body }}</div>
+<p style="color:#5C636B;font-size:13px;">Posted by {{ author }} · {{ when }}</p>
 {% with link=site_url ~ '/student', label='Open the course portal' %}{% include 'email/_button.html' %}{% endwith %}
 {% endblock %}
+{% block footer_extra %}আপনি এই Course-এর সদস্য, তাই Course Announcement পাচ্ছেন।{% endblock %}

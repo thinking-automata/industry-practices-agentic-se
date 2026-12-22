@@ -39,7 +39,8 @@ def notify(db, user, kind, key, text, link=None, email=True):
         from . import jobs
         course = policy.get('course')
         jobs.enqueue('app.tasks.send_email', user.email, f'Reminder: {text[:80]}', 'reminder',
-                     {'title': 'Reminder', 'text': text, 'path': link, 'course': f'{course.get("code")} {course.get("name")}'})
+                     {'title': 'Reminder', 'text': text, 'path': link, 'course': f'{course.get("code")} {course.get("name")}',
+                      'course_id': course.get('id')})
     return True
 
 

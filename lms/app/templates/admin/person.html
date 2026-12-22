@@ -19,8 +19,9 @@
 <p><button class="btn small">Save roles</button></p></form>
 <div class="card"><h3>Access</h3>
 <form method="post" action="/admin/people/{{ u.id }}/reset" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
-<select name="mode" aria-label="How"><option value="otp">one-time password shown once</option>{% if email_ok and u.email %}<option value="email">reset link by email</option>{% endif %}</select><button class="btn small">Reset password</button></form>
+<select name="mode" aria-label="How">{% if email_ok and u.email %}<option value="email">one-time reset link by email (recommended)</option>{% endif %}<option value="otp">temporary password, shown once here, changed at next login</option></select><button class="btn small">Reset password</button></form>
 <form method="post" action="/admin/people/{{ u.id }}/unlock"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Unlock login (clear failed tries)</button></form>
+<form method="post" action="/admin/people/{{ u.id }}/signout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Sign out everywhere</button> <span class="small muted">Ends every session of this person; the password stays the same.</span></form>
 {% if not u.email_verified and email_ok and u.email %}<form method="post" action="/admin/people/{{ u.id }}/resend"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Send the verification email again</button></form>{% endif %}
 {% if u.approval == 'pending' %}<form class="inline" method="post" action="/admin/people/{{ u.id }}/approve"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small">Approve sign-up</button></form>
 <form class="inline" method="post" action="/admin/people/{{ u.id }}/reject"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small danger">Reject</button></form>{% endif %}

@@ -1,9 +1,11 @@
 {% extends 'email/_layout.html' %}
-{% block heading %}Reset your password{% endblock %}
+{% block preheader %}Password reset Link: {{ username }}{% endblock %}
+{% block heading %}Password reset করুন{% endblock %}
 {% block body %}
-<p>Hello {{ name }},</p>
-<p>Someone asked to reset the password of your course portal account <b>{{ username }}</b>.</p>
+<p style="margin:0 0 10px 0;">প্রিয় {{ name }},</p>
+<p style="margin:0 0 10px 0;">আপনার Account <b>{{ username }}</b>-এর Password reset করার অনুরোধ এসেছে।</p>
 {% with link=link, label='Choose a new password' %}{% include 'email/_button.html' %}{% endwith %}
-<p>The link works for {{ minutes }} minutes and only once. Your current password keeps working until you choose a new one.</p>
-<p style="color:#5C636B;">If you did not ask for this, ignore this email.</p>
+<p style="margin:0 0 10px 0;">Link-টি <b>{{ minutes }} minutes</b> কাজ করবে, একবারই। নতুন Password বেছে না নেওয়া পর্যন্ত বর্তমান Password চালু থাকবে।</p>
+<p style="color:#5C636B;font-size:13px;">আপনি অনুরোধ না করে থাকলে এই email উপেক্ষা করুন।</p>
 {% endblock %}
+{% block footer_extra %}Account-সংক্রান্ত এই email সবসময় পাঠানো হয়।{% endblock %}

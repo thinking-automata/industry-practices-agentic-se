@@ -77,7 +77,7 @@ def test_invitation_email_notification_and_review_never_accepts_on_open(db, logi
     assert m['To'] == 'jamie@example.edu' and 'Alex via' in m['From'] and '<' in m['From']
     assert m['Reply-To'] is None and 'alex@example.edu' not in m.as_string() and 'invited you to join Team 02' in m['Subject']   # QA D1
     body = m.get_body(('plain',)).get_content()
-    assert f'/invite/{inv.id}' in body and 'Join us?' in body and 'does not accept anything' in body
+    assert f'/invite/{inv.id}' in body and 'Join us?' in body and 'accept হয় না' in body
     page = ca.get('/student/team').text
     assert 'jamie@example.edu' not in page and 'email sent (handed to the mail server)' in page and 'delivered' not in page.lower()
     assert db.query(Notification).filter_by(kind='team_invite').count() == 1

@@ -1,9 +1,11 @@
 {% extends 'email/_layout.html' %}
-{% block heading %}Confirm your email{% endblock %}
+{% block preheader %}আপনার Email নিশ্চিত করুন: {{ site_name }}{% endblock %}
+{% block heading %}আপনার Email নিশ্চিত করুন{% endblock %}
 {% block body %}
-<p>Hello {{ name }},</p>
-<p>You (or someone using your address) signed up for {{ site_name }}. Please confirm that this is your email.</p>
+<p style="margin:0 0 10px 0;">প্রিয় {{ name }},</p>
+<p style="margin:0 0 10px 0;">আপনি (অথবা কেউ আপনার address ব্যবহার করে) <b>{{ site_name }}</b>-এ Sign up করেছেন। এটি আপনার email কিনা নিশ্চিত করুন।</p>
 {% with link=link, label='Confirm my email' %}{% include 'email/_button.html' %}{% endwith %}
-<p>The link works for {{ hours }} hours and only once.{% if pending %} After you confirm, a teacher approves your account; you will be able to log in then.{% endif %}</p>
-<p style="color:#5C636B;">If you did not sign up, ignore this email: nothing happens.</p>
+<p style="margin:0 0 10px 0;">Link-টি <b>{{ hours }} hours</b> কাজ করবে, এবং একবারই।{% if pending %} নিশ্চিত করার পর একজন Teacher আপনার Account approve করবেন; তারপর Log in করতে পারবেন।{% endif %}</p>
+<p style="color:#5C636B;font-size:13px;">আপনি Sign up না করে থাকলে এই email উপেক্ষা করুন: কিছুই হবে না।</p>
 {% endblock %}
+{% block footer_extra %}Account-সংক্রান্ত এই email সবসময় পাঠানো হয়।{% endblock %}

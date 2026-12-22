@@ -152,7 +152,7 @@ def test_release_email_one_per_student_respects_level(content, login):
     t.post(f'/teacher/quiz/{q.id}/release', {'level': 'score', 'notify': '1'})
     assert sorted(m['To'] for m in mailer.OUTBOX) == ['ann@example.edu', 'ben@example.edu']
     body = mailer.OUTBOX[0].get_body(('plain',)).get_content()
-    assert 'Score: 0 / 4' in body and 'Correct answer' not in body and 'score only' in body
+    assert 'Score: 0 / 4' in body and 'Correct answer' not in body and 'শুধু Score release' in body
     mailer.OUTBOX.clear()
     t.post(f'/teacher/quiz/{q.id}/release', {'level': 'full', 'notify': '1'})
     body = mailer.OUTBOX[0].get_body(('plain',)).get_content()

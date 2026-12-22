@@ -116,6 +116,7 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     prev_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))      # 2.3: the sign-in before this one
+    email_prefs: Mapped[dict | None] = mapped_column(JSON)   # 2.8: {category: False} to stop non-essential notices
     demo_env_id: Mapped[int | None] = mapped_column(ForeignKey('demo_envs.id', ondelete='RESTRICT'), index=True)   # 2.4: a demo persona
 
     # ---- course-aware values: inside a course they come from the person's membership, else from the account ----
@@ -961,3 +962,32 @@ class AIModelHealth(Base):
     cooldown_s: Mapped[int] = mapped_column(Integer, default=0)
     cooldown_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Notice(Base):
+    """2.8: a message an administrator sent through Admin › Notify (one email per recipient, never a shared To/Cc)."""
+    __tablename__ = 'notices'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    category: Mapped[str] = mapped_column(String(20))
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text)
+    link: Mapped[str | None] = mapped_column(String(500))
+    link_label: Mapped[str | None] = mapped_column(String(80))
+    audience: Mapped[dict] = mapped_column(JSON)
+    course_id: Mapped[int | None] = mapped_column(ForeignKey('courses.id', ondelete='SET NULL'))
+    status: Mapped[str] = mapped_column(String(12), default='draft')        # draft | sending | done
+    ai_draft: Mapped[dict | None] = mapped_column(JSON)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class NoticeRecipient(Base):
+    __tablename__ = 'notice_recipients'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    notice_id: Mapped[int] = mapped_column(ForeignKey('notices.id', ondelete='CASCADE'), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    email: Mapped[str | None] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(10), default='queued')        # queued | sent | failed | skipped
+    error: Mapped[str | None] = mapped_column(String(300))
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

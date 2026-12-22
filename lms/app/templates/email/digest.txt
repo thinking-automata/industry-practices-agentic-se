@@ -1,20 +1,26 @@
-Daily course digest · {{ day }} (week {{ week or '-' }})
+Daily Digest · {{ day }} (Week {{ week or '-' }})
+
+সুপ্রভাত {{ name }}। Course-এর গত 24 hours-এর চিত্র।
 
 {% if summary %}Summary ({{ summary_source }}):
 {{ summary }}
 
 {% endif %}{% for label, value in headline %}{{ label }}: {{ value }}
 {% endfor %}
-Waiting for grading:
+Grading-এর অপেক্ষায়:
 {% for p in pending %}- {{ p.what }} · {{ p.who }} · {{ p.when }}
-{% else %}- nothing
+{% else %}- কিছু নেই
 {% endfor %}
-Students who may need help:
+যাদের সাহায্য লাগতে পারে (Students):
 {% for r in at_risk %}- {{ r.name }}: {{ r.reasons|join('; ') }}
-{% else %}- no one is flagged
+{% else %}- কেউ flagged নেই
 {% endfor %}
-Graded quizzes:
+Graded Quizzes:
 {% for q in quizzes %}- {{ q.title }} · {{ q.state }} · {{ q.n }} submitted · median {{ q.median }}
-{% else %}- none yet
+{% else %}- এখনো নেই
 {% endfor %}
 Teacher dashboard: {{ site_url }}/teacher
+
+Semester চলাকালীন প্রতিদিন সকালে এই Daily Digest পাঠানো হয়।
+{{ site_name }} · {{ site_url }}
+Developed by Jahidul Arafat · Orangebd LMS

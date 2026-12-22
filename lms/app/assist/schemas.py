@@ -22,7 +22,8 @@ RUBRIC = {'type': 'object', 'additionalProperties': False, 'required': ['criteri
                                                                  'properties': {'id': _S, 'mark': {'type': 'number'}, 'evidence': _S,
                                                                                 'feedback': _S}}}}}
 DRAFTS = {'type': 'object', 'required': ['questions'], 'properties': {'questions': {'type': 'array', 'items': {'type': 'object'}}}}
-BY_FEATURE = {'drafts': DRAFTS, 'summary': SUMMARY, 'explain': EXPLAIN, 'planner': EXPLAIN, 'chat': CHAT, 'rubric': RUBRIC}
+NOTICE_BN = {'type': 'object', 'required': ['title', 'body'], 'properties': {'title': {'type': 'string'}, 'body': {'type': 'string'}}}
+BY_FEATURE = {'notice_bn': NOTICE_BN, 'drafts': DRAFTS, 'summary': SUMMARY, 'explain': EXPLAIN, 'planner': EXPLAIN, 'chat': CHAT, 'rubric': RUBRIC}
 
 BN_DIGITS = str.maketrans('০১২৩৪৫৬৭৮৯', '0123456789')
 NUM = re.compile(r'\d+(?:[.,:]\d+)*')
@@ -81,6 +82,18 @@ def validate(feature, data, facts, ids=(), criteria=None):
             problems.append('headline or summary failed validation')
             return None, problems
         return {'headline': head, 'summary': summ, 'items': items}, problems
+    if feature == 'notice_bn':
+        # a translation of the administrator's own message: every number and every link must already be in it
+        src = ' '.join(str(facts.get(k) or '') for k in ('title', 'body'))
+        title = clean_text(data.get('title'), 200, allowed)
+        body = data.get('body')
+        if not title or not isinstance(body, str) or not body.strip() or len(body) > 12000 or '<' in body:
+            return None, ['title or body failed validation']
+        extra = {x for x in numbers(body.translate(BN_DIGITS)) if x not in allowed and not (x.isdigit() and int(x) <= 1)}
+        links = {m.group(0) for m in re.finditer(r'https?://\S+', body)} - {m.group(0) for m in re.finditer(r'https?://\S+', src)}
+        if extra or links:
+            return None, ['a number or link that is not in the original message']
+        return {'title': title, 'body': body.strip()}, problems
     if feature == 'drafts':
         # questions are checked one by one by quizfmt.validate_question (and the grounding check) in tasks._questions
         qs = data.get('questions')

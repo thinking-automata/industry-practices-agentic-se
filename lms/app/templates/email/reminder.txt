@@ -1,7 +1,9 @@
-{{ title }}
+Reminder: {{ title }}
 
 {{ text }}
 
-Open it in the LMS: {{ site_url }}{{ path or '/student' }}
+Open in the LMS: {{ site_url }}{{ path or '/student' }}
 
-An automatic reminder from {{ course }}. You get it only while the activity is still open for you.
+{{ course }} থেকে একটি automatic Reminder। Activity আপনার জন্য খোলা থাকা পর্যন্তই এটি পাবেন।
+{{ site_name }} · {{ site_url }}
+Developed by Jahidul Arafat · Orangebd LMS

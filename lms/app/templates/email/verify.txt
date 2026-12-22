@@ -1,12 +1,12 @@
-Hello {{ name }},
+প্রিয় {{ name }},
 
-You (or someone using your address) signed up for {{ site_name }}.
-Confirm your email by opening this link (valid {{ hours }} hours, once):
+আপনি (অথবা কেউ আপনার address ব্যবহার করে) {{ site_name }}-এ Sign up করেছেন। এটি আপনার email কিনা নিশ্চিত করুন:
 
-{{ link }}
-{% if pending %}
-After you confirm, a teacher approves your account; you will be able to log in then.
-{% endif %}
-If you did not sign up, ignore this email.
+Confirm my email: {{ link }}
 
--- Department of CSE, MBSTU, with Orangebd · {{ site_url }}
+Link-টি {{ hours }} hours কাজ করবে, এবং একবারই।{% if pending %} নিশ্চিত করার পর একজন Teacher আপনার Account approve করবেন; তারপর Log in করতে পারবেন।{% endif %}
+
+আপনি Sign up না করে থাকলে এই email উপেক্ষা করুন।
+
+{{ site_name }} · {{ site_url }}
+Developed by Jahidul Arafat · Orangebd LMS

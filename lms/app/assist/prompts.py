@@ -19,6 +19,10 @@ INTEGRITY = ("Academic integrity: never write a student's assessed work for them
              "release or decide a grade; you may explain, plan and suggest.")
 
 FEATURE = {
+    'notice_bn': ('Rewrite the administrator\'s notice in CONTEXT (title, body) in natural Bangla for students and teachers. Keep in '
+                  'English, exactly as written: course titles and codes, names, numbers, dates, times, links, and key terms such as '
+                  'Assignment, Quiz, Team, Deadline, Gate, Course, Login, Password, Email. Do not add or remove information. '
+                  'Reply {"title": "...", "body": "..."}; keep the line breaks of the body.'),
     'summary': 'Write a short personalised summary of the day from CONTEXT: a headline, one or two sentences, and a one-sentence '
                'explanation for each item you mention (refer to items by their id). Keep the LMS order of priority.',
     'explain': 'Explain what the analytics values in CONTEXT mean for the reader, in plain words. Do not predict, do not guess causes, '

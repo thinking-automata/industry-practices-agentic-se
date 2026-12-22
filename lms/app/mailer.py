@@ -42,9 +42,36 @@ def allowed(to):
     return not config.MAIL_ALLOWLIST or to.lower() in config.MAIL_ALLOWLIST
 
 
+COURSE_TEMPLATES = {'announcement', 'digest', 'results', 'team_invite', 'reminder', 'notice'}
+
+
+def course_band(template, ctx):
+    """2.8.0: the course header band (code, title, term) for course emails; None for account emails."""
+    if 'course_band' in ctx:
+        return ctx['course_band']
+    if template not in COURSE_TEMPLATES:
+        return None
+    from . import ctx as _c
+    cid = ctx.get('course_id') or _c.course_id()
+    if not cid:
+        return None
+    try:
+        from .db import SessionLocal
+        from .models import Course
+        db = SessionLocal()
+        try:
+            c = db.get(Course, int(cid))
+            return {'code': c.code, 'title': c.title, 'term': c.term.name if c.term else ''} if c else None
+        finally:
+            db.close()
+    except Exception:
+        return None
+
+
 def build(to, subject, template, from_name=None, reply_to=None, **ctx):
     ctx.setdefault('site_url', config.SITE_URL)
     ctx.setdefault('site_name', site_name())
+    ctx['course_band'] = course_band(template, ctx)
     html_tpl = templates.get_template(f'email/{template}.html')
     text_tpl = _text_env().get_template(f'email/{template}.txt')       # plain text: no HTML escaping
     cid_mbstu, cid_obd = make_msgid(domain='agentic-se')[1:-1], make_msgid(domain='agentic-se')[1:-1]
@@ -59,7 +86,8 @@ def build(to, subject, template, from_name=None, reply_to=None, **ctx):
     msg.set_content(text_tpl.render(**ctx))
     msg.add_alternative(html_tpl.render(cid_mbstu=cid_mbstu, cid_obd=cid_obd, subject=subject, **ctx), subtype='html')
     html_part = msg.get_payload()[1]
-    for cid, name in ((cid_obd, 'orangebd-logo.png'),):       # the neutral 2.0 header carries only the site operator's logo
+    logos = [(cid_obd, 'orangebd-logo.png')] + ([(cid_mbstu, 'mbstu-logo.png')] if ctx.get('course_band') else [])
+    for cid, name in logos:                                     # 2.8.0: course emails also carry the university's logo
         with open(os.path.join(STATIC, name), 'rb') as fh:
             html_part.add_related(fh.read(), 'image', 'png', cid=f'<{cid}>', filename=name)
     return msg
@@ -139,3 +167,21 @@ def _send(to, subject, template, **ctx):
         s.send_message(msg)
     log.info('mail "%s" sent to %s', subject, to)
     return 'sent'
+
+
+def preview_html(subject, template, **ctx):
+    """2.8.0: the HTML exactly as e-mailed, for a browser (logos from /static instead of inline parts)."""
+    ctx.setdefault('site_url', config.SITE_URL)
+    ctx.setdefault('site_name', site_name())
+    ctx['course_band'] = course_band(template, ctx)
+    html = templates.get_template(f'email/{template}.html').render(cid_mbstu='cid-mbstu', cid_obd='cid-obd', subject=subject, **ctx)
+    return html.replace('cid:cid-mbstu', '/static/mbstu-logo.png').replace('cid:cid-obd', '/static/orangebd-logo.png')
+
+
+def preview_text(template, **ctx):
+    ctx.setdefault('site_url', config.SITE_URL)
+    ctx.setdefault('site_name', site_name())
+    return _text_env().get_template(f'email/{template}.txt').render(**ctx)
+
+
+PREVIEW_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'"

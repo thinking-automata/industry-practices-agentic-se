@@ -1,22 +1,23 @@
 {% extends 'email/_layout.html' %}
-{% block heading %}Daily course digest · {{ day }}{% endblock %}
+{% block preheader %}Daily Digest · {{ day }}{% endblock %}
+{% block heading %}Daily Digest · {{ day }}{% endblock %}
 {% block body %}
 {% set th = 'text-align:left;padding:5px 8px;border-bottom:1px solid #C5CAD0;background:#F8F9FA;font-size:13px;' %}
 {% set td = 'padding:5px 8px;border-bottom:1px solid #E1E4E8;font-size:13px;vertical-align:top;' %}
-<p>Good morning {{ name }}. Here is the last 24 hours in the course (week {{ week or '–' }} of the semester).</p>
+<p style="margin:0 0 10px 0;">সুপ্রভাত {{ name }}। Course-এর গত <b>24 hours</b>-এর চিত্র (Semester-এর <b>Week {{ week or '–' }}</b>)।</p>
 {% if summary %}<div style="border-left:3px solid #1F3A5F;background:#F4F6F9;padding:10px 14px;margin:12px 0;"><b style="color:#1F3A5F;">Summary</b> <span style="color:#5C636B;font-size:12px;">({{ summary_source }})</span><br><span style="white-space:pre-wrap;">{{ summary }}</span></div>{% endif %}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:12px 0;"><tr>
 {% for label, value in headline %}<td style="border:1px solid #C5CAD0;padding:8px;text-align:center;"><div style="font-family:Georgia,serif;font-size:22px;color:#1F3A5F;">{{ value }}</div><div style="font-size:12px;color:#5C636B;">{{ label }}</div></td>{% endfor %}
 </tr></table>
-<h3 style="font-family:Georgia,serif;font-weight:normal;margin:18px 0 6px;">Waiting for grading</h3>
+<h3 style="font-weight:700;font-size:16px;margin:18px 0 6px;">Grading-এর অপেক্ষায়</h3>
 {% if pending %}<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><th style="{{ th }}">What</th><th style="{{ th }}">Student</th><th style="{{ th }}">Since</th></tr>
-{% for p in pending %}<tr><td style="{{ td }}">{{ p.what }}</td><td style="{{ td }}">{{ p.who }}</td><td style="{{ td }}">{{ p.when }}</td></tr>{% endfor %}</table>{% else %}<p style="color:#5C636B;">Nothing waiting.</p>{% endif %}
-<h3 style="font-family:Georgia,serif;font-weight:normal;margin:18px 0 6px;">Students who may need help</h3>
+{% for p in pending %}<tr><td style="{{ td }}">{{ p.what }}</td><td style="{{ td }}">{{ p.who }}</td><td style="{{ td }}">{{ p.when }}</td></tr>{% endfor %}</table>{% else %}<p style="color:#5C636B;">Grading-এর জন্য কিছু অপেক্ষায় নেই।</p>{% endif %}
+<h3 style="font-weight:700;font-size:16px;margin:18px 0 6px;">যাদের সাহায্য লাগতে পারে (Students)</h3>
 {% if at_risk %}<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><th style="{{ th }}">Student</th><th style="{{ th }}">Why</th></tr>
-{% for r in at_risk %}<tr><td style="{{ td }}">{{ r.name }}</td><td style="{{ td }}">{{ r.reasons|join('; ') }}</td></tr>{% endfor %}</table>{% else %}<p style="color:#5C636B;">No one is flagged.</p>{% endif %}
-<h3 style="font-family:Georgia,serif;font-weight:normal;margin:18px 0 6px;">Graded quizzes</h3>
+{% for r in at_risk %}<tr><td style="{{ td }}">{{ r.name }}</td><td style="{{ td }}">{{ r.reasons|join('; ') }}</td></tr>{% endfor %}</table>{% else %}<p style="color:#5C636B;">কোনো Student flagged নেই।</p>{% endif %}
+<h3 style="font-weight:700;font-size:16px;margin:18px 0 6px;">Graded Quizzes</h3>
 {% if quizzes %}<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><th style="{{ th }}">Quiz</th><th style="{{ th }}">State</th><th style="{{ th }}">Submitted</th><th style="{{ th }}">Median</th></tr>
-{% for q in quizzes %}<tr><td style="{{ td }}">{{ q.title }}</td><td style="{{ td }}">{{ q.state }}</td><td style="{{ td }}">{{ q.n }}</td><td style="{{ td }}">{{ q.median }}</td></tr>{% endfor %}</table>{% else %}<p style="color:#5C636B;">No graded quizzes yet.</p>{% endif %}
+{% for q in quizzes %}<tr><td style="{{ td }}">{{ q.title }}</td><td style="{{ td }}">{{ q.state }}</td><td style="{{ td }}">{{ q.n }}</td><td style="{{ td }}">{{ q.median }}</td></tr>{% endfor %}</table>{% else %}<p style="color:#5C636B;">এখনো কোনো Graded Quiz নেই।</p>{% endif %}
 {% with link=site_url ~ '/teacher', label='Open the teacher dashboard' %}{% include 'email/_button.html' %}{% endwith %}
 {% endblock %}
-{% block footer_extra %}<br>You get this digest every morning during the semester. The admin changes the recipients and time on the Admin page.{% endblock %}
+{% block footer_extra %}Semester চলাকালীন প্রতিদিন সকালে এই Daily Digest পাঠানো হয়। Admin page থেকে Recipients ও সময় বদলানো যায়।{% endblock %}

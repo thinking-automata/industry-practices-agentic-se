@@ -1,2 +1,6 @@
-This is a test from the course portal, sent by {{ who }}. If you can read it, email works.
-{{ site_url }}
+Test email
+
+এটি {{ site_name }} থেকে একটি Test email, পাঠিয়েছেন {{ who }}। এটি পড়তে পারলে Email কাজ করছে।
+
+{{ site_name }} · {{ site_url }}
+Developed by Jahidul Arafat · Orangebd LMS

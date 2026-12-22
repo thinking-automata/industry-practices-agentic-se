@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% set title = 'Notice' %}
+{% block content %}
+<p class="small"><a href="/admin/notify">Notify</a> › Sent</p>
+<h1>{{ label }}: {{ n.title }}</h1>
+<p class="muted">{{ n.audience.description }} · sent {{ n.sent_at|dt }}{% if refresh %} · <span data-ai-pending>sending; this page refreshes by itself</span>{% endif %}</p>
+<p><b>{{ c.get('sent', 0) }}</b> sent · <b>{{ c.get('queued', 0) }}</b> queued · <b>{{ c.get('failed', 0) }}</b> failed · <b>{{ c.get('skipped', 0) }}</b> skipped</p>
+<table><tr><th>Recipient</th><th>Address</th><th>Status</th><th>Why</th><th>When</th></tr>
+{% for r in rows %}<tr><td>{{ names.get(r.user_id, '—') }}</td><td class="small">{{ r.email or '—' }}</td><td><span class="badge st-{{ r.status }}">{{ r.status }}</span></td><td class="small">{{ r.error or '' }}</td><td class="small">{{ r.sent_at|dt if r.sent_at else '' }}</td></tr>{% endfor %}</table>
+<p class="small muted">Addresses are shown to administrators only; every recipient got a separate email.</p>
+{% endblock %}

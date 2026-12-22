@@ -1,0 +1,13 @@
+{{ category_label }}: {{ title }}
+{% if name %}
+প্রিয় {{ name }},
+{% endif %}
+{{ body }}
+{% if link %}
+{{ link_label or 'Open in the LMS' }}: {{ link }}
+{% endif %}
+Sent by {{ sender }} · {{ when }}
+
+{% if essential %}{{ category_label }}-সংক্রান্ত এই email সবসময় পাঠানো হয়।{% else %}Email preferences: {{ site_url }}/account/email{% endif %}
+{{ site_name }} · {{ site_url }}
+Developed by Jahidul Arafat · Orangebd LMS

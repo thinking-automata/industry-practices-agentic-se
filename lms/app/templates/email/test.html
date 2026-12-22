@@ -1,3 +1,4 @@
 {% extends 'email/_layout.html' %}
 {% block heading %}Test email{% endblock %}
-{% block body %}<p>This is a test from the course portal, sent by {{ who }}. If you can read it with both logos at the top, email works.</p>{% endblock %}
+{% block body %}<p style="margin:0 0 10px 0;">এটি {{ site_name }} থেকে একটি Test email, পাঠিয়েছেন <b>{{ who }}</b>। উপরে logo সহ এটি ঠিকভাবে পড়তে পারলে Email কাজ করছে।</p>{% endblock %}
+{% block footer_extra %}Admin নিজের address-এ এই Test পাঠিয়েছেন।{% endblock %}

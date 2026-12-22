@@ -1,10 +1,11 @@
-Hello {{ name }},
+প্রিয় {{ name }},
 
-Someone asked to reset the password of your course portal account {{ username }}.
-Choose a new password here (valid {{ minutes }} minutes, once):
+আপনার Account {{ username }}-এর Password reset করার অনুরোধ এসেছে।
 
-{{ link }}
+Choose a new password: {{ link }}
 
-If you did not ask for this, ignore this email. Your current password keeps working.
+Link-টি {{ minutes }} minutes কাজ করবে, একবারই। নতুন Password বেছে না নেওয়া পর্যন্ত বর্তমান Password চালু থাকবে।
+আপনি অনুরোধ না করে থাকলে এই email উপেক্ষা করুন।
 
--- Department of CSE, MBSTU, with Orangebd · {{ site_url }}
+{{ site_name }} · {{ site_url }}
+Developed by Jahidul Arafat · Orangebd LMS

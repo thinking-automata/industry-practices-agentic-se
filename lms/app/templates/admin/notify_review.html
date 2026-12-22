@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% set title = 'Review notice' %}
+{% block content %}
+<p class="small"><a href="/admin/notify">Notify</a> › Review</p>
+<h1>Review: {{ n.title }}</h1>
+<div class="grid two">
+<section class="card"><h2>Who receives it</h2>
+<p><b>{{ users|length }}</b> recipient{{ 's' if users|length != 1 }}: {{ n.audience.description }}. Category <b>{{ label }}</b>{% if essential %} (always delivered){% endif %}.</p>
+<p class="small muted">{{ will }} will be e-mailed now; the others are skipped with the reason shown afterwards (no address, a demo account, or they turned this category off). Each person gets their own email.</p>
+{% if users %}<details><summary>Names</summary><p class="small">{% for u in users[:200] %}{{ u.full_name }}{{ ', ' if not loop.last }}{% endfor %}{% if users|length > 200 %} and {{ users|length - 200 }} more{% endif %}</p></details>{% endif %}
+<form method="post" action="/admin/notify/{{ n.id }}/test"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn secondary small">Send a test to myself ({{ user.email }})</button></form>
+<form method="post" action="/admin/notify/{{ n.id }}/send" class="card danger-zone"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="n_confirm">Type <b>{{ users|length }}</b> to confirm the number of recipients</label><input id="n_confirm" name="confirm" inputmode="numeric" autocomplete="off" required>
+<p><button class="btn">Send to {{ users|length }} recipient{{ 's' if users|length != 1 }}</button> <a class="btn secondary" href="/admin/notify?edit={{ n.id }}">Edit</a></p></form>
+<form method="post" action="/admin/notify/{{ n.id }}/bangla"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small ai">✨ Bangla draft</button> <span class="small muted">Your own free AI ($0) rewrites it in Bangla with English key terms, as a draft only.</span></form>
+{% if n.ai_draft %}<div class="note"><b>Bangla draft</b> ({{ n.ai_draft.model }}; not used yet)<p><b>{{ n.ai_draft.title }}</b></p><p class="pre">{{ n.ai_draft.body }}</p>
+<form method="post" action="/admin/notify/{{ n.id }}/use-draft"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Use this draft as the message</button></form></div>{% endif %}
+</section>
+<section class="card"><h2>Preview</h2><p class="small muted">Exactly as e-mailed (HTML); the plain-text version is below.</p>
+<iframe class="mailpreview" src="/admin/notify/{{ n.id }}/preview" title="Email preview"></iframe>
+<details><summary>Plain-text version</summary><pre class="small">{{ text }}</pre></details></section>
+</div>
+{% endblock %}
