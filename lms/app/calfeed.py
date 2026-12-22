@@ -9,7 +9,7 @@ import hashlib
 import hmac
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from . import config, timeline
 from .models import Course, CourseMember, Quiz, Task, User, now
@@ -66,6 +66,20 @@ def events(db, user):
                                                Quiz.closes_at.is_not(None), Quiz.closes_at >= since)):
             out.append({'when': q.closes_at, 'start': q.opens_at, 'kind': 'quiz', 'label': 'Quiz', 'title': q.title + ' (graded)',
                         'url': f'/teacher/quiz/{q.id}', 'course': c.code, 'cid': c.id, 'staff': True})
+    from .models import OfficeBooking, OfficeSlot              # 2.12.3 (Q-3): office hours in both calendars
+    for b in db.scalars(select(OfficeBooking).join(OfficeSlot, OfficeSlot.id == OfficeBooking.slot_id).where(
+            OfficeBooking.student_id == user.id, OfficeBooking.status == 'booked', OfficeSlot.active.is_(True),
+            OfficeSlot.course_id.in_(live or [-1]), OfficeSlot.starts_at >= since)):
+        s = b.slot
+        out.append({'when': s.starts_at + timedelta(minutes=s.minutes), 'start': s.starts_at, 'kind': 'office', 'label': 'Office hours',
+                    'title': 'Office hours' + (f' with {s.staff.full_name}' if s.staff else '') + (f' ({s.place})' if s.place else ''),
+                    'url': f'/office-hours#b{b.id}', 'course': db.get(Course, s.course_id).code, 'cid': s.course_id})
+    for s in db.scalars(select(OfficeSlot).where(OfficeSlot.staff_id == user.id, OfficeSlot.active.is_(True), OfficeSlot.starts_at >= since)):
+        n = db.scalar(select(func.count()).select_from(OfficeBooking).where(OfficeBooking.slot_id == s.id, OfficeBooking.status == 'booked'))
+        if n:
+            out.append({'when': s.starts_at + timedelta(minutes=s.minutes), 'start': s.starts_at, 'kind': 'office', 'label': 'Office hours',
+                        'title': f'Office hours: {n} booked' + (f' ({s.place})' if s.place else ''), 'url': f'/teacher/office-hours#s{s.id}',
+                        'course': db.get(Course, s.course_id).code, 'cid': s.course_id, 'staff': True})
     seen, uniq = set(), []
     for e in sorted(out, key=lambda e: e['when']):
         k = (e['url'], e['when'])

@@ -64,7 +64,7 @@ def course_page(request: Request, user=Depends(require_staff), db: Session = Dep
                   teams=settings.get(db, 'teams'), pol=policy.get('policies'), ar=settings.get(db, 'attempt_rules'),
                   feats=settings.get(db, 'features'), feature_names=policy.FEATURES, feature_needs=policy.FEATURE_NEEDS,
                   rem=settings.get(db, 'reminders'), discs=settings.get(db, 'discussions'),
-                  msgs=settings.get(db, 'messages') or {})
+                  msgs=settings.get(db, 'messages') or {}, oh=settings.get(db, 'office_hours') or {})
 
 
 @router.post('/teacher/course/structure')
@@ -177,7 +177,12 @@ async def features_save(request: Request, user=Depends(require_staff), db: Sessi
     except ValueError:
         return back(request, 'The reply time must be a whole number of working days.', 'error', '#features')
     settings.put(db, 'messages', msgs, user)
-    audit(db, request, user, 'course_features', 'features', before=before, after=after, reminders=rem, discussions=discs, messages=msgs)
+    try:                                                              # 2.12.3 (Q-3): office-hour booking cut-off
+        oh = {**(settings.get(db, 'office_hours') or {}), 'cutoff_hours': max(0, min(72, int(form.get('oh_cutoff') or 0)))}
+    except ValueError:
+        return back(request, 'The office-hour cut-off must be a whole number of hours.', 'error', '#features')
+    settings.put(db, 'office_hours', oh, user)
+    audit(db, request, user, 'course_features', 'features', before=before, after=after, reminders=rem, discussions=discs, messages=msgs, office_hours=oh)
     db.commit()
     policy.clear()
     off = [policy.FEATURES[k] for k in after if not after[k]]

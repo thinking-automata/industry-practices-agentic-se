@@ -10,7 +10,7 @@ CATS = [('deadlines', 'Deadlines', 'সময়সীমা'), ('feedback', 'Fe
 MODES = [('instant', 'Instant'), ('daily', 'Daily digest'), ('off', 'Off')]
 DEFAULT = {'deadlines': 'daily', 'feedback': 'instant', 'announcements': 'instant', 'discussions': 'daily', 'team': 'daily'}
 KIND = {'form': 'deadlines', 'peer': 'deadlines', 'task_due': 'deadlines', 'task_overdue': 'deadlines', 'quiz_open': 'deadlines',
-        'quiz_close': 'deadlines', 'team': 'team', 'team_invite': 'team', 'team_answer': 'team', 'reply': 'feedback', 'dm': 'feedback', 'notice': 'feedback',
+        'quiz_close': 'deadlines', 'team': 'team', 'team_invite': 'team', 'team_answer': 'team', 'reply': 'feedback', 'dm': 'feedback', 'office_hour': 'deadlines', 'notice': 'feedback',
         'message': 'announcements', 'announcement': 'announcements', 'discussion': 'discussions'}
 NOTICE = {'announcement': 'announcements', 'deadline': 'deadlines', 'policy': 'announcements', 'event': 'announcements'}
 LEGACY = {'deadlines': ('reminders', 'deadline'), 'feedback': ('feedback',), 'announcements': ('announcement', 'policy', 'event'),

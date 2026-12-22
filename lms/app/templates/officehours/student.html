@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% set title = 'Book a meeting with your teacher' %}
+{% block content %}
+<h1>Book a meeting with your teacher</h1>
+<p class="muted">Office hours your teachers offer. Book or cancel up to {{ cutoff }} hour{{ 's' if cutoff != 1 }} before the start. A booking is in your calendar feed (My account) and you get a reminder the day before.</p>
+{% if mine %}<section class="card"><h2>My bookings</h2><ul class="plain reslist">
+{% for b in mine %}{% set s = b.slot %}<li><b>{{ s.starts_at|dt }}</b> · {{ s.minutes }} min · {{ s.staff.full_name if s.staff else 'Teacher' }} · {{ modes[s.mode] }}{% if s.place %}: {% if s.mode == 'online' %}<a href="{{ s.place }}" rel="noopener noreferrer" target="_blank">join link</a>{% else %}{{ s.place }}{% endif %}{% endif %}
+{% if b.note %}<div class="small muted">Your note: {{ b.note }}</div>{% endif %}
+{% if b.id in can_cancel %}<form class="inline" method="post" action="/office-hours/booking/{{ b.id }}/cancel"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn small">Cancel this booking</button></form>{% else %}<div class="small muted">Too late to cancel here; write to your teacher if you cannot come.</div>{% endif %}</li>{% endfor %}</ul></section>{% endif %}
+<h2>Free times</h2>
+{% for s in open_slots %}<div class="card"><b>{{ s.starts_at|dt }}</b> · {{ s.minutes }} min · {{ s.staff.full_name if s.staff else 'Teacher' }} · {{ modes[s.mode] }}{% if s.place and s.mode != 'online' %}: {{ s.place }}{% endif %}
+{% if s.capacity > 1 %} · <span class="small">{{ left[s.id] }} of {{ s.capacity }} places free</span>{% endif %}{% if s.note %}<div class="small muted">{{ s.note }}</div>{% endif %}
+<form method="post" action="/office-hours/{{ s.id }}/book" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="n{{ s.id }}" class="sr-only">What do you want to talk about? (optional)</label><input type="text" id="n{{ s.id }}" name="note" maxlength="500" placeholder="What do you want to talk about? (optional)">
+<button class="btn small">Book</button></form></div>
+{% else %}<p class="muted">No free times right now. You can also <a href="/messages/new">ask your teacher</a> in a private message.</p>{% endfor %}
+{% endblock %}

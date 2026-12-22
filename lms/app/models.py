@@ -719,6 +719,39 @@ class CourseResource(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class OfficeSlot(Base):
+    """2.12.3 (Q-3): an office-hour slot a teacher publishes: when, how long, in person (place) or online (link), capacity."""
+    __tablename__ = 'office_slots'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey('courses.id', ondelete='CASCADE'), index=True)
+    staff_id: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    minutes: Mapped[int] = mapped_column(Integer, default=15)
+    mode: Mapped[str] = mapped_column(String(10), default='in_person')     # in_person | online
+    place: Mapped[str | None] = mapped_column(String(300))                 # a room, or an https link for online
+    capacity: Mapped[int] = mapped_column(Integer, default=1)
+    note: Mapped[str | None] = mapped_column(String(300))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    staff: Mapped[User | None] = relationship(foreign_keys=[staff_id])
+
+
+class OfficeBooking(Base):
+    """2.12.3 (Q-3): one student's place in a slot. status: booked | cancelled | attended | no_show."""
+    __tablename__ = 'office_bookings'
+    __table_args__ = (UniqueConstraint('slot_id', 'student_id', name='uq_office_booking'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slot_id: Mapped[int] = mapped_column(ForeignKey('office_slots.id', ondelete='CASCADE'), index=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    note: Mapped[str | None] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(10), default='booked')
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    marked_by: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    slot: Mapped[OfficeSlot] = relationship()
+    student: Mapped[User] = relationship(foreign_keys=[student_id])
+
+
 class ThreadMark(Base):
     """2.11.6 (QW-5): one student's "Same question" (+1) or Follow on a thread; one of each per user and thread."""
     __tablename__ = 'thread_marks'

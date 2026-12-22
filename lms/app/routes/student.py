@@ -74,11 +74,12 @@ def dashboard(request: Request, user=Depends(require_student), db: Session = Dep
                                .order_by(TeamTask.due_at.is_(None), TeamTask.due_at).limit(5))) if my_team and policy.feature('workspace') else []
     nxt = _next_activity(overdue, invites, needs_team and policy.feature('teams'), _teams.deadline(tr), quiz_todo, forms_todo, peer_todo, upcoming, my_tasks, meeting)
     home = _home_extras(db, user, tr, my_team, needs_team and policy.feature('teams'))
-    from .. import resources as _resources                 # 2.12.1 (Q-6)
+    from .. import officehours as _oh, resources as _resources   # 2.12.1 (Q-6), 2.12.3 (Q-3)
     todo = _todo_groups(t, overdue, invites, needs_team and policy.feature('teams') and not home.get('team'), _teams.deadline(tr), quiz_todo,
                         forms_todo, peer_todo, my_tasks, meeting, upcoming, sum(1 for f in feedback if not f.read_at), home,
                         [n for n in _auto.unread(db, user) if n.kind not in ('team_invite', 'team_answer')],
                         materials=_resources.required_todo(db, user, cid()) if policy.feature('materials') else (),
+                        bookings=_oh.my_bookings(db, user, cid()),
                         revisions=[(x, subs[x.id]) for x in tasks if x.id in subs and subs[x.id].revision_state == 'returned' and not subs[x.id].graded_at])
     from .. import convos as _convos                       # 2.12.0 (Q-1)
     return render(request, 'student/dashboard.html', user=user, unread_msgs=_convos.unread_for_student(db, user, cid()), prog=prog, overdue=overdue, quiz_todo=quiz_todo, invites=invites,
@@ -90,7 +91,7 @@ def dashboard(request: Request, user=Depends(require_student), db: Session = Dep
 
 
 def _todo_groups(t, overdue, invites, needs_team, team_deadline, quiz_todo, forms_todo, peer_todo, my_tasks, meeting, upcoming, unread, home,
-                 reminders=(), materials=(), revisions=()):
+                 reminders=(), materials=(), revisions=(), bookings=()):
     """2.11.6 (QW-6, S1): ONE To-do list for the student home, grouped Overdue / This week / Later. Each item: badge, title, url,
     when (or None), note, new (changed since the last visit). Items without a date that you can act on now count as This week."""
     from datetime import timedelta
@@ -117,6 +118,9 @@ def _todo_groups(t, overdue, invites, needs_team, team_deadline, quiz_todo, form
         add('Meeting', meeting.title, f'/team/meetings/{meeting.id}', meeting.starts_at)
     for x in upcoming:
         add('Assignment', x.title, f'/student/task/{x.id}', x.due_at)
+    for b in bookings:                      # 2.12.3 (Q-3): booked office hours
+        add('Office hours', 'Meeting with ' + (b.slot.staff.full_name if b.slot.staff else 'your teacher'), '/office-hours', b.slot.starts_at,
+            b.slot.place or '')
     for x, s in revisions:                  # 2.12.2 (Q-4): returned for revision, with the student's own due date
         add('Revise', x.title, f'/student/task/{x.id}', s.revision_due_at, 'returned for revision')
     for r in materials:                     # 2.12.1 (Q-6): required files and links not marked done

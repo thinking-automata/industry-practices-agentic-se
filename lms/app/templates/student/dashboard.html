@@ -29,6 +29,6 @@
 <section><h2>Recent feedback</h2>
 {% if feedback %}<ul class="plain fblist">{% for f in feedback[:3] %}<li><span class="small muted">{{ f.created_at|date }}{% if f.week %} · {{ unit(f.week, False) }}{% endif %}{% if not f.read_at %} · <b>new</b>{% endif %}</span><br>{{ f.text|truncate(160) }} <a href="/replies/note/{{ f.id }}">Reply</a></li>{% endfor %}</ul>
 {% else %}<p class="muted">No feedback yet.</p>{% endif %}
-<p class="small"><a href="/student/feedback">All feedback</a> · <a href="/student/progress">My grades and progress</a> · <a href="/messages">Ask your teacher</a>{% if unread_msgs %} <span class="badge ok">{{ unread_msgs }} new</span>{% endif %}</p></section>
+<p class="small"><a href="/student/feedback">All feedback</a> · <a href="/student/progress">My grades and progress</a> · <a href="/messages">Ask your teacher</a> · <a href="/office-hours">Book a meeting with your teacher</a>{% if unread_msgs %} <span class="badge ok">{{ unread_msgs }} new</span>{% endif %}</p></section>
 
 {% endblock %}

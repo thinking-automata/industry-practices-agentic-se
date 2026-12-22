@@ -117,6 +117,8 @@ def run(db, t=None):
                 n += notify(db, s, 'peer', f'peer:{f.id}', f'{f.title}: please give your feedback before {_dt(f.closes_at)}.', '/feedback',
                             email_text=f'**{f.title}**-এ আপনার Feedback এখনো দেওয়া হয়নি। Deadline: **{_dt(f.closes_at)}**।', title=f.title)
     n += deadlines(db, t, cfg)
+    from . import officehours                              # 2.12.3 (Q-3): the day-before reminder for booked office hours
+    n += officehours.remind(db, t)
     return n
 
 

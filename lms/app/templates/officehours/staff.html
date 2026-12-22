@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% set title = 'Office hours' %}
+{% block content %}
+<h1>Office hours</h1>
+<p class="muted">Publish times students can book. Students book or cancel up to {{ cutoff }} hour{{ 's' if cutoff != 1 }} before (Course setup), get a reminder the day before, and see the booking in their calendar feed; so do you.</p>
+<nav class="subtabs" aria-label="Day"><a href="/teacher/office-hours?day={{ prev }}">← Previous day</a> <a class="active" aria-current="page" href="/teacher/office-hours?day={{ day.isoformat() }}">{{ day.strftime('%a %d %b %Y') }}</a> <a href="/teacher/office-hours?day={{ next }}">Next day →</a></nav>
+<section class="card"><h2>This day</h2>
+{% for s in day_slots %}{% set rows = bk.get(s.id, []) %}<div class="ohslot"><b>{{ s.starts_at|dt }}</b> · {{ s.minutes }} min · {{ modes[s.mode] }}{% if s.place %}: {{ s.place }}{% endif %} · {{ rows|selectattr('status', 'ne', 'cancelled')|list|length }} of {{ s.capacity }} booked{% if s.staff %} · {{ s.staff.full_name }}{% endif %}
+{% if rows %}<table><tr><th>Student</th><th>Note</th><th>Status</th>{% if can_edit %}<th></th>{% endif %}</tr>
+{% for b in rows %}<tr><td>{{ b.student.full_name }}{% if b.student.student_id %} <span class="small muted">{{ b.student.student_id }}</span>{% endif %}</td><td class="small">{{ b.note or '—' }}</td><td>{{ status[b.status] }}</td>
+{% if can_edit %}<td class="row">{% for k, label in [('attended', 'Attended'), ('no_show', 'No-show')] %}{% if b.status != k %}<form method="post" action="/teacher/office-hours/booking/{{ b.id }}/mark"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="{{ k }}"><button class="linkbtn small">{{ label }}</button></form>{% endif %}{% endfor %}</td>{% endif %}</tr>{% endfor %}</table>
+{% else %}<p class="small muted">No bookings yet.</p>{% endif %}
+{% if can_edit %}<form method="post" action="/teacher/office-hours/{{ s.id }}/remove"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn small">Remove this slot (booked students are told)</button></form>{% endif %}</div>
+{% else %}<p class="muted">No office hours on this day.</p>{% endfor %}</section>
+{% if can_edit %}<form method="post" action="/teacher/office-hours" class="card" id="add"><input type="hidden" name="csrf" value="{{ csrf }}">
+<h2>Publish times</h2>
+<div class="grid"><div><label for="oh_on">Date</label><input type="date" id="oh_on" name="on" value="{{ default_date }}" required></div>
+<div><label for="oh_at">First start time</label><input type="time" id="oh_at" name="at" value="15:00" required></div>
+<div><label for="oh_min">Length of each slot (minutes)</label><input type="number" id="oh_min" name="minutes" min="5" max="240" value="15"></div>
+<div><label for="oh_n">Number of slots, one after another</label><input type="number" id="oh_n" name="count" min="1" max="16" value="4"></div>
+<div><label for="oh_cap">Students per slot</label><input type="number" id="oh_cap" name="capacity" min="1" max="50" value="1"></div>
+<div><label for="oh_mode">Where</label><select id="oh_mode" name="mode"><option value="in_person">In person</option><option value="online">Online</option></select></div></div>
+<label for="oh_place">Room, or the https link for online meetings</label><input type="text" id="oh_place" name="place" maxlength="300" placeholder="e.g. CSE building, room 301">
+<label for="oh_note">Note for students (optional)</label><input type="text" id="oh_note" name="note" maxlength="300" placeholder="e.g. Bring your Gate 1 draft">
+<p><button class="btn">Publish</button></p></form>{% endif %}
+{% if soon %}<section class="card"><h2>Coming up</h2><table><tr><th>When</th><th>Where</th><th>Booked</th></tr>
+{% for s in soon %}<tr><td><a href="/teacher/office-hours?day={{ s.starts_at.astimezone(tz).date().isoformat() }}">{{ s.starts_at|dt }}</a> · {{ s.minutes }} min</td><td class="small">{{ modes[s.mode] }}{% if s.place %}: {{ s.place }}{% endif %}</td><td>{{ bk.get(s.id, [])|selectattr('status', 'ne', 'cancelled')|list|length }} / {{ s.capacity }}</td></tr>{% endfor %}</table></section>{% endif %}
+{% endblock %}

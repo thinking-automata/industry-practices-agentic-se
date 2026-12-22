@@ -53,6 +53,9 @@ Weighting is on <a href="/teacher/weights">Weighting</a>; quizzes on <a href="/t
 <label for="reply_days">Expected reply time, in working days (Friday and Saturday not counted; 0 = do not show one)</label>
 <input class="input-narrow" type="number" id="reply_days" name="reply_days" min="0" max="10" value="{{ msgs.get('reply_days', 2) }}">
 <p class="small muted">Students see this when they ask a question. Questions waiting longer are marked in your Messages queue.</p></fieldset>
+<fieldset><legend>Office hours</legend>
+<label for="oh_cutoff">Students may book or cancel up to this many hours before the start</label>
+<input class="input-narrow" type="number" id="oh_cutoff" name="oh_cutoff" min="0" max="72" value="{{ oh.get('cutoff_hours', 2) }}"></fieldset>
 <fieldset><legend>Automatic reminders (when on): days before a deadline</legend>
 <label for="rt">Team formation</label><input class="input-narrow" type="number" id="rt" name="team_days" min="0" max="14" value="{{ rem.team_days }}">
 <label for="rr">Reflections and documents</label><input class="input-narrow" type="number" id="rr" name="reflection_days" min="0" max="14" value="{{ rem.reflection_days }}">
