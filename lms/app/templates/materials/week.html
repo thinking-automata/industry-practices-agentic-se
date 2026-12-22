@@ -1,13 +1,13 @@
 {% extends 'base.html' %}{% set title = 'Week ' ~ week %}
 {% block content %}
 <p class="small"><a href="/materials">Learning materials</a> › Week {{ week }}</p>
-<h1>Week {{ week }}: {{ w.title }}</h1>
+<h1>Week {{ week }}: {{ w.title }}{% if w.outline %} <span class="badge">outline</span>{% endif %}</h1>
 <p class="lead">{{ w.intro }}</p>
 <div class="grid two">
 <section class="card"><h2>Learning objectives</h2><ul>{% for o in w.objectives %}<li>{{ o }}</li>{% endfor %}</ul></section>
 <section class="card"><h2>This week</h2><table class="kv">
-<tr><td>Lecture</td><td>{{ w.lecture }}</td></tr><tr><td>Reading</td><td>{{ w.reading }}</td></tr><tr><td>Tutorial</td><td>{{ w.tutorial }}</td></tr>
-<tr><td>Practical</td><td>{{ w.practical }}</td></tr><tr><td>Team</td><td>{{ w.team }}</td></tr></table></section></div>
+<tr><td>{{ 'Stream A' if w.outline is defined else 'Lecture' }}</td><td>{{ w.lecture }}</td></tr><tr><td>{{ 'Stream B lab' if w.outline is defined else 'Practical' }}</td><td>{{ w.practical }}</td></tr>
+<tr><td>{{ 'Lab block' if w.outline is defined else 'Tutorial' }}</td><td>{{ w.tutorial }}</td></tr><tr><td>Reading</td><td>{{ w.reading }}</td></tr><tr><td>Team</td><td>{{ w.team }}</td></tr></table></section></div>
 {% if user.is_student %}<p><a class="btn" href="/student/week/{{ week }}">What I need to do in week {{ week }}</a></p>{% endif %}
 <p class="small">{% if week > 1 %}<a href="/materials/week/{{ week - 1 }}">← Week {{ week - 1 }}</a>{% endif %}{% if week < n %} · <a href="/materials/week/{{ week + 1 }}">Week {{ week + 1 }} →</a>{% endif %}</p>
 {% endblock %}

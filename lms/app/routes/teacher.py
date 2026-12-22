@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from .. import config, exports, logic, quizfmt, settings, tasks as ai_tasks
 from .. import batch as _batch, policy
 from ..db import get_db
-from ..models import AuditLog, Attempt, CourseMember, AttemptGrant, Feedback, Quiz, Submission, Task, User, now
+from ..models import AuditLog, Attempt, Course, CourseMember, AttemptGrant, Feedback, Quiz, Submission, Task, User, now
 from ..security import audit, csrf_protect, email_allowed, flash, hash_password, random_password, require_admin, require_staff
 from ..sync import sync as run_sync
 from ..web import parse_local, render
@@ -63,7 +63,15 @@ def dashboard(request: Request, user=Depends(require_staff), db: Session = Depen
                              .where(Task.course_id == cid(), Submission.graded_at.is_(None), User.is_preview.is_(False)))
     graded = [q for q in quizzes if q.kind == 'graded']
     stats = [(q, logic.quiz_state(q), logic.quiz_stats(db, q)) for q in graded]
+    course_ = db.get(Course, cid())
+    cs = (course_.settings or {}) if course_ else {}
+    done_ = set((cs.get('start_here_done') or {}).get(str(user.id), []))
+    if course_ and course_.term and course_.term.start:
+        done_.add('term_dates')
+    start_here = [i for i in (cs.get('start_here') or []) if i.get('id') not in done_] if user.is_staff else []
+    no_dates = bool(course_ and course_.term and not course_.term.start)
     return render(request, 'teacher/dashboard.html', user=user, students=studs, prog=prog, weeks=weeks, stats=stats,
+                  start_here=start_here, no_term_dates=no_dates,
                   pending_attempts=pending_attempts, pending_subs=pending_subs, storage=logic.storage_used(db),
                   n_students=len(studs), open_quizzes=[q for q in quizzes if logic.quiz_state(q) == 'open'],
                   questions=_disc.unanswered_count(db) if policy.feature('discussions') else 0,
@@ -898,3 +906,22 @@ def preview(qid: int, request: Request, user=Depends(require_staff), db: Session
     q = get_quiz(db, qid)
     return render(request, 'student/quiz.html', user=user, quiz=q, state='open', attempt=None, preview=True,
                   questions=quizfmt.public_quiz(q.content, 1), action='', attempts=[], used=0, allowed=0, visible=False)
+
+
+@router.post('/start-here/{item}')
+def start_here_done(item: str, request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    """2.7.0: tick one item of the "Start here" list (per teacher)."""
+    from sqlalchemy.orm.attributes import flag_modified
+    c = db.get(Course, cid())
+    items = {i.get('id') for i in ((c.settings or {}).get('start_here') or [])} if c else set()
+    if item not in items:
+        raise HTTPException(404)
+    s = dict(c.settings)
+    d = dict(s.get('start_here_done') or {})
+    d[str(user.id)] = sorted(set(d.get(str(user.id), [])) | {item})
+    s['start_here_done'] = d
+    c.settings = s
+    flag_modified(c, 'settings')
+    audit(db, request, user, 'start_here_done', f'course:{c.id}', item=item)
+    db.commit()
+    return RedirectResponse('/teacher', status_code=303)

@@ -9,7 +9,8 @@
 <h2>{{ unit(1, titled=False).rsplit(' ', 1)[0] }}s</h2>
 {% for u in units %}
 <div class="card mat-unit">
-  <h3><a href="{{ u.url }}">{{ u.title }}</a>{% if staff and not u.open %} <span class="badge">hidden from students</span>{% endif %}</h3>
+  <h3><a href="{{ u.url }}">{{ u.title }}</a>{% if u.outline %} <span class="badge">outline</span>{% endif %}{% if staff and not u.open %} <span class="badge">hidden from students</span>{% endif %}</h3>
+  {% if u.plan %}<p class="small"><a href="{{ u.plan }}">Week plan: goals, Stream A, Stream B lab and the team deliverable</a></p>{% endif %}
   {% if u.pages %}<p class="small mat-pages">{% for p in u.pages %}<a href="{{ p.url }}">{{ p.label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
 </div>
 {% else %}

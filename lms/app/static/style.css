@@ -368,3 +368,9 @@ svg.dg .dfk{fill:#8E2418}svg.dg .dctype{font-size:10px;fill:#8A94A3}svg.dg .dfkl
 .dgcap{font-size:.9rem;color:#5B6575;margin:.2rem 0 .2rem}
 .archpick{display:flex;flex-wrap:wrap;gap:.5rem .75rem;align-items:center;margin:.75rem 0 1rem;padding:.6rem .8rem;background:#fff;border:1px solid var(--line,#d6d9de);border-radius:10px}
 .archpick label{font-weight:600;margin:0}.archpick select{width:auto;min-width:14rem;max-width:100%;margin:0}
+
+/* 2.7.0 course setup: term-dates banner and the teachers' "Start here" list */
+.flash.warn{background:#FFF8E1;border:1px solid #E8C66A;color:#5A4500}
+.termbanner{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between}
+.starthere{margin:0 0 1rem}.starthere ol.todo li{display:flex;gap:.6rem;align-items:center;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--line,#e3e6ea)}
+.starthere ol.todo li:last-child{border-bottom:0}

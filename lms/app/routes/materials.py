@@ -53,6 +53,14 @@ def materials_week(week: int, request: Request, user=Depends(require_user), db: 
 def materials_index(request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
     staff, has = _viewer(request, user, db)
     data = M.index(staff) if has else {'units': [], 'extra': []}
+    if has:                                                 # 2.7.0: a repository course may also keep a week plan in the LMS
+        from .. import policy as _p
+        wc = week_content(db, request.state.course_id)
+        for u in data['units']:
+            m = re.search(r'week-(\d+)', u.get('url') or '')
+            if m and str(int(m.group(1))) in wc:
+                u['plan'] = f'/materials/week/{int(m.group(1))}'
+                u['outline'] = bool(wc[str(int(m.group(1)))].get('outline'))
     if not has:                                             # 2.4: a course with its own week content (no repository)
         from .. import policy as _p
         wc = week_content(db, request.state.course_id)

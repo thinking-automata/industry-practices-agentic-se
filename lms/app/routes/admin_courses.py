@@ -85,7 +85,16 @@ def term_edit(tid: int, request: Request, name: str = Form(''), start: str = For
     audit(db, request, user, 'term_edit', f'term:{t.id}', before=before)
     db.commit()
     policy.clear()
-    return back('/admin/terms', request, f'Term {name} saved.')
+    dated = []
+    if t.start:                                   # 2.7.0: gate deadlines and peer-evaluation windows stored as week rules get dates
+        from .. import coursesetup
+        for c in db.scalars(select(Course).where(Course.term_id == t.id)):
+            dated += coursesetup.resolve_dates(db, c)
+        if dated:
+            audit(db, request, user, 'course_dates', f'term:{t.id}', items=dated)
+            db.commit()
+            policy.clear()
+    return back('/admin/terms', request, f'Term {name} saved.' + (f' {len(dated)} deadline(s) and window(s) now have dates.' if dated else ''))
 
 
 @router.post('/terms/{tid}/archive')
