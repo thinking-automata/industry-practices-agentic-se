@@ -1,0 +1,12 @@
+Feedback reply: {{ item }}
+
+প্রিয় {{ name }},
+
+{{ who }} {% if from_student %}আপনার Feedback-এর উত্তর দিয়েছেন{% else %}আপনার Reply-এর উত্তর দিয়েছেন{% endif %}:
+
+{{ text }}
+
+Open the conversation: {{ site_url }}{{ path }}
+
+{{ site_name }} · {{ site_url }}
+Developed by Jahidul Arafat · Orangebd LMS

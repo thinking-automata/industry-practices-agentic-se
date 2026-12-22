@@ -42,7 +42,7 @@ def allowed(to):
     return not config.MAIL_ALLOWLIST or to.lower() in config.MAIL_ALLOWLIST
 
 
-COURSE_TEMPLATES = {'announcement', 'digest', 'results', 'team_invite', 'reminder', 'notice'}
+COURSE_TEMPLATES = {'announcement', 'digest', 'results', 'team_invite', 'reminder', 'notice', 'message', 'reply'}
 
 
 def course_band(template, ctx):

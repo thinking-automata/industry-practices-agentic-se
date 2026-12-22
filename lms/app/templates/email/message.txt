@@ -1,0 +1,11 @@
+{{ sender }}-এর বার্তা
+
+প্রিয় {{ name }},
+
+{{ text|replace('**', '') }}
+
+Open in the LMS: {{ site_url }}{{ path or '/student' }}
+
+এই বার্তা শুধু আপনাকে পাঠানো হয়েছে।
+{{ site_name }} · {{ site_url }}
+Developed by Jahidul Arafat · Orangebd LMS

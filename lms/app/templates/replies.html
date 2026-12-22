@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% set title = 'Feedback conversation' %}
+{% block content %}
+<p class="small"><a href="{{ info.link_staff if staff_view else '/student/feedback' }}">← {{ 'Back to the work' if staff_view else 'Feedback' }}</a></p>
+<h1>{{ info.title }}</h1>
+{% if info.text %}<section class="card"><div class="small muted">Feedback</div><div class="prewrap">{{ info.text }}</div></section>{% endif %}
+<section class="thread" aria-label="Conversation">
+{% for m in msgs %}{% set mine = m.author_id == user.id %}<div class="tmsg {{ 'mine' if mine else 'theirs' }}" id="r{{ m.id }}">
+<div class="small muted">{{ (m.author.full_name if m.author else 'Former member') if not mine else 'You' }} · {{ m.created_at|dt }}</div>
+<div class="prewrap">{{ m.body }}</div>
+{% if mine %}<div class="small muted">{{ ('Seen by student' if staff_view else 'Seen by your teacher') if m.seen_at else 'Not seen yet' }}</div>{% endif %}
+{% if m.id in can_delete %}<form method="post" action="/replies/{{ item }}/{{ item_id }}/delete/{{ m.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn small">Delete (possible for 15 minutes)</button></form>{% endif %}
+</div>{% else %}<p class="muted">No replies yet.</p>{% endfor %}
+</section>
+<form method="post" action="/replies/{{ item }}/{{ item_id }}" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="r_body">{{ 'Reply to the student' if staff_view else 'Reply to your teacher' }}</label><textarea id="r_body" name="body" rows="3" maxlength="5000" required></textarea>
+<p class="small muted">Only {{ 'this student and the course staff' if staff_view else 'you and your course staff' }} can read this.{% if not staff_view %} You can delete a reply within 15 minutes.{% endif %}</p>
+<p><button class="btn">Send reply</button></p></form>
+{% endblock %}

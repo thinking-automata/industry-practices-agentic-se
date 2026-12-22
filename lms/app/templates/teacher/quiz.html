@@ -73,6 +73,7 @@ Before release, students see only "Submitted, awaiting release".</p>
 </div>
 
 <h2>Attempts</h2>
+<p class="row msgrow"><a class="btn small secondary" href="/teacher/message?group=quiz:{{ q.id }}:missing">Message students with no attempt</a> <a class="btn small secondary" href="/teacher/message?group=quiz:{{ q.id }}:below:50">… below 50%</a></p>
 {% if atts %}<table><tr><th>Student</th><th>Attempt</th><th>Status</th><th>Score</th><th>Submitted</th><th></th></tr>
 {% for a in atts %}<tr><td><a href="/teacher/student/{{ a.user.id }}">{{ a.user.student_id or a.user.username }}</a> {{ a.user.full_name }}</td><td>{{ a.number }}</td>
 <td>{% if a.status == 'voided' %}<span class="badge voided">Voided</span>{% else %}{{ attempt_status(a) }}{% endif %}{% if a.over_time %} <span class="badge late">over time</span>{% endif %}{% if a.needs_grading %} <span class="badge">to mark</span>{% endif %}</td>

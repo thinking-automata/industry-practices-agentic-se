@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% set title = 'Message students' %}
+{% block content %}
+<p class="small"><a href="{{ back }}">← Back</a></p>
+<h1>Message: {{ group_title }}</h1>
+{% if not allowed %}<p class="flash error">Teaching assistants can message students only when the course allows it (Course setup).</p>{% endif %}
+<section class="card"><h2>{{ studs|length }} student{{ 's' if studs|length != 1 }}</h2>
+{% if studs %}<p class="small">{% for s in studs %}{{ s.full_name }}{% if s.id in skip %} <span class="badge">messaged in the last 12 h: skipped</span>{% endif %}{{ ', ' if not loop.last }}{% endfor %}</p>
+{% else %}<p class="muted">No one is in this group right now.</p>{% endif %}
+<p class="small muted">Each student gets a private copy: a notice in the LMS and, if you choose, their own email. No one sees who else got it.</p></section>
+{% if studs and allowed %}<form method="post" action="/teacher/message" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="group" value="{{ group }}"><input type="hidden" name="back" value="{{ back }}">
+<label for="m_text">Message (Bangla with English key terms; edit freely)</label><textarea id="m_text" name="text" rows="5" maxlength="2000" required>{{ text }}</textarea>
+<fieldset><legend>How</legend><label class="plain"><input type="radio" name="channel" value="both" checked> LMS + email</label>
+<label class="plain"><input type="radio" name="channel" value="lms"> LMS only</label></fieldset>
+{% if skip %}<p class="note small">{{ skip|length }} of them got this message in the last 12 hours and will be skipped.</p>{% endif %}
+<p><button class="btn">Send to {{ studs|length - skip|length }} student{{ 's' if studs|length - skip|length != 1 }}</button></p></form>{% endif %}
+{% endblock %}

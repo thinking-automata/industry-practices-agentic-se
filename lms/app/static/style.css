@@ -458,3 +458,8 @@ iframe.mailpreview{width:100%;height:640px;border:1px solid var(--line,#d6d9de);
 .stepper li.done .stepn{background:#DFF3EE;color:#0F5B4E}.stepper li.now a{border-color:#23308C;box-shadow:0 0 0 2px #E1E5FF}
 .stepper li.now .stepn{background:linear-gradient(135deg,#23308C,#0E9C9C);color:#fff}
 .stepcard{border-top:4px solid #23308C}.stepcard h2{margin-top:.2rem}.stepnav{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+
+/* 2.11 QW-2 feedback replies */
+.replybox{display:flex;gap:.5rem;align-items:flex-start;flex-wrap:wrap;margin-top:.5rem}.replybox textarea{flex:1;min-width:12rem;margin:0}
+.thread{display:flex;flex-direction:column;gap:.5rem;margin:1rem 0}.tmsg{max-width:85%;padding:.6rem .8rem;border-radius:12px;background:#fff;border:1px solid var(--line,#d6d9de)}
+.tmsg.mine{align-self:flex-end;background:#EEF1FF;border-color:#CBD2F0}.tmsg.theirs{align-self:flex-start}

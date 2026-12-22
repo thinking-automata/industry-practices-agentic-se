@@ -7,6 +7,7 @@
 <div class="card prewrap">{{ t.description or 'No instructions.' }}</div>
 <p class="row"><a class="btn secondary small" href="/teacher/task/{{ t.id }}/submissions.zip">Download all submissions (ZIP with CSV)</a></p>
 <h2>Students</h2>
+<p class="row msgrow"><a class="btn small secondary" href="/teacher/message?group=task:{{ t.id }}:missing">Message students who have not submitted</a> <a class="btn small secondary" href="/teacher/message?group=task:{{ t.id }}:ungraded">… submitted, not graded</a> <a class="btn small secondary" href="/teacher/message?group=task:{{ t.id }}:below:50">… below 50%</a></p>
 <table><tr><th>Student</th><th>Submitted</th><th>Files</th><th>Grade</th><th></th></tr>
 {% for s in studs %}{% set sub = subs.get(s.id) %}<tr><td>{{ s.student_id or s.username }} · {{ s.full_name }}</td>
 <td>{% if sub %}{{ sub.submitted_at|dt }}{% if sub.is_late %} <span class="badge late">late</span>{% endif %}{% else %}<span class="muted">not yet</span>{% endif %}</td>

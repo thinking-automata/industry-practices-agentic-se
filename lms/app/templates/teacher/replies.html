@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% set title = 'Replies to answer' %}
+{% block content %}
+<h1>Replies to answer</h1>
+<p class="muted">Students replied to feedback and are waiting for an answer.</p>
+{% if rows %}<table><tr><th>Student</th><th>About</th><th>Reply</th><th>When</th></tr>
+{% for r, info in rows %}<tr><td>{{ r.author.full_name if r.author else '—' }}</td><td><a href="/replies/{{ r.item }}/{{ r.item_id }}">{{ info.title }}</a></td>
+<td class="small">{{ r.body[:120] }}{{ '…' if r.body|length > 120 }}</td><td class="small">{{ r.created_at|dt }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No replies are waiting.</p>{% endif %}
+{% endblock %}

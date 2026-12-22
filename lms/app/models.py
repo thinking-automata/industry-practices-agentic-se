@@ -991,3 +991,19 @@ class NoticeRecipient(Base):
     status: Mapped[str] = mapped_column(String(10), default='queued')        # queued | sent | failed | skipped
     error: Mapped[str | None] = mapped_column(String(300))
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class FeedbackReply(Base):
+    """2.11 (QW-2): one message in the thread on a feedback item (note | submission | attempt | response). Private to the
+    student and the course staff. seen_at: when the other side opened the thread after it was written."""
+    __tablename__ = 'feedback_replies'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey('courses.id', ondelete='CASCADE'))
+    item: Mapped[str] = mapped_column(String(12))
+    item_id: Mapped[int] = mapped_column(Integer)
+    student_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'))
+    author_id: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    author: Mapped[User | None] = relationship(foreign_keys=[author_id])

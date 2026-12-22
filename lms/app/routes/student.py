@@ -450,7 +450,12 @@ def feedback_page(request: Request, user=Depends(require_student), db: Session =
     atts = [a for a in db.scalars(select(Attempt).join(Quiz, Quiz.id == Attempt.quiz_id).where(Attempt.user_id == user.id, Attempt.feedback.is_not(None),
                                                                                          Quiz.course_id == cid()))
             if logic.results_visible(a.quiz) and a.status == 'submitted']
-    page = render(request, 'student/feedback.html', user=user, items=items, subs=subs, atts=atts, effective_grade=logic.effective_grade)
+    from .. import replies as _R
+    from ..models import FormResponse
+    resps = list(db.scalars(select(FormResponse).where(FormResponse.course_id == cid(), FormResponse.user_id == user.id,
+                                                       FormResponse.feedback_released.is_(True), FormResponse.feedback.is_not(None))))
+    page = render(request, 'student/feedback.html', user=user, items=items, subs=subs, atts=atts, resps=resps,
+                  counts=_R.counts_for(db, user, cid()), effective_grade=logic.effective_grade)
     if not request.session.get('view_as'):          # an admin viewing as the student changes nothing
         for f in items:
             if not f.read_at:

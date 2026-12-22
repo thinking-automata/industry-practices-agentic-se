@@ -12,7 +12,7 @@
 </div>
 <p class="{{ 'small' if feas[0] else 'note' }}">{{ feas[1] }}</p>
 {% if user.is_staff and not course.read_only %}
-<p class="row">{% if counts.unassigned %}<form class="inline" method="post" action="/teacher/teams/remind"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Remind the {{ counts.unassigned }} without a team</button></form>
+<p class="row">{% if counts.unassigned %}<a class="btn small secondary" href="/teacher/message?group=noteam">Message the {{ counts.unassigned }} without a team</a> <form class="inline" method="post" action="/teacher/teams/remind"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Remind the {{ counts.unassigned }} without a team</button></form>
 <form class="inline" method="post" action="/teacher/teams/place"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Place them in teams with free places</button></form>{% endif %}</p>
 <div class="grid">
 <form method="post" action="/teacher/teams/rules" class="card"><input type="hidden" name="csrf" value="{{ csrf }}"><h2>Rules</h2>

@@ -1,0 +1,10 @@
+{% extends 'email/_layout.html' %}
+{% block preheader %}{{ who }}: {{ item }}{% endblock %}
+{% block heading %}<span style="display:inline-block;font-size:12px;font-weight:700;color:#0F5B4E;background:#DFF3EE;border-radius:6px;padding:2px 8px;margin-bottom:6px;">Feedback reply</span><br>{{ item }}{% endblock %}
+{% block body %}
+<p style="margin:0 0 10px 0;">প্রিয় {{ name }},</p>
+<p style="margin:0 0 10px 0;"><b>{{ who }}</b> {% if from_student %}আপনার Feedback-এর উত্তর দিয়েছেন{% else %}আপনার Reply-এর উত্তর দিয়েছেন{% endif %}:</p>
+<p style="margin:0 0 12px 0;padding:10px 14px;border-left:3px solid #1F2F4D;background:#F4F6F9;white-space:pre-wrap;">{{ text }}</p>
+{% with link=site_url ~ path, label='Open the conversation' %}{% include 'email/_button.html' %}{% endwith %}
+{% endblock %}
+{% block footer_extra %}এই কথোপকথন শুধু Student ও Course staff দেখতে পান।{% endblock %}

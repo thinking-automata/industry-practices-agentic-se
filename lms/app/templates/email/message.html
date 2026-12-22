@@ -1,0 +1,10 @@
+{% extends 'email/_layout.html' %}
+{% block preheader %}{{ sender }}-এর বার্তা{% endblock %}
+{% block heading %}<span style="display:inline-block;font-size:12px;font-weight:700;color:#1F2F4D;background:#E7ECF4;border-radius:6px;padding:2px 8px;margin-bottom:6px;">Message from your teacher</span><br>{{ sender }}-এর বার্তা{% endblock %}
+{% block body %}
+<p style="margin:0 0 10px 0;">প্রিয় {{ name }},</p>
+<p style="margin:0 0 10px 0;">{% for part in text.split('**') %}{% if loop.index is even %}<b>{{ part }}</b>{% else %}{{ part }}{% endif %}{% endfor %}</p>
+{% with link=site_url ~ (path or '/student'), label='Open in the LMS' %}{% include 'email/_button.html' %}{% endwith %}
+<p style="color:#5C636B;font-size:13px;">এই বার্তা শুধু আপনাকে পাঠানো হয়েছে। উত্তর দিতে LMS-এ লিখুন।</p>
+{% endblock %}
+{% block footer_extra %}আপনার Teacher সরাসরি আপনাকে লিখেছেন। Email preferences: <a href="{{ site_url }}/account/email" style="color:#1F3A5F;">Email preferences</a>।{% endblock %}

@@ -228,7 +228,7 @@ def require_student(request: Request, user: User = Depends(require_user), db: Se
 
 
 GRADING_POSTS = re.compile(r'^/teacher/(attempt/\d+/(grade|void|restore)|submission/\d+/grade|answer/\d+/ai|submission/\d+/ai(-feedback)?'
-                           r'|forms/response/\d+/(ai-)?feedback)$')      # 2.4 (QA04 D2): TAs give reflection feedback too
+                           r'|forms/response/\d+/(ai-)?feedback|message)$')     # 2.11: /teacher/message (course setting decides)      # 2.4 (QA04 D2): TAs give reflection feedback too
 
 
 def require_staff(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
