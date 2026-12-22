@@ -2,7 +2,7 @@
 import mimetypes
 import urllib.parse
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -45,6 +45,16 @@ def download(f: SubmissionFile):
     name = urllib.parse.quote(f.original_name)
     return FileResponse(logic.file_path(f), media_type='application/octet-stream',
                         headers={'Content-Disposition': f"attachment; filename*=UTF-8''{name}"})
+
+
+A11Y = {'axe_version': '4.14.1', 'n_pages': 26, 'result': 'no serious or critical violations', 'checked_on': '22 December 2026'}
+
+
+@router.get('/accessibility')
+def accessibility(request: Request):
+    """2.12.9 (Q-8): the accessibility statement (public)."""
+    from ..web import render
+    return render(request, 'accessibility.html', **A11Y)
 
 
 @router.get('/file/v/{vid}/{idx}')

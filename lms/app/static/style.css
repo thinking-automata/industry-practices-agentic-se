@@ -651,3 +651,13 @@ nav.bottombar{display:none}
 .face input{position:absolute;opacity:0;width:1px;height:1px}.face span[aria-hidden]{font-size:26px;line-height:1.2}.facelabel{font-size:12px}
 .face:has(input:checked){border-color:#1F3A5F;background:#EEF1FF;font-weight:600}.face:has(input:focus-visible){outline:3px solid #1F3A5F;outline-offset:2px}
 .ckbars td{padding:3px 8px}
+/* 2.12.9 (Q-8, WCAG 2.2 AA) */
+/* 2.4.7 / 2.4.13: every keyboard-focusable thing shows where focus is */
+[tabindex]:focus-visible,label:focus-within>input[type=radio]+span,.tb-langform button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* 2.4.11 Focus not obscured: keep a focused element clear of the sticky top bar and the phone bottom bar */
+html{scroll-padding-top:72px;scroll-padding-bottom:80px}
+/* 2.5.8 Target size (minimum): 24 by 24 CSS px for buttons and stand-alone controls */
+button,.btn,.linkbtn,summary,select,input[type=submit]{min-height:24px}
+.linkbtn{min-width:24px;padding:2px 4px}
+input[type=checkbox],input[type=radio]{width:18px;height:18px;margin:3px 6px 3px 0;vertical-align:middle}
+label.plain{display:inline-flex;align-items:center;min-height:24px}

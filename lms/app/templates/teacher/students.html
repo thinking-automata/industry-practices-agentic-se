@@ -25,7 +25,7 @@
 <p class="small">A CSV with a header row: <code>student_id,name,email</code> and optionally <code>team</code> (and <code>username</code>, which must equal the email). Emails must be gmail.com, orangebd.com or mbstu.ac.bd.
 Students can also sign up themselves with the same email: that links them to this record. Every new student gets a random first password, shown once after the import.</p>
 <form method="post" action="/teacher/students/import" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}">
-<input type="file" name="file" accept=".csv,text/csv" required>
+<label for="imp_file">Student list (CSV file)</label><input type="file" id="imp_file" name="file" accept=".csv,text/csv" required>
 <p><button class="btn">Import</button></p></form></div>
 </div>
 {% if removed %}<h2>Removed from this course</h2><p class="small">{% for s in removed %}<a href="/teacher/student/{{ s.id }}">{{ s.full_name }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}

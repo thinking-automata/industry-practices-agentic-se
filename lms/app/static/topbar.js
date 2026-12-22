@@ -20,4 +20,19 @@
     });
     show();
   }
+
+  // 2.12.9 (Q-8, WCAG 2.1.1): a table that scrolls sideways (phones) can be reached and scrolled with the keyboard
+  function scrollables() {
+    document.querySelectorAll('main table, main .an-scroll, main .matrix').forEach(function (t) {
+      if (t.scrollWidth > t.clientWidth + 1) {
+        if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '0');
+        if (!t.getAttribute('aria-label') && !t.getAttribute('aria-labelledby')) {
+          var cap = t.querySelector('caption'), h = cap ? cap.textContent : '';
+          t.setAttribute('aria-label', (h || 'Table').trim() + ' (scrolls sideways)');
+        }
+      }
+    });
+  }
+  scrollables();
+  window.addEventListener('resize', scrollables);
 })();

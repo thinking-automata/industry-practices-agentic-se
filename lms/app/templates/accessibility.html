@@ -1,0 +1,32 @@
+{% extends 'base.html' %}{% set title = 'Accessibility' %}
+{% block content %}
+<h1>Accessibility statement</h1>
+<p>{{ site.name }} aims to meet the <b>Web Content Accessibility Guidelines (WCAG) 2.2, level AA</b> for everyone who uses it: on a phone, with a keyboard, with a screen reader, in English or বাংলা.</p>
+<h2>How we check</h2>
+<ul>
+<li>An automated scan with <b>axe-core {{ axe_version }}</b> (rules for WCAG 2.0, 2.1 and 2.2, levels A and AA) of {{ n_pages }} key student and teacher pages, each at desktop width (1280 px) and phone width (375 px), before every release. Latest result: <b>{{ result }}</b> ({{ checked_on }}).</li>
+<li>Every action uses ordinary links, buttons and form fields, so it works with a keyboard; "Skip to the page content" is the first link on every page, and tables that scroll sideways on a phone can be scrolled with the keyboard.</li>
+<li>Pages announce their language (<code>lang="en"</code> or <code>lang="bn"</code>), so screen readers use the right voice.</li>
+</ul>
+<h2>The new WCAG 2.2 criteria</h2>
+<table><tr><th>Criterion</th><th>What the LMS does</th></tr>
+<tr><td>2.4.11 Focus Not Obscured (AA)</td><td>The page keeps a focused element clear of the top bar and the phone bottom bar (scroll padding); every focusable element shows a visible outline.</td></tr>
+<tr><td>2.5.7 Dragging Movements (AA)</td><td>The one drag in the LMS, resizing the assistant panel, also works with the arrow keys on its handle and has a fixed default width. Nothing else needs dragging.</td></tr>
+<tr><td>2.5.8 Target Size, Minimum (AA)</td><td>Buttons and stand-alone controls are at least 24 by 24 px; the attendance, rubric and check-in choices are 40 px or more.</td></tr>
+<tr><td>3.2.6 Consistent Help (A)</td><td>Help (?) and the Feedback tab are in the same place on every page.</td></tr>
+<tr><td>3.3.7 Redundant Entry (A)</td><td>Forms keep what you typed when something is refused (drafts autosave; a refused submission keeps its text).</td></tr>
+<tr><td>3.3.8 Accessible Authentication, Minimum (AA)</td><td>Sign-in is an email address and a password; password managers and pasting work; there is no puzzle or memory test.</td></tr>
+</table>
+<h2>Known exceptions</h2>
+<ul>
+<li><b>Manual screen-reader testing is not finished.</b> A full pass with NVDA (Windows) and TalkBack (Android) by a person is still to be done; until then, the automated scan and keyboard checks are the evidence.</li>
+<li><b>Files and links teachers add</b> (PDF, slides, videos) are as accessible as their authors made them. Ask your teacher for another format if you need one.</li>
+<li><b>Course pages from the course repository</b> (week overviews) follow the repository's own Markdown; most are accessible, some older diagrams have short text alternatives.</li>
+<li><b>Bangla interface:</b> student pages are in Bangla when you choose it; teacher and administrator pages are still in English.</li>
+<li><b>Charts</b> in Analytics and My progress have a data table under each chart; the charts themselves are images to screen readers.</li>
+<li>The browser's own controls (for example "Choose files") use the browser's language.</li>
+</ul>
+<h2>Tell us about a barrier</h2>
+<p>Use the <b>Feedback</b> tab on any page (it reaches the administrators), or tell your teacher. Please say which page and what you were trying to do. We aim to reply within 5 working days.</p>
+<p class="small muted">This statement was last reviewed on {{ checked_on }}.</p>
+{% endblock %}

@@ -11,7 +11,7 @@
    ('admin' if user and user.has('admin') and not user.is_student and not user.is_grader else ('teacher' if user and user.is_grader else 'student')))))) %}
 {# 2.11.3: ONE dark top bar (JetBrains style): brand once, course switcher, search + Ask AI, icon buttons, Create (teachers), avatar menu #}
 <header class="topbar" role="banner">
-  <a class="tb-brand" href="{{ '/courses' if user else '/login' }}"><img src="{{ ('/brand/site/' ~ site.logo) if site.logo else asset('orangebd-globe.png') }}" alt="" width="22" height="22"><span>{{ site.name }}</span></a>
+  <a class="tb-brand" href="{{ '/courses' if user else '/login' }}" aria-label="{{ site.name }}: {{ _('Home') }}"><img src="{{ ('/brand/site/' ~ site.logo) if site.logo else asset('orangebd-globe.png') }}" alt="" width="22" height="22"><span>{{ site.name }}</span></a>
   {% if signed_in and course %}<details class="tb-dd tb-course"><summary class="tb-pill" aria-label="{{ _('Course') }}: {{ course.code }}. {{ _('Switch course') }}">{{ course.code }} <span aria-hidden="true">▾</span></summary>
     <div class="tb-menu tb-menu-wide" role="menu">
       <div class="tb-cinfo">{% for l in course.logos %}<img src="/brand/course/{{ course.id }}/{{ l }}" alt="" height="28">{% endfor %}
@@ -27,7 +27,7 @@
   </div>{% endif %}
   <div class="tb-right">
     {% if signed_in %}<a class="tb-icon bell" href="/notifications" data-tour="bell" title="{{ _('Notifications') }}" aria-label="{{ _('Notifications') }}{{ ', ' ~ notif_unread ~ ' ' ~ _('unread') if notif_unread }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11a6 6 0 0 0-5-5.9V4a1 1 0 0 0-2 0v1.1A6 6 0 0 0 6 11v5l-2 2v1h16v-1z"/></svg>{% if notif_unread %}<span class="tb-dot">{{ notif_unread }}</span>{% endif %}</a>{% endif %}
-    {% if ai_for_me or not user %}<button type="button" class="tb-icon tb-lang" id="tb-lang" title="{{ _('Language: বাংলা / English') }}" aria-label="{{ _('Language: বাংলা / English') }}"><span aria-hidden="true">{{ _('অ/EN') }}</span></button>{% endif %}
+    {% if ai_for_me or not user %}<button type="button" class="tb-icon tb-lang" id="tb-lang" title="{{ _('Language: বাংলা / English') }}" aria-label="{{ _('অ/EN') }}: {{ _('Language: বাংলা / English') }}"><span aria-hidden="true">{{ _('অ/EN') }}</span></button>{% endif %}
     {% if signed_in %}<a class="tb-icon" href="/help" data-tour="help" title="{{ _('Help') }}" aria-label="{{ _('Help') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2zm2.1-7.7-.9.9A3.4 3.4 0 0 0 13 15h-2v-.5a4 4 0 0 1 1.2-2.8l1.2-1.3A2 2 0 1 0 10 9H8a4 4 0 1 1 7.1 2.3z"/></svg></a>
     {% if portal == 'teacher' and user.is_staff and course %}<details class="tb-dd tb-createdd"><summary class="tb-outline">{{ _('Create') }} <span aria-hidden="true">▾</span></summary>
       <div class="tb-menu" role="menu"><a role="menuitem" href="/teacher/tasks#new">{{ _('Assignment') }}</a><a role="menuitem" href="/teacher/author/new">{{ _('Quiz') }}</a>
@@ -86,7 +86,7 @@
 {% if view_as %}<div class="viewas">{{ _('Read-only view as') }} <b>{{ user.full_name if path.startswith('/student') else _('a student') }}</b>{{ _(': you see exactly what this student sees; nothing can be submitted or changed.') }}
 <form class="inline" method="post" action="/admin/view-as-stop"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small">{{ _('Stop viewing') }}</button></form></div>{% endif %}
 <main id="main" class="{% block mainclass %}{% endblock %}">
-{% for kind, text in flashes %}<div class="flash {{ kind }}">{{ text }}</div>{% endfor %}
+{% for kind, text in flashes %}<div role="{{ 'alert' if kind == 'error' else 'status' }}" class="flash {{ kind }}">{{ text }}</div>{% endfor %}
 {% block content %}{% endblock %}
 </main>
 {% if tour %}<script type="application/json" id="tour-data">{{ tour|tojson }}</script><script src="{{ asset('tour.js') }}" defer></script>{% endif %}
@@ -94,5 +94,5 @@
 <script src="{{ asset('topbar.js') }}" defer></script>
 {% if user and (user.is_grader or user.has('faculty') or user.has('ta')) %}<script src="{{ asset('bank.js') }}" defer></script>{% endif %}
 {% if user and not user.must_change_password and not hide_guide and ai_for_me %}{% include 'assist/_guide.html' %}{% endif %}
-<footer>{% block footer %}{% if course %}{{ course.name }} · {{ course.department }}{% if course.partner %}{{ _(', with') }} {{ course.partner }}{% endif %} · {% endif %}{{ site.name }} {{ version }}{% endblock %}</footer>
+<footer>{% block footer %}{% if course %}{{ course.name }} · {{ course.department }}{% if course.partner %}{{ _(', with') }} {{ course.partner }}{% endif %} · {% endif %}{{ site.name }} {{ version }}{% endblock %} · <a href="/accessibility">{{ _('Accessibility') }}</a></footer>
 </body></html>
