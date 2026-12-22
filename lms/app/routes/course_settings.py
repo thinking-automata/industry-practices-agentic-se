@@ -63,7 +63,7 @@ def course_page(request: Request, user=Depends(require_staff), db: Session = Dep
                   ca=settings.get(db, 'course_ai'), admin_ai=policy.get('ai'), features=policy.AI_FEATURES, dg=settings.get(db, 'digest'),
                   teams=settings.get(db, 'teams'), pol=policy.get('policies'), ar=settings.get(db, 'attempt_rules'),
                   feats=settings.get(db, 'features'), feature_names=policy.FEATURES, feature_needs=policy.FEATURE_NEEDS,
-                  rem=settings.get(db, 'reminders'))
+                  rem=settings.get(db, 'reminders'), discs=settings.get(db, 'discussions'))
 
 
 @router.post('/teacher/course/structure')
@@ -169,7 +169,9 @@ async def features_save(request: Request, user=Depends(require_staff), db: Sessi
            **{k: bool(form.get(k)) for k in ('task_due', 'task_overdue', 'quiz_window')}}
     settings.put(db, 'features', after, user)
     settings.put(db, 'reminders', rem, user)
-    audit(db, request, user, 'course_features', 'features', before=before, after=after, reminders=rem)
+    discs = {**(settings.get(db, 'discussions') or {}), 'anonymous': bool(form.get('disc_anonymous'))}   # 2.11.6 (QW-5)
+    settings.put(db, 'discussions', discs, user)
+    audit(db, request, user, 'course_features', 'features', before=before, after=after, reminders=rem, discussions=discs)
     db.commit()
     policy.clear()
     off = [policy.FEATURES[k] for k in after if not after[k]]

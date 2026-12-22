@@ -359,6 +359,16 @@ def require_member(request: Request, user=Depends(require_user), db: Session = D
     if not request.state.course_id:
         raise NoCourse()
     policy.require_feature('discussions')
+    va = request.session.get('view_as')
+    if va and user.has('admin'):             # 2.11.6 (QW-5 AC2): an admin viewing as a student sees what that student sees
+        if request.method not in ('GET', 'HEAD'):
+            raise HTTPException(403, 'You are viewing as a student: this view is read-only. Stop viewing as the student first.')
+        target = db.get(User, va)
+        if not target or not target.is_student:
+            request.session.pop('view_as', None)
+            raise HTTPException(404)
+        request.state.real_user, request.state.user = user, target
+        user = target
     if not (user.is_student or user.is_grader):
         raise HTTPException(403, 'Discussions are for the students and teachers of this course.')
     read_only_guard(request, db)
@@ -373,14 +383,17 @@ def _team(db, user):
 def discussions(request: Request, kind: str = '', week: int = 0, open: int = 0, user=Depends(require_member), db: Session = Depends(get_db)):
     team = _team(db, user)
     rows = disc.threads(db, user, team, kind or None, week or None, bool(open))
-    return render(request, 'discussions/index.html', user=user, rows=rows, counts=disc.reply_counts(db, [t.id for t in rows]),
-                  kinds=disc.KINDS, kind=kind, week=week, only_open=open, team=team, staff=disc.is_staff(user),
-                  unanswered=disc.unanswered_count(db) if disc.is_staff(user) else None)
+    staff, ids = disc.is_staff(user), [t.id for t in rows]
+    starter = {t.id: (disc.shown_name(t.posts[0], staff), t.posts[0].anonymous) if t.posts else ('—', False) for t in rows}
+    return render(request, 'discussions/index.html', user=user, rows=rows, counts=disc.reply_counts(db, ids),
+                  kinds=disc.KINDS, kind=kind, week=week, only_open=open, team=team, staff=staff, starter=starter,
+                  same=disc.mark_counts(db, ids), mine=disc.my_marks(db, user, ids), anon_ok=disc.anonymous_allowed(db),
+                  unanswered=disc.unanswered_count(db) if staff else None)
 
 
 @router.post('/discussions/new')
 def discussion_new(request: Request, title: str = Form(''), body: str = Form(''), kind: str = Form('question'), week: str = Form(''),
-                   team_only: str = Form(''), user=Depends(require_member), db: Session = Depends(get_db)):
+                   team_only: str = Form(''), anonymous: str = Form(''), user=Depends(require_member), db: Session = Depends(get_db)):
     try:
         w = int(week) if week.strip() else None
         if w is not None and not 1 <= w <= policy.n_units():
@@ -388,11 +401,11 @@ def discussion_new(request: Request, title: str = Form(''), body: str = Form('')
     except ValueError:
         return go('/discussions', request, 'Choose a week from the list.', 'error')
     try:
-        t = disc.create(db, user, _team(db, user), title, body, kind, w, bool(team_only))
+        t = disc.create(db, user, _team(db, user), title, body, kind, w, bool(team_only), bool(anonymous))
     except disc.PostError as e:
         db.rollback()
         return go('/discussions', request, str(e), 'error')
-    audit(db, request, user, 'thread_new', f'thread:{t.id}', kind=t.kind, team_only=bool(t.team))
+    audit(db, request, user, 'thread_new', f'thread:{t.id}', kind=t.kind, team_only=bool(t.team), anonymous=t.posts[0].anonymous)
     db.commit()
     return go(f'/discussions/{t.id}', request, 'Posted.' + (' Your teachers will see it.' if t.kind == 'question' else ''))
 
@@ -423,19 +436,23 @@ def discussion_page(tid: int, request: Request, user=Depends(require_member), db
     posts = [p for p in t.posts if staff or not p.hidden]
     staff_ids = {u.id for u in db.scalars(select(User).where(User.id.in_([p.author_id for p in posts if p.author_id] or [-1])))
                  if u.is_grader}
+    marks = disc.my_marks(db, user, [t.id])
     return render(request, 'discussions/thread.html', user=user, t=t, posts=posts, staff=staff, staff_ids=staff_ids,
-                  edit=int(request.query_params.get('edit') or 0))
+                  edit=int(request.query_params.get('edit') or 0), names={p.id: disc.shown_name(p, staff) for p in posts},
+                  same=disc.mark_counts(db, [t.id]).get(t.id, 0), my_same=(t.id, 'same') in marks,
+                  following=(t.id, 'follow') in marks, anon_ok=disc.anonymous_allowed(db))
 
 
 @router.post('/discussions/{tid}/reply')
-def discussion_reply(tid: int, request: Request, body: str = Form(''), user=Depends(require_member), db: Session = Depends(get_db)):
+def discussion_reply(tid: int, request: Request, body: str = Form(''), anonymous: str = Form(''), user=Depends(require_member),
+                     db: Session = Depends(get_db)):
     t = _thread(db, user, tid)
     try:
-        p = disc.reply(db, user, t, body)
+        p = disc.reply(db, user, t, body, bool(anonymous))
     except disc.PostError as e:
         db.rollback()
         return go(f'/discussions/{tid}', request, str(e), 'error')
-    audit(db, request, user, 'thread_reply', f'post:{p.id}', thread=tid)
+    audit(db, request, user, 'thread_reply', f'post:{p.id}', thread=tid, anonymous=p.anonymous)
     db.commit()
     return go(f'/discussions/{tid}#p{p.id}', request, 'Reply posted.')
 
@@ -470,3 +487,36 @@ def discussion_moderate(tid: int, request: Request, action: str = Form(''), post
     audit(db, request, user, 'thread_moderate', f'thread:{tid}', op=action, post=post or None)
     db.commit()
     return go(f'/discussions/{tid}', request, 'Done.')
+
+
+@router.post('/discussions/{tid}/mark')
+def discussion_mark(tid: int, request: Request, kind: str = Form(''), back: str = Form(''), user=Depends(require_member),
+                    db: Session = Depends(get_db)):
+    """2.11.6 (QW-5): "Same question" (+1) and Follow, one tap each; pressing again takes it back."""
+    t = _thread(db, user, tid)
+    try:
+        on = disc.toggle_mark(db, user, t, kind)
+    except disc.PostError as e:
+        return go(f'/discussions/{tid}', request, str(e), 'error')
+    audit(db, request, user, 'thread_mark', f'thread:{tid}', kind=kind, on=on)
+    db.commit()
+    msg = {('same', True): 'Added: you have the same question.', ('same', False): 'Removed your "same question".',
+           ('follow', True): 'Following: you will be told about new replies (My notifications decides how).',
+           ('follow', False): 'You no longer follow this topic.'}[(kind, on)]
+    return go(f'/discussions#t{tid}' if back == 'list' else f'/discussions/{tid}', request, msg)
+
+
+@router.post('/discussions/{tid}/post/{pid}/endorse')
+def discussion_endorse(tid: int, pid: int, request: Request, on: str = Form('1'), user=Depends(require_member),
+                       db: Session = Depends(get_db)):
+    t = _thread(db, user, tid)
+    p = db.get(Post, pid)
+    if p is None or p.thread_id != t.id:
+        raise HTTPException(404)
+    try:
+        disc.endorse(db, user, p, on == '1')
+    except disc.PostError as e:
+        raise HTTPException(403, str(e))
+    audit(db, request, user, 'post_endorse', f'post:{p.id}', thread=tid, on=on == '1')
+    db.commit()
+    return go(f'/discussions/{tid}#p{p.id}', request, 'Endorsed.' if on == '1' else 'Endorsement removed.')

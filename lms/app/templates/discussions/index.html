@@ -7,9 +7,10 @@
 <label for="fw">Week</label> <select id="fw" name="week"><option value="0">All</option>{% for w in units() %}<option value="{{ w }}" {{ 'selected' if week == w }}>{{ unit(w, False) }}</option>{% endfor %}</select>
 <label class="plain"><input type="checkbox" name="open" value="1" {{ 'checked' if only_open }}> Unanswered only</label> <button class="btn small secondary">Filter</button></form>
 {% if rows %}<table><tr><th>Topic</th><th>Started by</th><th>Replies</th><th>Last activity</th></tr>
-{% for t in rows %}<tr><td>{% if t.pinned %}<span class="badge">Pinned</span> {% endif %}<a href="/discussions/{{ t.id }}">{{ t.title }}</a>
-<div class="small muted">{{ kinds[t.kind] }}{% if t.week %} · {{ unit(t.week, False) }}{% endif %}{% if t.team %} · team {{ t.team }} only{% endif %}{% if t.kind == 'question' %} · {% if t.answered %}<span class="badge ok">Answered</span>{% else %}<span class="badge">Waiting for an answer</span>{% endif %}{% endif %}{% if t.locked %} · closed{% endif %}{% if t.hidden %} · <b>hidden</b>{% endif %}</div></td>
-<td>{{ t.author.full_name if t.author else '—' }}</td><td>{{ counts.get(t.id, 0) }}</td><td>{{ t.last_post_at|dt }}</td></tr>{% endfor %}</table>
+{% for t in rows %}<tr id="t{{ t.id }}"><td>{% if t.pinned %}<span class="badge">Pinned</span> {% endif %}<a href="/discussions/{{ t.id }}">{{ t.title }}</a>
+<div class="small muted">{{ kinds[t.kind] }}{% if t.week %} · {{ unit(t.week, False) }}{% endif %}{% if t.team %} · team {{ t.team }} only{% endif %}{% if t.kind == 'question' %} · {% if t.answered %}<span class="badge ok">Answered</span>{% else %}<span class="badge">Waiting for an answer</span>{% endif %}{% endif %}{% if t.locked %} · closed{% endif %}{% if t.hidden %} · <b>hidden</b>{% endif %}</div>
+{% if t.kind == 'question' %}<div class="samebar">{% if not staff and t.author_id != user.id and not course.read_only %}<form class="inline" method="post" action="/discussions/{{ t.id }}/mark"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="same"><input type="hidden" name="back" value="list"><button class="samebtn{{ ' on' if (t.id, 'same') in mine }}" aria-pressed="{{ 'true' if (t.id, 'same') in mine else 'false' }}">+1 Same question{% if same.get(t.id) %} · {{ same[t.id] }}{% endif %}</button></form>{% elif same.get(t.id) %}<span class="small muted">{{ same[t.id] }} with the same question</span>{% endif %}</div>{% endif %}</td>
+<td>{{ starter[t.id][0] }}{% if staff and starter[t.id][1] %} <span class="badge anon">anonymous to students</span>{% endif %}</td><td>{{ counts.get(t.id, 0) }}</td><td>{{ t.last_post_at|dt }}</td></tr>{% endfor %}</table>
 {% else %}<p class="muted">Nothing here yet. Start the first topic below.</p>{% endif %}
 
 {% if course.read_only %}<p class="muted">This course belongs to a past term: discussions are read-only.</p>{% else %}<h2 id="new">Start a topic</h2>
@@ -19,5 +20,6 @@
 <label for="nw">Week (optional)</label><select id="nw" name="week"><option value="">—</option>{% for w in units() %}<option value="{{ w }}">{{ unit(w) }}</option>{% endfor %}</select>
 <label for="nb">Message</label><textarea id="nb" name="body" required maxlength="20000"></textarea>
 {% if team %}<label class="plain"><input type="checkbox" name="team_only" value="1"> Only my team ({{ team }}) and the teachers can see this</label>{% endif %}
+{% if anon_ok and not staff %}<label class="plain"><input type="checkbox" name="anonymous" value="1"> Post anonymously to classmates <span class="small muted">(your teachers still see your name)</span></label>{% endif %}
 <p><button class="btn">Post</button></p></form>{% endif %}
 {% endblock %}

@@ -46,6 +46,9 @@ Weighting is on <a href="/teacher/weights">Weighting</a>; quizzes on <a href="/t
 <form method="post" action="/teacher/course/features" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
 <p class="small">Turn off what your course does not use. It disappears from the students' menus, dashboards and reminders; anything already written is kept and comes back if you turn it on again.</p>
 {% for k, label in feature_names.items() %}<label class="plain"><input type="checkbox" name="{{ k }}" value="1" {{ 'checked' if feats.get(k, True) }}> {{ label }}{% if feature_needs.get(k) %} <span class="small muted">(needs {{ feature_names[feature_needs[k]]|lower }})</span>{% endif %}</label><br>{% endfor %}
+<fieldset><legend>Discussions</legend>
+<label class="plain"><input type="checkbox" name="disc_anonymous" value="1" {{ 'checked' if discs.get('anonymous', True) }}> Students may post anonymously to classmates</label>
+<p class="small muted">Teachers and TAs always see who wrote a post. Turning this off stops new anonymous posts; posts already anonymous stay anonymous.</p></fieldset>
 <fieldset><legend>Automatic reminders (when on): days before a deadline</legend>
 <label for="rt">Team formation</label><input class="input-narrow" type="number" id="rt" name="team_days" min="0" max="14" value="{{ rem.team_days }}">
 <label for="rr">Reflections and documents</label><input class="input-narrow" type="number" id="rr" name="reflection_days" min="0" max="14" value="{{ rem.reflection_days }}">

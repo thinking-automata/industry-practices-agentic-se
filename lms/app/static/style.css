@@ -594,3 +594,12 @@ nav.bottombar{display:none}
 /* 2.11.5 Noto Sans Bengali (OFL, self-hosted): loaded only when Bangla characters are on the page (unicode-range) */
 @font-face{font-family:'Noto Sans Bengali';font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/noto-sans-bengali-400.woff2) format('woff2');unicode-range:U+0980-09FF,U+200C-200D,U+25CC}
 @font-face{font-family:'Noto Sans Bengali';font-style:normal;font-weight:600 700;font-display:swap;src:url(/static/fonts/noto-sans-bengali-600.woff2) format('woff2');unicode-range:U+0980-09FF,U+200C-200D,U+25CC}
+
+/* 2.11.6 (QW-5) safer discussions: one-tap "Same question", endorsement, anonymity marker */
+.samebar{margin-top:6px}
+.samebtn{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--fg);cursor:pointer}
+.samebtn.on{background:#E6EEF7;border-color:var(--accent);color:var(--accent);font-weight:600}
+.threadacts{gap:8px;align-items:center;margin:8px 0 14px}
+.post.endorsed{border-left:4px solid var(--ok)}
+.endorsedby{color:var(--ok);font-weight:600;font-size:14px;margin-bottom:4px}
+.badge.anon{background:#F1F2F4;color:var(--muted);border:1px dashed var(--line)}

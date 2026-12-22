@@ -617,8 +617,22 @@ class Post(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     hidden: Mapped[bool] = mapped_column(Boolean, default=False)         # hidden by a teacher (kept for the record)
+    anonymous: Mapped[bool] = mapped_column(Boolean, default=False)      # 2.11.6: "Anonymous classmate" to students; staff see the name
+    endorsed_by: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    endorsed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     thread: Mapped[Thread] = relationship(back_populates='posts')
-    author: Mapped[User | None] = relationship()
+    author: Mapped[User | None] = relationship(foreign_keys=[author_id])
+
+
+class ThreadMark(Base):
+    """2.11.6 (QW-5): one student's "Same question" (+1) or Follow on a thread; one of each per user and thread."""
+    __tablename__ = 'thread_marks'
+    __table_args__ = (UniqueConstraint('thread_id', 'user_id', 'kind', name='uq_thread_mark_once'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    thread_id: Mapped[int] = mapped_column(ForeignKey('threads.id', ondelete='CASCADE'), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'))
+    kind: Mapped[str] = mapped_column(String(8))                          # same | follow
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 # ---------------- 2.2: forms (reflections and fillable templates), peer feedback, team workspace ----------------
