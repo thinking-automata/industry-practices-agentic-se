@@ -135,6 +135,9 @@ def _attention(db):
     n_rep += len(_C.queue(db, cid(), 'open'))
     if n_rep:
         out.append((n_rep, 'student message' + (' waits' if n_rep == 1 else 's wait') + ' for your answer', '/teacher/messages', 'Answer'))
+    from .. import checkins as _CK                                  # 2.12.8 (Q-10): only when the course names check-ins
+    for u, wk in _CK.struggling(db, cid()):
+        out.append((1, f'{u.full_name} answered "very bad" in the weekly check-in two weeks running (week {wk})', f'/teacher/student/{u.id}', 'Open'))
     risk = logic.at_risk(db, [s for s in students(db, active_only=True, class_only=True)], now())   # 2.11 (QW-1)
     if risk:
         out.append((len(risk), 'student' + ('' if len(risk) == 1 else 's') + ' may need help (missing work, low quiz scores or no login)',

@@ -14,4 +14,10 @@
 <td>{% if x.r and x.status != 'none' %}<a href="/teacher/forms/response/{{ x.r.id }}">Open</a>{% endif %}</td></tr>{% endfor %}</table>
 {% if user.is_staff and stats.submitted %}<form method="post" action="/teacher/forms/{{ t.id }}/release"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="week" value="{{ week }}"><button class="btn small secondary">Release all draft feedback for this week</button></form>{% endif %}
 <p><a href="/teacher/forms">← All reflections and documents</a></p>
+{% if ck is not none %}<section class="card" id="checkin"><h2>Weekly check-in: "How is the course going for you this week?"</h2>
+{% if not ck.shown %}<p class="muted">{{ ck.n }} answer{{ 's' if ck.n != 1 }} so far. The class total appears from {{ ck.threshold }} answers, so that no one can be identified{% if not ck.named %} (Course setup can switch to named check-ins){% endif %}.</p>
+{% else %}<p>{{ ck.n }} answer{{ 's' if ck.n != 1 }}{% if ck.mean is not none %} · average {{ ck.mean }} of 5{% endif %}.</p>
+<table class="ckbars">{% for m, f, label, n in ck.counts %}<tr><td aria-hidden="true">{{ f }}</td><td>{{ label }}</td><td>{{ n }}</td><td><span class="bar"><span class="w{{ ((100 * n // ck.n) // 10 * 10) if ck.n else 0 }}"></span></span></td></tr>{% endfor %}</table>
+{% if ck.named %}<h3>Who answered</h3><table><tr><th>Student</th><th>Answer</th><th>Comment</th></tr>{% for u, m, c in ck.people %}<tr><td><a href="/teacher/student/{{ u.id }}">{{ u.full_name }}</a></td><td>{{ ck_face[m] }} {{ ck_label[m] }}</td><td class="small">{{ c or '' }}</td></tr>{% endfor %}</table>
+{% elif ck.comments %}<h3>Comments (anonymous, in random order)</h3><ul>{% for c in ck.comments %}<li class="small">{{ c }}</li>{% endfor %}</ul>{% endif %}{% endif %}</section>{% endif %}
 {% endblock %}

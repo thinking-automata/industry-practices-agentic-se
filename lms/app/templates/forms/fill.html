@@ -21,6 +21,11 @@
 {% if mine.get(q.id) and mine.get(q.id) != v %}<div class="note small"><b>Your unsaved text:</b> <span class="prewrap">{{ mine[q.id] }}</span></div>{% endif %}
 </div>{% endif %}{% endfor %}
 <p class="small muted" id="savestate" aria-live="polite">{% if r and r.saved_at %}Last saved {{ r.saved_at|dt }}.{% else %}Not saved yet.{% endif %}</p>
+{% if checkin %}{% set ck = checkin.mine %}<fieldset class="card checkin"><legend>How is the course going for you this week? <span class="small muted">(optional)</span></legend>
+<div class="faces" role="radiogroup" aria-label="How is the course going for you this week?">{% for m, f, label in checkin.faces %}<label class="face"><input type="radio" name="checkin_mood" value="{{ m }}" {{ 'checked' if ck and ck.mood == m }} {{ 'disabled' if read_only }}><span aria-hidden="true">{{ f }}</span><span class="facelabel">{{ label }}</span></label>{% endfor %}
+<label class="face"><input type="radio" name="checkin_mood" value="none" {{ 'checked' if not ck }} {{ 'disabled' if read_only }}><span aria-hidden="true">–</span><span class="facelabel">No answer</span></label></div>
+<label for="ck_comment">Anything you want to add? (optional)</label><textarea id="ck_comment" name="checkin_comment" rows="2" maxlength="500" {{ 'disabled' if read_only }}>{{ ck.comment if ck and ck.comment else '' }}</textarea>
+<p class="small muted">{% if checkin.named %}Your teachers see your name with your answer.{% else %}Your teachers see only the class total, and only when at least {{ checkin.threshold }} students answered; never your name.{% endif %} Skipping it changes nothing.</p></fieldset>{% endif %}
 {% if not read_only %}<p class="row">{% if not (r and r.status == 'submitted') %}<button class="btn secondary" name="draft" value="1">Save draft</button> {% endif %}<button class="btn" name="submit" value="1">{{ 'Submit again (replaces your submission)' if r and r.status == 'submitted' else 'Submit' }}</button></p>{% endif %}
 </form>
 {% if members and t.questions|selectattr('type', 'equalto', 'signatures')|list %}{% set sigs = ((r.answers or {}).get('signatures') or {}) if r else {} %}

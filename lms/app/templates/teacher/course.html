@@ -63,6 +63,10 @@ Weighting is on <a href="/teacher/weights">Weighting</a>; quizzes on <a href="/t
 <label for="att_min">Minimum attendance % (empty = no rule)</label>
 <input class="input-narrow" type="number" id="att_min" name="att_min" min="0" max="100" value="{{ att.get('min_percent') if att.get('min_percent') is not none else '' }}">
 <p class="small muted">Shown to students and on the attendance pages. It never blocks anything by itself.</p></fieldset>
+<fieldset><legend>Weekly check-in</legend>
+<label class="plain"><input type="checkbox" name="ck_enabled" value="1" {{ 'checked' if ck.get('enabled', True) }}> Ask "How is the course going for you this week?" in the weekly reflection (students may skip it)</label><br>
+<label class="plain"><input type="checkbox" name="ck_named" value="1" {{ 'checked' if ck.get('named') }}> Named check-ins: teachers see who answered what, and a student who answers "very bad" two weeks running appears under Needs you now</label>
+<p class="small muted">Not named (default): teachers see only the class total, and only from 3 answers. Students are told which applies.</p></fieldset>
 <fieldset><legend>Automatic reminders (when on): days before a deadline</legend>
 <label for="rt">Team formation</label><input class="input-narrow" type="number" id="rt" name="team_days" min="0" max="14" value="{{ rem.team_days }}">
 <label for="rr">Reflections and documents</label><input class="input-narrow" type="number" id="rr" name="reflection_days" min="0" max="14" value="{{ rem.reflection_days }}">

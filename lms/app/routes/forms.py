@@ -61,9 +61,19 @@ def _form_page(tid, request, week, user, db, mine=None, status_code=200):
     names = {u.id: u.full_name for u in db.scalars(select(User).where(User.id.in_([r.saved_by, r.submitted_by] if r else [-1])))} if r else {}
     members = teams.members(db, team) if (team and t.owner == 'team') else []
     return render(request, 'forms/fill.html', status_code=status_code, user=user, t=t, week=week, r=r, team=team, due=F.due_of(t, week),
-                  history=history, mine=mine or {}, members=members,
+                  history=history, mine=mine or {}, members=members, checkin=_checkin_ctx(db, t, week, user),
                   names=names, read_only=bool(r and r.status == 'submitted' and r.feedback_released) or policy.get('course').get('read_only'),
                   words=F.words)
+
+
+def _checkin_ctx(db, t, week, user):
+    """2.12.8 (Q-10): the optional check-in on the student's own weekly reflection (None where it does not apply)."""
+    from .. import checkins as CK
+    from ..ctx import course_id
+    c = CK.cfg(db)
+    if not (c['enabled'] and CK.applies(t, week)):
+        return None
+    return {'faces': CK.FACES, 'mine': CK.mine(db, user, course_id(), week), 'named': c['named'], 'threshold': CK.THRESHOLD}
 
 
 @router.post('/forms/{tid}/sign')
@@ -106,6 +116,10 @@ async def form_save(tid: int, request: Request, week: int = 0, user=Depends(requ
                            'your own text is shown under each question so you can copy what you need, then save.', 'error')
             return _form_page(t.id, request, week, user, db, mine=answers, status_code=409)
         return go(url, request, msg, 'error')
+    from .. import checkins as CK                           # 2.12.8 (Q-10): the optional check-in rides along with any save
+    if CK.cfg(db)['enabled'] and CK.applies(t, week) and form.get('checkin_mood') is not None:
+        from ..ctx import course_id
+        CK.save(db, user, course_id(), week, form.get('checkin_mood'), form.get('checkin_comment'))
     if submit:
         audit(db, request, user, 'form_submit', f'form:{t.id}', week=week, kind=t.kind, version=r.version)
     db.commit()
@@ -231,8 +245,11 @@ def form_review(tid: int, request: Request, week: int = -1, show: str = '', user
     rows, stats = F.completion(db, t, week)
     if show in ('none', 'draft', 'submitted'):
         rows = [r for r in rows if r['status'] == show]
+    from .. import checkins as CK                           # 2.12.8 (Q-10): the week's check-in, class total from 3 answers
+    from ..ctx import course_id
+    ck = CK.week_summary(db, course_id(), week, CK.cfg(db)['named']) if (CK.cfg(db)['enabled'] and CK.applies(t, week)) else None
     return render(request, 'forms/review.html', user=user, t=t, week=week, weeks=t.weeks or [0], rows=rows, stats=stats, show=show,
-                  due=F.due_of(t, week))
+                  due=F.due_of(t, week), ck=ck, ck_label=CK.LABEL, ck_face=CK.FACE)
 
 
 @router.get('/teacher/forms/response/{rid}')

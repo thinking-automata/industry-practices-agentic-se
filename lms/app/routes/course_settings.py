@@ -66,7 +66,7 @@ def course_page(request: Request, user=Depends(require_staff), db: Session = Dep
                   feats=settings.get(db, 'features'), feature_names=policy.FEATURES, feature_needs=policy.FEATURE_NEEDS,
                   rem=settings.get(db, 'reminders'), discs=settings.get(db, 'discussions'),
                   msgs=settings.get(db, 'messages') or {}, oh=settings.get(db, 'office_hours') or {},
-                  att=settings.get(db, 'attendance') or {})
+                  att=settings.get(db, 'attendance') or {}, ck=settings.get(db, 'checkin') or {})
 
 
 @router.post('/teacher/course/structure')
@@ -191,7 +191,9 @@ async def features_save(request: Request, user=Depends(require_staff), db: Sessi
     except ValueError:
         return back(request, 'The attendance minimum must be a whole number from 0 to 100, or empty.', 'error', '#features')
     settings.put(db, 'attendance', att, user)
-    audit(db, request, user, 'course_features', 'features', before=before, after=after, reminders=rem, discussions=discs, messages=msgs, office_hours=oh, attendance=att)
+    ck = {'enabled': bool(form.get('ck_enabled')), 'named': bool(form.get('ck_named'))}   # 2.12.8 (Q-10)
+    settings.put(db, 'checkin', ck, user)
+    audit(db, request, user, 'course_features', 'features', before=before, after=after, reminders=rem, discussions=discs, messages=msgs, office_hours=oh, attendance=att, checkin=ck)
     db.commit()
     policy.clear()
     off = [policy.FEATURES[k] for k in after if not after[k]]

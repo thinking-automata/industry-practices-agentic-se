@@ -646,3 +646,8 @@ nav.bottombar{display:none}
 /* 2.12.6 (Q-5): language choice in the account menu */
 .tb-langform{display:flex;gap:4px;padding:4px 10px}.tb-langform button{flex:1;border:1px solid #3A4250;background:transparent;color:inherit;border-radius:6px;padding:6px 8px;cursor:pointer}
 .tb-langform button[aria-checked=true]{background:#F2F3F5;color:#11151C;font-weight:600}
+/* 2.12.8 (Q-10): the weekly check-in faces */
+.faces{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.face{position:relative;display:flex;flex-direction:column;align-items:center;min-width:64px;padding:8px 6px;border:1px solid var(--line);border-radius:10px;background:var(--paper);cursor:pointer}
+.face input{position:absolute;opacity:0;width:1px;height:1px}.face span[aria-hidden]{font-size:26px;line-height:1.2}.facelabel{font-size:12px}
+.face:has(input:checked){border-color:#1F3A5F;background:#EEF1FF;font-weight:600}.face:has(input:focus-visible){outline:3px solid #1F3A5F;outline-offset:2px}
+.ckbars td{padding:3px 8px}

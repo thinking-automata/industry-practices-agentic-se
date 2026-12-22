@@ -784,6 +784,21 @@ class AttendanceMark(Base):
     marked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class CheckIn(Base):
+    """2.12.8 (Q-10): the optional weekly check-in inside the weekly reflection: mood 1 (very bad) to 5 (very good) and an
+    optional comment, one per student, course and week. Teachers see only the class total, and only from 3 answers."""
+    __tablename__ = 'checkins'
+    __table_args__ = (UniqueConstraint('course_id', 'user_id', 'week', name='uq_checkin_once'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey('courses.id', ondelete='CASCADE'), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'))
+    week: Mapped[int] = mapped_column(Integer)
+    mood: Mapped[int] = mapped_column(Integer)
+    comment: Mapped[str | None] = mapped_column(String(500))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    user: Mapped[User] = relationship()
+
+
 class ThreadMark(Base):
     """2.11.6 (QW-5): one student's "Same question" (+1) or Follow on a thread; one of each per user and thread."""
     __tablename__ = 'thread_marks'

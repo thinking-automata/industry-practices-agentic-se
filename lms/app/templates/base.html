@@ -27,7 +27,7 @@
   </div>{% endif %}
   <div class="tb-right">
     {% if signed_in %}<a class="tb-icon bell" href="/notifications" data-tour="bell" title="{{ _('Notifications') }}" aria-label="{{ _('Notifications') }}{{ ', ' ~ notif_unread ~ ' ' ~ _('unread') if notif_unread }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11a6 6 0 0 0-5-5.9V4a1 1 0 0 0-2 0v1.1A6 6 0 0 0 6 11v5l-2 2v1h16v-1z"/></svg>{% if notif_unread %}<span class="tb-dot">{{ notif_unread }}</span>{% endif %}</a>{% endif %}
-    <button type="button" class="tb-icon tb-lang" id="tb-lang" title="{{ _('Language: বাংলা / English') }}" aria-label="{{ _('Language: বাংলা / English') }}"><span aria-hidden="true">{{ _('অ/EN') }}</span></button>
+    {% if ai_for_me or not user %}<button type="button" class="tb-icon tb-lang" id="tb-lang" title="{{ _('Language: বাংলা / English') }}" aria-label="{{ _('Language: বাংলা / English') }}"><span aria-hidden="true">{{ _('অ/EN') }}</span></button>{% endif %}
     {% if signed_in %}<a class="tb-icon" href="/help" data-tour="help" title="{{ _('Help') }}" aria-label="{{ _('Help') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2zm2.1-7.7-.9.9A3.4 3.4 0 0 0 13 15h-2v-.5a4 4 0 0 1 1.2-2.8l1.2-1.3A2 2 0 1 0 10 9H8a4 4 0 1 1 7.1 2.3z"/></svg></a>
     {% if portal == 'teacher' and user.is_staff and course %}<details class="tb-dd tb-createdd"><summary class="tb-outline">{{ _('Create') }} <span aria-hidden="true">▾</span></summary>
       <div class="tb-menu" role="menu"><a role="menuitem" href="/teacher/tasks#new">{{ _('Assignment') }}</a><a role="menuitem" href="/teacher/author/new">{{ _('Quiz') }}</a>
