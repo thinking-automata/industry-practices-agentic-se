@@ -21,6 +21,13 @@
 <p class="small muted">{% if user.is_staff %}Check it, change it if needed, then save to release it to the student.{% else %}Waiting for faculty approval; the student does not see it yet.{% endif %}</p></div>{% endif %}
 <form method="post" action="/teacher/submission/{{ s.id }}/ai-rubric" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small ai">✨ Generate AI rubric suggestion</button></form>
 <form method="post" action="/teacher/submission/{{ s.id }}/grade" id="grade"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% set rub = s.task.rubric_data %}{% set rm = s.rubric_marks %}
+{% if rm and rub and rm.version != rub_version %}<div class="note small">This submission was marked with an earlier version of the rubric; its scores are kept as given. Choosing levels below re-marks it with the current rubric.</div>{% endif %}
+{% if rub %}<div class="rubscore" data-max="{{ s.task.max_points }}" data-raw-max="{{ rub_raw_max }}">
+{% for c in rub.criteria %}{% set picked = (rm.picks.get(c.id) if rm and rm.version == rub_version else none) %}<fieldset class="rubcrit"><legend>{{ c.name }}{% if c.cos %} <span class="small muted">{{ c.cos|join(', ') }}</span>{% endif %}</legend>
+{% for lv in c.levels %}<label class="rublevel"><input type="radio" name="pick_{{ c.id }}" value="{{ loop.index0 }}" data-points="{{ lv.points }}" {{ 'checked' if picked == loop.index0 }}>
+<span><b>{{ lv.label }}</b> · {{ lv.points|num }}<br><span class="small">{{ lv.desc }}</span></span></label>{% endfor %}</fieldset>{% endfor %}
+<p class="small" aria-live="polite" data-rubtotal>Choose a level for each criterion; the total fills the grade.</p></div>{% endif %}
 <label>Grade (out of {{ s.task.max_points|num }}{% if s.is_late and s.task.late_policy == 'penalty' %}; the {{ s.task.late_penalty }}% late penalty is applied automatically{% endif %})</label>
 <input type="number" name="grade" step="any" min="0" max="{{ s.task.max_points }}" value="{{ request.query_params.get('ai_grade') or (s.grade if s.grade is not none else (s.prov_grade if s.prov_grade is not none else '')) }}">{% if request.query_params.get('ai_grade') %}<span class="small aitext"> ✨ AI suggestion filled in: check it, then save. Nothing is saved yet.</span>{% endif %}
 <label for="f_feedback">Feedback</label><textarea id="f_feedback" name="feedback" data-bank="1">{{ request.query_params.get('ai_feedback') or s.feedback or s.prov_feedback or '' }}</textarea>
@@ -42,4 +49,5 @@
 {% if v.grade is not none and user.is_staff and s.grade != v.grade %}<form method="post" action="/teacher/submission/{{ s.id }}/use-version"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="number" value="{{ v.number }}"><button class="btn small secondary">Use this version's grade ({{ v.grade|num }}) instead</button></form>{% endif %}
 </details>{% endif %}{% endfor %}{% endif %}
 <script src="{{ asset('app.js') }}"></script>
+{% if s.task.rubric_data %}<script src="{{ asset('rubric.js') }}" defer></script>{% endif %}
 {% endblock %}

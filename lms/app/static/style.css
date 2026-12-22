@@ -626,3 +626,11 @@ nav.bottombar{display:none}
 .subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}.subtabs a{padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);text-decoration:none;min-height:24px}
 .subtabs a.active{background:#11151C;color:#fff;border-color:#11151C}
 .reslist li{padding:6px 0;border-bottom:1px solid var(--line)}.reslist li:last-child{border-bottom:0}.reslist form.inline{display:inline}
+.ohslot{padding:12px 0 14px;border-bottom:1px solid var(--line)}.ohslot:last-child{border-bottom:0}.ohslot table{margin:8px 0}
+/* 2.12.4 (Q-2): structured rubric; levels are large tap targets on phones */
+.rubcrit{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0}.rubcrit legend{font-weight:600;padding:0 4px}
+.rubcrit.picked{border-color:#1D6B40}
+.rublevel{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:6px 0;min-height:44px;cursor:pointer;background:var(--paper)}
+.rublevel input{margin-top:3px;width:20px;height:20px;flex:none}.rublevel:has(input:checked){border-color:#1D6B40;background:#E3F4EA}
+.rubedit td{padding:4px}.rubedit input{max-width:none}.rubedit td:first-child{width:90px}.rubedit td:nth-child(2){width:160px}
+.rubview td{vertical-align:top}

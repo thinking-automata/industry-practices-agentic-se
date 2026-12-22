@@ -771,6 +771,49 @@ def task_page(tid: int, request: Request, user=Depends(require_staff), db: Sessi
                   categories=dict(settings.categories(db)), ai_batch=_batch.latest(db, f'task:{t.id}'))
 
 
+@router.get('/task/{tid}/rubric')
+def rubric_editor(tid: int, request: Request, start: str = '', convert: str = '', user=Depends(require_staff), db: Session = Depends(get_db)):
+    """2.12.4 (Q-2): the structured rubric editor: start from a template, convert the old text rubric, or edit."""
+    from .. import rubrics as RB
+    t = get_task(db, tid)
+    rub, origin = t.rubric_data, None
+    if start in RB.STARTERS:
+        rub, origin = RB.starter(start), f'Starter template: {RB.STARTERS[start][0]}. Change anything, then save.'
+    elif convert and t.rubric:
+        rub, origin = RB.from_text(t.rubric), 'Converted from the text rubric: check the levels, then save. The text rubric stays as it was.'
+        if not rub['criteria']:
+            rub, origin = None, None
+            flash(request, 'The text rubric has no lines like "- Criterion (4)" or "| Criterion | 4 | descriptor |" to convert.', 'error')
+    crit = (rub or {}).get('criteria', [])
+    rows = crit + [{'id': '', 'name': '', 'cos': [], 'levels': []}] * max(1, min(3, RB.MAX_CRITERIA - len(crit)))
+    return render(request, 'teacher/rubric.html', user=user, t=t, rows=rows[:RB.MAX_CRITERIA], starters=RB.STARTERS, origin=origin,
+                  marked=RB.marked_count(db, t), raw_max=RB.max_raw(rub), slots=RB.LEVEL_SLOTS, can_edit=user.is_staff)
+
+
+@router.post('/task/{tid}/rubric')
+async def rubric_save(tid: int, request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    from .. import rubrics as RB
+    t = get_task(db, tid)
+    form = await request.form()
+    if form.get('remove'):
+        t.rubric_data = None
+        audit(db, request, user, 'rubric_remove', f'task:{t.id}')
+        db.commit()
+        return back(f'/teacher/task/{tid}', request, 'Structured rubric removed. Marks already given are kept.')
+    rub, errors = RB.from_form(form.get)
+    if errors:
+        flash(request, ' '.join(errors[:4]), 'error')
+        return RedirectResponse(f'/teacher/task/{tid}/rubric', status_code=303)
+    before = RB.version(t.rubric_data) if t.rubric_data else None
+    t.rubric_data = rub
+    n_old = RB.marked_with_other_version(db, t)
+    audit(db, request, user, 'rubric_save', f'task:{t.id}', before=before, after=RB.version(rub), criteria=len(rub['criteria']),
+          kept_marks=n_old or None)
+    db.commit()
+    return back(f'/teacher/task/{tid}', request, 'Structured rubric saved.' + (
+        f' {n_old} submission(s) were marked with the earlier version: their scores are kept as given.' if n_old else ''))
+
+
 @router.post('/task/{tid}/edit')
 def edit_task(tid: int, request: Request, due_at: str = Form(''), active: str = Form(''), user=Depends(require_staff), db: Session = Depends(get_db)):
     t = get_task(db, tid)
@@ -795,19 +838,30 @@ def submission_page(sid: int, request: Request, user=Depends(require_staff), db:
     if not s:
         raise HTTPException(404)
     from datetime import timedelta as _td
+    from .. import rubrics as _RB
     from ..web import local_input
     return render(request, 'teacher/submission.html', user=user, s=s, effective_grade=logic.effective_grade, ai_ok=policy.ai_on(),
+                  rub_version=_RB.version(s.task.rubric_data) if s.task.rubric_data else None, rub_raw_max=_RB.max_raw(s.task.rubric_data),
                   versions=logic.versions(db, s), due_default=local_input(max(d for d in (logic.due_for(s.task, s), now()) if d) + _td(days=7)),
                   ai_job=ai_tasks.latest_job(db, 'assess_submission', f'submission:{s.id}'), fb_job=ai_tasks.latest_job(db, 'draft_feedback', f'submission:{s.id}'))
 
 
 @router.post('/submission/{sid}/grade')
-def grade_submission(sid: int, request: Request, grade: str = Form(''), feedback: str = Form(''), user=Depends(require_staff), db: Session = Depends(get_db)):
+async def grade_submission(sid: int, request: Request, grade: str = Form(''), feedback: str = Form(''), user=Depends(require_staff), db: Session = Depends(get_db)):
     s = scoped(db, Submission, sid)
     if not s:
         raise HTTPException(404)
     if s.user_id == user.id:
         raise HTTPException(403, 'You cannot mark your own work.')
+    if s.task.rubric_data:                                  # 2.12.4 (Q-2): click-to-score; the total fills the mark
+        from .. import rubrics as RB
+        form = await request.form()
+        picks = RB.picks_from(form.get, s.task.rubric_data)
+        if picks:
+            raw, full, mark, complete = RB.score(s.task.rubric_data, picks, s.task.max_points)
+            s.rubric_marks = {'rubric': s.task.rubric_data, 'version': RB.version(s.task.rubric_data), 'picks': picks, 'raw': raw, 'max': full}
+            if complete and not grade.strip():
+                grade = f'{mark:g}'
     g = None
     if grade.strip():
         try:

@@ -387,6 +387,7 @@ class Task(Base):
     category: Mapped[str] = mapped_column(String(30), default='other')     # a key of the course weighting
     rubric: Mapped[str | None] = mapped_column(Text)
     rubric_hidden: Mapped[bool] = mapped_column(Boolean, default=False)    # 2.11.8 (QW-8): students see the rubric unless hidden
+    rubric_data: Mapped[dict | None] = mapped_column(JSON)                  # 2.12.4 (Q-2): structured rubric (app/rubrics.py)
     ai_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     ai_mode: Mapped[str] = mapped_column(String(6), default='draft')       # draft (teacher confirms) | final
     title: Mapped[str] = mapped_column(String(300))
@@ -437,6 +438,8 @@ class Submission(Base):
     version: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
     revision_state: Mapped[str | None] = mapped_column(String(12))            # None | returned | resubmitted
     revision_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # 2.12.4 (Q-2): {'rubric': the rubric as marked, 'version', 'picks': {criterion id: level index}, 'raw', 'max'}
+    rubric_marks: Mapped[dict | None] = mapped_column(JSON)
     task: Mapped[Task] = relationship()
     user: Mapped[User] = relationship(foreign_keys=[user_id])
     files: Mapped[list['SubmissionFile']] = relationship(back_populates='submission', cascade='all, delete-orphan', order_by='SubmissionFile.id')
@@ -463,6 +466,7 @@ class SubmissionVersion(Base):
     returned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     return_note: Mapped[str | None] = mapped_column(Text)
     new_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    rubric_marks: Mapped[dict | None] = mapped_column(JSON)                 # 2.12.4 (Q-2)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

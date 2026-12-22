@@ -1,0 +1,24 @@
+{% extends 'base.html' %}{% set title = 'Rubric: ' ~ t.title %}
+{% block content %}
+<p class="small"><a href="/teacher/task/{{ t.id }}">← {{ t.title }}</a></p>
+<h1>Structured rubric</h1>
+<p class="muted">Each criterion has 2 to 5 levels; each level has points, a short label and what it looks like. The total of the chosen levels is scaled to the assignment's {{ t.max_points|num }} marks. Tag a criterion with the course outcomes it shows (for example "CO1, CO3").</p>
+{% if marked %}<div class="note"><b>{{ marked }} submission(s) were already marked with a rubric.</b> Saving changes keeps their scores and the rubric they were marked with; only new marking uses the changed rubric.</div>{% endif %}
+{% if origin %}<p class="note">{{ origin }}</p>{% endif %}
+<p class="small">Start from a template: {% for k, v in starters.items() %}<a class="btn small secondary" href="/teacher/task/{{ t.id }}/rubric?start={{ k }}">{{ v[0] }}</a> {% endfor %}{% if t.rubric %}<a class="btn small secondary" href="/teacher/task/{{ t.id }}/rubric?convert=1">Convert the text rubric</a>{% endif %}</p>
+{% if t.rubric %}<details class="card"><summary>The text rubric (read-only)</summary><div class="prewrap small">{{ t.rubric }}</div></details>{% endif %}
+{% if can_edit %}<form method="post" action="/teacher/task/{{ t.id }}/rubric"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% for c in rows %}{% set i = loop.index %}<fieldset class="card rubcrit"><legend>Criterion {{ i }}</legend>
+<div class="grid"><div><label for="c{{ i }}_name">Name</label><input type="text" id="c{{ i }}_name" name="c{{ i }}_name" maxlength="120" value="{{ c.name }}"></div>
+<div><label for="c{{ i }}_cos">Course outcomes (optional)</label><input type="text" id="c{{ i }}_cos" name="c{{ i }}_cos" maxlength="60" value="{{ c.cos|join(', ') }}" placeholder="CO1, CO2"></div></div>
+<table class="rubedit"><tr><th scope="col">Points</th><th scope="col">Label</th><th scope="col">What it looks like</th></tr>
+{% for j in range(1, slots + 1) %}{% set lv = c.levels[j - 1] if c.levels|length >= j else none %}<tr>
+<td><label class="sr-only" for="c{{ i }}_l{{ j }}_points">Criterion {{ i }} level {{ j }} points</label><input type="number" step="any" min="0" id="c{{ i }}_l{{ j }}_points" name="c{{ i }}_l{{ j }}_points" value="{{ lv.points|num if lv else '' }}"></td>
+<td><label class="sr-only" for="c{{ i }}_l{{ j }}_label">Criterion {{ i }} level {{ j }} label</label><input type="text" id="c{{ i }}_l{{ j }}_label" name="c{{ i }}_l{{ j }}_label" maxlength="60" value="{{ lv.label if lv else '' }}"></td>
+<td><label class="sr-only" for="c{{ i }}_l{{ j }}_desc">Criterion {{ i }} level {{ j }} description</label><input type="text" id="c{{ i }}_l{{ j }}_desc" name="c{{ i }}_l{{ j }}_desc" maxlength="400" value="{{ lv.desc if lv else '' }}"></td></tr>{% endfor %}</table>
+</fieldset>{% endfor %}
+<p class="small muted">Leave a criterion empty to drop it. Up to 10 criteria; save and reopen to get more empty rows.</p>
+<p><button class="btn">Save the rubric</button></p></form>
+{% if t.rubric_data %}<form method="post" action="/teacher/task/{{ t.id }}/rubric"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="remove" value="1"><button class="linkbtn small">Remove the structured rubric (marks already given are kept)</button></form>{% endif %}
+{% endif %}
+{% endblock %}

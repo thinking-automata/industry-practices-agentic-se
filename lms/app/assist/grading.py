@@ -32,6 +32,10 @@ ROW = re.compile(r'^\|\s*([^|]+?)\s*\|\s*(\d+(?:\.\d+)?)\s*\|\s*([^|]*?)\s*\|?\s
 
 
 def criteria(task):
+    if getattr(task, 'rubric_data', None):                  # 2.12.4 (Q-2): the structured rubric is the one source
+        return [{'id': f'C{i + 1}', 'name': c['name'][:120], 'max': float(max(lv['points'] for lv in c['levels'])),
+                 'descriptor': '; '.join(f"{lv['label']} ({lv['points']:g}): {lv['desc']}" for lv in c['levels'])[:300]}
+                for i, c in enumerate(task.rubric_data.get('criteria', [])) if c.get('levels')]
     out = []
     for line in (task.rubric or '').splitlines():
         m = ROW.match(line.strip())
@@ -41,6 +45,9 @@ def criteria(task):
 
 
 def rubric_version(task):
+    if getattr(task, 'rubric_data', None):
+        from ..rubrics import version
+        return version(task.rubric_data)
     return hashlib.sha256((task.rubric or '').encode()).hexdigest()[:12]
 
 

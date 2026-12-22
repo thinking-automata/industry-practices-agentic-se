@@ -362,7 +362,7 @@ def snapshot(db: Session, sub: Submission, **extra):
     v = db.scalar(select(SubmissionVersion).where(SubmissionVersion.submission_id == sub.id, SubmissionVersion.number == sub.version))
     if v is None:
         v = SubmissionVersion(submission_id=sub.id, number=sub.version, text=sub.text or '', submitted_at=sub.submitted_at, is_late=bool(sub.is_late),
-                              grade=sub.grade, feedback=sub.feedback, graded_by=sub.graded_by, graded_at=sub.graded_at,
+                              grade=sub.grade, feedback=sub.feedback, graded_by=sub.graded_by, graded_at=sub.graded_at, rubric_marks=sub.rubric_marks,
                               files=[{'original_name': f.original_name, 'stored_name': f.stored_name, 'size': f.size, 'sha256': f.sha256}
                                      for f in sub.files])
         db.add(v)
@@ -378,6 +378,7 @@ def clear_marking(sub: Submission):
     sub.prov_grade = sub.prov_feedback = sub.prov_by = sub.prov_at = None
     sub.ai_score = sub.ai_feedback = sub.ai_model = sub.ai_at = None
     sub.embedding = sub.embedding_model = None
+    sub.rubric_marks = None
 
 
 def return_for_revision(db: Session, actor, sub: Submission, note, due):
@@ -392,7 +393,7 @@ def use_version_grade(db: Session, actor, sub: Submission, number):
     v = db.scalar(select(SubmissionVersion).where(SubmissionVersion.submission_id == sub.id, SubmissionVersion.number == number))
     if v is None or v.grade is None:
         return None
-    sub.grade, sub.feedback = v.grade, v.feedback
+    sub.grade, sub.feedback, sub.rubric_marks = v.grade, v.feedback, v.rubric_marks
     sub.graded_by, sub.graded_at = actor.id, now()
     sub.revision_state = None
     return v

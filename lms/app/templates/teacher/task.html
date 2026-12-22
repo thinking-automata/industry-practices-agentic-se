@@ -26,6 +26,11 @@
 {% if sim.result.pairs %}<table><tr><th>Student A</th><th>Student B</th><th>Similarity</th></tr>{% for p in sim.result.pairs %}<tr><td><a href="/teacher/submission/{{ p.a_id }}">{{ p.a }}</a></td><td><a href="/teacher/submission/{{ p.b_id }}">{{ p.b }}</a></td><td>{{ p.similarity }}{% if p.flag %} <span class="badge bad">look closer</span>{% endif %}</td></tr>{% endfor %}</table>
 {% else %}<p class="muted">No similar pairs.</p>{% endif %}{% endif %}{% endif %}
 {% if ai_ok %}<form method="post" action="/teacher/task/{{ t.id }}/similarity"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Run the similarity check</button></form>{% endif %}
+<h2>Marking rubric</h2>
+<div class="card">{% if t.rubric_data %}<p>Structured rubric: {{ t.rubric_data.criteria|length }} criteria{% set cos = t.rubric_data.criteria|map(attribute='cos')|sum(start=[])|unique|list %}{% if cos %} · tagged {{ cos|join(', ') }}{% endif %}. Graders click one level per criterion and the total fills the mark.</p>
+<p><a class="btn small" href="/teacher/task/{{ t.id }}/rubric">Edit the structured rubric</a></p>
+{% else %}<p>Make a click-to-score rubric: criteria with 2–5 levels each, points per level and optional course-outcome tags (CO1, CO2…). Graders click a level per criterion and the total fills the mark; students see the scored rubric after release.</p>
+<p><a class="btn small" href="/teacher/task/{{ t.id }}/rubric">Make a structured rubric</a>{% if t.rubric %} <a class="btn small secondary" href="/teacher/task/{{ t.id }}/rubric?convert=1">Convert the text rubric below</a>{% endif %}</p>{% endif %}</div>
 <h2>AI assessment</h2>
 <form method="post" action="/teacher/task/{{ t.id }}/ai" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
 <label class="plain"><input type="checkbox" name="enabled" value="1" {{ 'checked' if t.ai_enabled }}> Allow "AI assessment" on this assignment's submissions</label><br>
