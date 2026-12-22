@@ -6,6 +6,7 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import policy, settings
@@ -20,7 +21,34 @@ INSIGHTS = [('description', 'Description'), ('outcomes', 'Course outcomes (COs)'
 
 def back(request, msg, kind='ok', anchor=''):
     flash(request, msg, kind)
+    step = request.query_params.get('step', '')
+    if request.query_params.get('return') == 'guided' and step.isdigit():     # 2.10: the guided setup returns to its own step
+        return RedirectResponse(f'/teacher/course/guided?step={int(step) + (0 if kind == "error" else 1)}', status_code=303)
     return RedirectResponse('/teacher/course' + anchor, status_code=303)
+
+
+@router.post('/teacher/course/identity')
+async def identity_save(request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    """2.10: the course code and title (faculty of the course, or an administrator). The code stays unique."""
+    from ..models import Course
+    form = await request.form()
+    c = db.get(Course, request.state.course_id)
+    if c is None:
+        return back(request, 'No course selected.', 'error')
+    code = re.sub(r'\s+', '-', (form.get('code') or '').strip())[:40]
+    title = ' '.join((form.get('title') or '').split())[:200]
+    dept = ' '.join((form.get('department') or '').split())[:200]
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{1,39}', code or '') or len(title) < 3:
+        return back(request, 'The code needs 2–40 letters, digits, dots, dashes or underscores; the title at least 3 characters.', 'error', '#identity')
+    other = db.scalar(select(Course).where(func.lower(Course.code) == code.lower(), Course.id != c.id))
+    if other is not None:
+        return back(request, f'Another course already uses the code {code}.', 'error', '#identity')
+    before = {'code': c.code, 'title': c.title, 'department': c.department}
+    c.code, c.title, c.department = code, title, dept or c.department
+    audit(db, request, user, 'course_identity', f'course:{c.id}', before=before, after={'code': code, 'title': title, 'department': c.department})
+    db.commit()
+    policy.clear()
+    return back(request, 'Course code and title saved.', anchor='#identity')
 
 
 def _list(text, n=60, most=40):
@@ -83,7 +111,8 @@ async def structure_save(request: Request, user=Depends(require_staff), db: Sess
 async def insights_save(request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
     form = await request.form()
     before = settings.get(db, 'insights')
-    after = {k: (form.get(k) or '').strip()[:20000] for k, _ in INSIGHTS}
+    after = dict(before or {})                     # 2.10: only the fields sent change (the guided setup sends a few at a time)
+    after.update({k: (form.get(k) or '').strip()[:20000] for k, _ in INSIGHTS if k in form})
     settings.put(db, 'insights', after, user)
     audit(db, request, user, 'course_insights', 'insights', changed=[k for k in after if after[k] != before.get(k)])
     db.commit()
@@ -175,5 +204,8 @@ def student_course(request: Request, user=Depends(require_student), db: Session 
     staff = [(u, r) for u, r in db.execute(select(User, CourseMember.role).join(CourseMember, CourseMember.user_id == User.id).where(
         CourseMember.course_id == _cid(), CourseMember.role.in_(('faculty', 'ta')), CourseMember.active.is_(True), User.active.is_(True))
         .order_by(CourseMember.role, User.full_name))]
+    from ..models import Course
+    c = db.get(Course, _cid())
     return render(request, 'student/course.html', user=user, ins=settings.get(db, 'insights'), insights=INSIGHTS,
-                  st=settings.get(db, 'structure'), sem=settings.get(db, 'semester'), staff=staff)
+                  st=settings.get(db, 'structure'), sem=settings.get(db, 'semester'), staff=staff,
+                  plan_published=bool(c and c.status == 'active' and (c.settings or {}).get('plan_published')))

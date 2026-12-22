@@ -54,6 +54,19 @@ def apply(db, course_id, actor=None, log=print):
                 wc[k] = v
                 done.append(f'week plan {k}')
         s['week_content'] = wc
+        # 2b. 2.10: the structure: week titles and the two streams (only when empty), 14 weeks
+        st = dict(s.get('structure') or {})
+        if not (st.get('titles') or {}):
+            st['unit'] = st.get('unit') or 'Week'
+            st['titles'] = {str(w): v[0] for w, v in S.WEEKS.items()}
+            done.append('structure: week titles')
+        if not st.get('streams'):
+            st['streams'] = list(S.STREAMS)
+            done.append('structure: streams')
+        s['structure'] = st
+        if not (s.get('calendar') or {}).get('weeks'):
+            s['calendar'] = {**(s.get('calendar') or {}), 'weeks': len(S.WEEKS)}
+            done.append('calendar: 14 weeks')
         # 3. assessments: gates and the other marked parts, one per weighting key
         have = {t.category: t for t in db.scalars(select(Task).where(Task.course_id == course.id))}
         rules = dict(s.get('due_rules') or {})

@@ -4,18 +4,26 @@
 <p class="small"><a href="/teacher/ai-policy">AI in this course</a>: what personal AI providers may do here (summaries, chat, planning, analytics, grading suggestions; per assessment).</p>
 <p class="muted">{{ course.code }} · {{ course.name }} · {{ course.semester_label }}{% if course.join_code %} · students join with code <code>{{ course.join_code }}</code>{% endif %}.
 Weighting is on <a href="/teacher/weights">Weighting</a>; quizzes on <a href="/teacher/quizzes">Quizzes</a>.</p>
+<p class="row"><a class="btn" href="/teacher/course/guided">Guided setup (step by step)</a> <a class="btn secondary" href="/teacher/course/plan.pdf">Download the course plan (PDF)</a> <a class="btn secondary" href="/teacher/course/template.xlsx">Excel: download or fill the template</a></p>
+<h2 id="identity">Course code and title</h2>
+<form method="post" action="/teacher/course/identity" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="row-form"><label for="cc">Course code</label><input id="cc" name="code" value="{{ course.code }}" maxlength="40" required class="input-narrow">
+<label for="ct">Title</label><input id="ct" name="title" value="{{ course.name }}" maxlength="200" required></div>
+<label for="cd">Department</label><input id="cd" name="department" value="{{ course.department }}" maxlength="200">
+<p class="small muted">Students see the new code and title at once (menus, emails, the course plan). Every change is in the audit log.</p>
+<p><button class="btn small">Save code and title</button></p></form>
 <h2 id="structure">Structure</h2>
 <form method="post" action="/teacher/course/structure" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
 <div class="row-form">
 <label for="un">The course is divided into</label><select id="un" name="unit">{% for u in ('Week', 'Module', 'Unit', 'Topic') %}<option {{ 'selected' if st.unit == u }}>{{ u }}</option>{% endfor %}</select>
 <label for="nn">How many</label><input type="number" id="nn" name="n" min="1" max="52" value="{{ cal.weeks }}" class="input-narrow">
 <span class="small">Runs {% if sem.start %}{{ sem.start }} to {{ sem.end or '…' }}{% else %}(no dates set){% endif %} · the term's dates, set by the admin</span></div>
-<table><tr><th>{{ st.unit or 'Week' }}</th><th>Title</th><th>Students see it</th><th>Release date (optional)</th></tr>
-{% for w in units() %}{% set wk = weeks.get(w|string, {}) %}<tr><td>{{ w }}</td>
+<table id="unit-table" data-unit="{{ st.unit or 'Week' }}"><tr><th id="unit-head">{{ st.unit or 'Week' }}</th><th>Title</th><th>Students see it</th><th>Release date (optional)</th></tr>
+{% for w in units() %}{% set wk = weeks.get(w|string, {}) %}<tr data-n="{{ w }}"><td>{{ w }}</td>
 <td><input type="text" name="title_{{ w }}" value="{{ (st.titles or {}).get(w|string, '') }}" maxlength="120" aria-label="Title of {{ w }}"></td>
 <td><input type="checkbox" name="visible_{{ w }}" value="1" {{ 'checked' if wk.get('visible', True) is not false }} aria-label="Visible {{ w }}"></td>
 <td><input type="date" name="release_{{ w }}" value="{{ wk.get('release') or '' }}" aria-label="Release {{ w }}"></td></tr>{% endfor %}</table>
-<p class="small muted">Change "how many" and save to get more or fewer rows.</p>
+<p class="small muted" id="unit-note">The rows follow "how many" as you type; save to keep them.</p>
 <label for="sm">Streams (comma separated, e.g. Theory, Lab)</label><input type="text" id="sm" name="streams" value="{{ (st.streams or [])|join(', ') }}">
 <label for="sc">Sections (comma separated)</label><input type="text" id="sc" name="sections" value="{{ (st.sections or [])|join(', ') }}">
 <p class="small">Teams: {{ teams|length }} · manage them on <a href="/teacher/teams">Teams</a>.</p>
@@ -62,4 +70,5 @@ Weighting is on <a href="/teacher/weights">Weighting</a>; quizzes on <a href="/t
 <label for="dr">Recipients (comma separated)</label><input type="text" id="dr" name="recipients" value="{{ dg.recipients|join(', ') }}">
 <p class="muted small">Last sent: {{ dg.last_sent or 'never' }}</p>
 <p><button class="btn">Save digest</button></p></form>
+<script src="/static/course_setup.js" defer></script>
 {% endblock %}

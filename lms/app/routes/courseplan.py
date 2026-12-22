@@ -1,0 +1,393 @@
+"""2.10: course plan PDF (teachers; students once published), the guided course setup, and the Excel template / import
+(download a workbook filled with the course's current data, edit it, upload it, review the changes, apply them)."""
+import io
+import re
+from datetime import date
+
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi.responses import RedirectResponse, Response
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
+
+from .. import courseplan, policy, settings
+from ..db import get_db
+from ..models import Course, Task
+from ..security import audit, csrf_protect, flash, require_staff, require_user
+from ..web import render
+
+router = APIRouter(dependencies=[Depends(csrf_protect)])
+UNITS = ('Week', 'Module', 'Unit', 'Topic')
+ABOUT = [('description', 'Description'), ('syllabus', 'Syllabus and organisation'), ('schedule', 'Schedule'), ('reading', 'Reading list'),
+         ('policies', 'Course policies')]
+WEEK_COLS = ['Week', 'Title', 'Stream A / lecture', 'Stream B / lab', 'Lab block / tutorial', 'Reading', 'Deliverable',
+             'Students see it (Yes/No)', 'Release date (YYYY-MM-DD)', 'Outline (Yes/No)']
+
+
+def _course(db, request):
+    c = db.get(Course, request.state.course_id) if request.state.course_id else None
+    if c is None:
+        raise HTTPException(404)
+    return c
+
+
+def _pdf_response(data, c):
+    return Response(data, media_type='application/pdf',
+                    headers={'Content-Disposition': f'attachment; filename="{re.sub(r"[^A-Za-z0-9._-]", "-", c.code)}-course-plan.pdf"'})
+
+
+@router.get('/teacher/course/plan.pdf')
+def plan_teacher(request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    c = _course(db, request)
+    return _pdf_response(courseplan.build(db, c.id), c)
+
+
+@router.post('/teacher/course/plan/publish')
+async def plan_publish(request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    form = await request.form()
+    c = _course(db, request)
+    on = form.get('publish') == '1'
+    c.settings = dict(c.settings or {}, plan_published=on)
+    flag_modified(c, 'settings')
+    audit(db, request, user, 'course_plan_publish', f'course:{c.id}', published=on)
+    db.commit()
+    policy.clear()
+    flash(request, 'Students can now download the course plan from their Course page.' if on else 'The course plan is hidden from students.')
+    return RedirectResponse(form.get('next') if str(form.get('next') or '').startswith('/teacher/course') else '/teacher/course', status_code=303)
+
+
+@router.get('/student/course/plan.pdf')
+def plan_student(request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
+    c = _course(db, request)
+    if not ((c.settings or {}).get('plan_published') and c.status == 'active' and (user.is_student or user.is_staff)):
+        raise HTTPException(404)
+    return _pdf_response(courseplan.build(db, c.id), c)
+
+
+# ---------------------------------------------------------------- guided setup
+STEPS = ['Start', 'Code and title', 'Structure', 'About the course', 'Outcomes', 'Assessment', 'Finish']
+
+
+@router.get('/teacher/course/guided')
+def guided(request: Request, step: int = 0, user=Depends(require_staff), db: Session = Depends(get_db)):
+    c = _course(db, request)
+    step = max(0, min(len(STEPS) - 1, step))
+    s = c.settings or {}
+    ins = settings.get(db, 'insights')
+    weights = settings.get(db, 'weights')
+    filled = {'Code and title': bool(c.code and c.title), 'Structure': bool((settings.get(db, 'structure') or {}).get('titles')),
+              'About the course': bool(ins.get('description')), 'Outcomes': bool(ins.get('outcomes')),
+              'Assessment': abs(sum(float(w['weight']) for w in weights) - 100) < 0.01}
+    return render(request, 'teacher/guided.html', user=user, step=step, steps=STEPS, filled=filled, c=c, ins=ins, about=ABOUT,
+                  st=settings.get(db, 'structure'), cal=settings.get(db, 'calendar'), wk=settings.get(db, 'weeks'), units_=UNITS,
+                  weights=weights, tasks=list(db.scalars(select(Task).where(Task.course_id == c.id, Task.active.is_(True)).order_by(Task.week))),
+                  published=bool(s.get('plan_published')), pending=s.get('import_pending'))
+
+
+# ---------------------------------------------------------------- Excel template and import
+def _style(ws, widths):
+    from openpyxl.styles import Alignment, Font, PatternFill
+    for i, w in enumerate(widths, 1):
+        ws.column_dimensions[chr(64 + i)].width = w
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color='FFFFFF')
+        cell.fill = PatternFill('solid', fgColor='1F2F4D')
+        cell.alignment = Alignment(vertical='center', wrap_text=True)
+    for row in ws.iter_rows(min_row=2):
+        for cell in row:
+            cell.alignment = Alignment(vertical='top', wrap_text=True)
+    ws.freeze_panes = 'A2'
+
+
+@router.get('/teacher/course/template.xlsx')
+def template(request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    from openpyxl import Workbook
+    from openpyxl.worksheet.datavalidation import DataValidation
+    c = _course(db, request)
+    s = c.settings or {}
+    st, ins = settings.get(db, 'structure'), settings.get(db, 'insights')
+    n = int(settings.get(db, 'calendar').get('weeks') or 14)
+    wks, wc = settings.get(db, 'weeks'), s.get('week_content') or {}
+    wb = Workbook()
+    ws = wb.active
+    ws.title = 'Read me'
+    for line in ['Course setup template · Orangebd LMS', '',
+                 'Fill or change the sheets, save the file, and upload it on Course setup › Excel. You see every change before it is applied.',
+                 'Course: one value per row (code, title, department, unit, number of units, streams).',
+                 'Weeks: one row per week (or module). Leave a cell empty to keep it empty. Students see it: Yes or No.',
+                 'Outcomes: one row per course outcome (CO1, CO2 ...), with the programme outcomes it maps to and where it is assessed.',
+                 'Assessment: the weighting. The weights must add up to 100. Keep the keys of existing rows; new rows get a key from the name.',
+                 'About: the description, syllabus, schedule, reading list and policies (plain text; blank lines start a new paragraph).',
+                 'Nothing about students, marks or submissions is in this file, and nothing in it can change them.']:
+        ws.append([line])
+    ws.column_dimensions['A'].width = 120
+    ws['A1'].font = __import__('openpyxl').styles.Font(bold=True, size=14, color='1F2F4D')
+    ws = wb.create_sheet('Course')
+    ws.append(['Field', 'Value'])
+    for k, v in (('Code', c.code), ('Title', c.title), ('Department', c.department or ''), ('Unit', st.get('unit') or 'Week'),
+                 ('Number of units', n), ('Streams (comma separated)', ', '.join(st.get('streams') or []))):
+        ws.append([k, v])
+    dv = DataValidation(type='list', formula1='"Week,Module,Unit,Topic"', allow_blank=False)
+    ws.add_data_validation(dv)
+    dv.add('B5')
+    _style(ws, [28, 80])
+    ws = wb.create_sheet('Weeks')
+    ws.append(WEEK_COLS)
+    for w in range(1, n + 1):
+        d, k = wc.get(str(w)) or {}, wks.get(str(w)) or {}
+        ws.append([w, (st.get('titles') or {}).get(str(w)) or d.get('title') or '', d.get('lecture') or '',
+                   d.get('practical') or '', d.get('tutorial') or '', d.get('reading') or '',
+                   d.get('team') or '', 'No' if k.get('visible') is False else 'Yes', k.get('release') or '', 'Yes' if d.get('outline') else 'No'])
+    yn = DataValidation(type='list', formula1='"Yes,No"', allow_blank=True)
+    ws.add_data_validation(yn)
+    yn.add(f'H2:H{n + 60}')
+    yn.add(f'J2:J{n + 60}')
+    _style(ws, [7, 28, 50, 40, 26, 26, 30, 14, 16, 10])
+    ws = wb.create_sheet('Outcomes')
+    ws.append(['CO', 'Description', 'Programme outcomes (PO)', 'Assessed in'])
+    maps = {m.group(1): m.group(2) for m in (re.match(r'(CO\d+)\s*→\s*(.+)', l.strip()) for l in (ins.get('co_po') or '').splitlines()) if m}
+    for line in (ins.get('outcomes') or '').splitlines():
+        m = re.match(r'(CO\d+)\s+(.*)', line.strip())
+        if m:
+            po, _, where = maps.get(m.group(1), '').partition('·')
+            ws.append([m.group(1), m.group(2), po.strip(), where.strip()])
+    _style(ws, [8, 70, 22, 30])
+    ws = wb.create_sheet('Assessment')
+    ws.append(['Key', 'Component', 'Weight (%)'])
+    for w in settings.get(db, 'weights'):
+        ws.append([w['key'], w['label'], w['weight']])
+    _style(ws, [16, 60, 12])
+    ws = wb.create_sheet('About')
+    ws.append(['Field', 'Text'])
+    for k, label in ABOUT:
+        ws.append([label, ins.get(k) or ''])
+    _style(ws, [26, 120])
+    buf = io.BytesIO()
+    wb.save(buf)
+    return Response(buf.getvalue(), media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    headers={'Content-Disposition': f'attachment; filename="{re.sub(r"[^A-Za-z0-9._-]", "-", c.code)}-course-setup.xlsx"'})
+
+
+def _cell(v):
+    if v is None:
+        return ''
+    if isinstance(v, float) and v.is_integer():
+        v = int(v)
+    if hasattr(v, 'isoformat'):
+        return v.date().isoformat() if hasattr(v, 'date') else v.isoformat()
+    return str(v).strip()
+
+
+def parse(data, current_code=''):
+    """The uploaded workbook -> (changes dict, problems list). Reads only the known sheets and columns."""
+    from openpyxl import load_workbook
+    wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    out, problems = {}, []
+    if 'Course' in wb.sheetnames:
+        vals = {(_cell(r[0]) or '').lower(): _cell(r[1]) for r in wb['Course'].iter_rows(min_row=2, values_only=True) if r and r[0]}
+        ident = {'code': vals.get('code', ''), 'title': vals.get('title', ''), 'department': vals.get('department', '')}
+        if ident['code'] and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{1,39}', ident['code']):
+            problems.append('Course › Code: 2–40 letters, digits, dots, dashes or underscores.')
+        out['identity'] = ident
+        unit = vals.get('unit') or 'Week'
+        if unit not in UNITS:
+            problems.append(f'Course › Unit must be one of {", ".join(UNITS)}.')
+        try:
+            n = int(float(vals.get('number of units') or 14))
+            assert 1 <= n <= 52
+        except (ValueError, AssertionError):
+            problems.append('Course › Number of units must be 1 to 52.')
+            n = 14
+        out['structure'] = {'unit': unit, 'n': n, 'streams': [x.strip() for x in (vals.get('streams (comma separated)') or '').split(',') if x.strip()]}
+    if 'Weeks' in wb.sheetnames:
+        weeks = {}
+        for r in wb['Weeks'].iter_rows(min_row=2, values_only=True):
+            if not r or r[0] in (None, ''):
+                continue
+            row = [_cell(x) for x in (list(r) + [None] * 10)[:10]]
+            try:
+                w = int(float(row[0]))
+            except ValueError:
+                problems.append(f'Weeks: "{row[0]}" is not a week number.')
+                continue
+            rel = row[8]
+            if rel:
+                try:
+                    rel = date.fromisoformat(rel[:10]).isoformat()
+                except ValueError:
+                    problems.append(f'Weeks › {w}: the release date must look like 2027-01-31.')
+                    rel = ''
+            weeks[str(w)] = {'title': row[1][:120], 'lecture': row[2], 'practical': row[3], 'tutorial': row[4], 'reading': row[5], 'team': row[6],
+                             'visible': row[7].lower() != 'no', 'release': rel or None, 'outline': row[9].lower() == 'yes'}
+        out['weeks'] = weeks
+    if 'Outcomes' in wb.sheetnames:
+        cos = [[_cell(x) for x in (list(r) + [None] * 4)[:4]] for r in wb['Outcomes'].iter_rows(min_row=2, values_only=True) if r and r[0]]
+        out['outcomes'] = '\n'.join(f'{a} {b}' for a, b, _, _ in cos)
+        out['co_po'] = '\n'.join(f'{a} → {c}' + (f' · {d}' if d else '') for a, _, c, d in cos if c or d)
+    if 'Assessment' in wb.sheetnames:
+        rows, keys = [], set()
+        for r in wb['Assessment'].iter_rows(min_row=2, values_only=True):
+            if not r or not (r[1] or r[0]):
+                continue
+            key, label, wt = _cell(r[0]).lower(), _cell(r[1]), _cell(r[2])
+            key = key or re.sub(r'[^a-z0-9]+', '_', label.lower()).strip('_')[:20]
+            try:
+                wt = float(wt or 0)
+                assert 0 <= wt <= 100
+            except (ValueError, AssertionError):
+                problems.append(f'Assessment › {label}: the weight must be 0 to 100.')
+                continue
+            if not re.fullmatch(r'[a-z][a-z0-9_]{0,19}', key) or key in keys or key == 'other':
+                problems.append(f'Assessment › {label}: the key "{key}" must be short lower-case letters/digits/_ and unique.')
+                continue
+            keys.add(key)
+            rows.append({'key': key, 'label': label[:80], 'weight': wt})
+        if rows and abs(sum(x['weight'] for x in rows) - 100) > 0.01:
+            problems.append(f'Assessment: the weights add up to {sum(x["weight"] for x in rows):g}%, not 100%.')
+        out['weights'] = rows
+    if 'About' in wb.sheetnames:
+        names = {label.lower(): k for k, label in ABOUT}
+        out['about'] = {names[_cell(r[0]).lower()]: _cell(r[1])[:20000] for r in wb['About'].iter_rows(min_row=2, values_only=True)
+                        if r and r[0] and _cell(r[0]).lower() in names}
+    return out, problems
+
+
+def _co_only(text):
+    """The CO lines of an outcomes or CO-PO text (the template carries only these; other paragraphs are kept on import)."""
+    return '\n'.join(l.strip() for l in (text or '').splitlines() if re.match(r'\s*CO\d+', l))
+
+
+def _merge_co(new, old):
+    rest = '\n'.join(l for l in (old or '').splitlines() if l.strip() and not re.match(r'\s*CO\d+', l))
+    return new + ('\n\n' + rest if rest else '')
+
+
+def summary(db, c, ch):
+    """What would change, in words, for the review page."""
+    lines = []
+    ins, st = settings.get(db, 'insights'), settings.get(db, 'structure')
+    i = ch.get('identity') or {}
+    for k, before in (('code', c.code), ('title', c.title), ('department', c.department or '')):
+        if i.get(k) and i[k] != before:
+            lines.append(f'Course {k}: "{before}" → "{i[k]}"')
+    s = ch.get('structure') or {}
+    if s:
+        n0 = int(settings.get(db, 'calendar').get('weeks') or 14)
+        if s['n'] != n0 or s['unit'] != (st.get('unit') or 'Week'):
+            lines.append(f'Structure: {n0} {(st.get("unit") or "Week").lower()}s → {s["n"]} {s["unit"].lower()}s')
+        if s['streams'] != (st.get('streams') or []):
+            lines.append(f'Streams → {", ".join(s["streams"]) or "none"}')
+    wc = (c.settings or {}).get('week_content') or {}
+    vis = settings.get(db, 'weeks')
+    changed = [w for w, d in (ch.get('weeks') or {}).items()
+               if any(str(d.get(k) or '') != str((wc.get(w) or {}).get(k) or '') for k in ('lecture', 'practical', 'tutorial', 'reading', 'team'))
+               or bool(d.get('outline')) != bool((wc.get(w) or {}).get('outline'))
+               or d['title'] != ((st.get('titles') or {}).get(w) or (wc.get(w) or {}).get('title') or '')
+               or d['visible'] != ((vis.get(w) or {}).get('visible') is not False) or (d['release'] or None) != ((vis.get(w) or {}).get('release') or None)]
+    if changed:
+        lines.append(f'Weeks: {len(ch["weeks"])} rows read; {len(changed)} with a changed title, plan, reading, deliverable or visibility '
+                     f'({", ".join(sorted(changed, key=int)[:12])})')
+    if ch.get('outcomes') is not None and ch['outcomes'] != _co_only(ins.get('outcomes')):
+        lines.append('Course outcomes replaced')
+    if ch.get('co_po') is not None and ch['co_po'] != _co_only(ins.get('co_po')):
+        lines.append('CO–PO map replaced')
+    for k, v in (ch.get('about') or {}).items():
+        if v != (ins.get(k) or ''):
+            lines.append(f'{dict(ABOUT)[k]} replaced')
+    if ch.get('weights') and [(w['key'], w['label'], float(w['weight'])) for w in ch['weights']] != \
+            [(w['key'], w['label'], float(w['weight'])) for w in settings.get(db, 'weights')]:
+        lines.append('Weighting: ' + ', '.join(f'{w["label"]} {w["weight"]:g}%' for w in ch['weights']))
+    return lines
+
+
+@router.post('/teacher/course/import')
+async def import_upload(request: Request, file: UploadFile = File(...), user=Depends(require_staff), db: Session = Depends(get_db)):
+    c = _course(db, request)
+    data = await file.read()
+    if not data or len(data) > 5_000_000 or not (file.filename or '').lower().endswith('.xlsx'):
+        flash(request, 'Upload the course setup template as an .xlsx file (at most 5 MB).', 'error')
+        return RedirectResponse('/teacher/course/guided?step=0', status_code=303)
+    try:
+        ch, problems = parse(data, c.code)
+    except Exception:
+        flash(request, 'That file could not be read as an Excel workbook. Start from the template.', 'error')
+        return RedirectResponse('/teacher/course/guided?step=0', status_code=303)
+    code = (ch.get('identity') or {}).get('code')
+    if code and db.scalar(select(Course).where(func.lower(Course.code) == code.lower(), Course.id != c.id)):
+        problems.append(f'Another course already uses the code {code}.')
+    c.settings = dict(c.settings or {}, import_pending={'by': user.id, 'changes': ch, 'problems': problems, 'file': (file.filename or '')[:100]})
+    flag_modified(c, 'settings')
+    audit(db, request, user, 'course_import_preview', f'course:{c.id}', file=file.filename, problems=len(problems))
+    db.commit()
+    return RedirectResponse('/teacher/course/import', status_code=303)
+
+
+@router.get('/teacher/course/import')
+def import_review(request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    c = _course(db, request)
+    p = (c.settings or {}).get('import_pending')
+    if not p:
+        return RedirectResponse('/teacher/course/guided?step=0', status_code=303)
+    return render(request, 'teacher/course_import.html', user=user, p=p, lines=summary(db, c, p['changes']))
+
+
+@router.post('/teacher/course/import/apply')
+async def import_apply(request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    form = await request.form()
+    c = _course(db, request)
+    p = (c.settings or {}).get('import_pending')
+    s = dict(c.settings or {})
+    if form.get('cancel') == '1' or not p:
+        s.pop('import_pending', None)
+        c.settings = s
+        flag_modified(c, 'settings')
+        db.commit()
+        flash(request, 'Nothing was changed.')
+        return RedirectResponse('/teacher/course/guided?step=0', status_code=303)
+    if p.get('problems'):
+        flash(request, 'Fix the problems in the file and upload it again.', 'error')
+        return RedirectResponse('/teacher/course/import', status_code=303)
+    ch, before = p['changes'], {'code': c.code, 'title': c.title, 'insights': settings.get(db, 'insights'), 'weights': settings.get(db, 'weights')}
+    i = ch.get('identity') or {}
+    if i.get('code'):
+        c.code = i['code']
+    if i.get('title'):
+        c.title = i['title']
+    if i.get('department'):
+        c.department = i['department']
+    if ch.get('structure'):
+        st = dict(s.get('structure') or {})
+        st.update(unit=ch['structure']['unit'], streams=ch['structure']['streams'])
+        s['calendar'] = dict(s.get('calendar') or {}, weeks=ch['structure']['n'])
+        s['structure'] = st
+    if ch.get('weeks'):
+        st = dict(s.get('structure') or {})
+        titles, vis, wc = dict(st.get('titles') or {}), dict(s.get('weeks') or {}), dict(s.get('week_content') or {})
+        for w, d in ch['weeks'].items():
+            if d['title']:
+                titles[w] = d['title']
+            vis[w] = {'visible': d['visible'], 'release': d['release']}
+            old = dict(wc.get(w) or {})
+            old.update(title=d['title'] or old.get('title', ''), lecture=d['lecture'], practical=d['practical'], tutorial=d['tutorial'],
+                       reading=d['reading'], team=d['team'], outline=d['outline'])
+            old.setdefault('objectives', [])
+            old.setdefault('intro', '')
+            wc[w] = old
+        st['titles'] = titles
+        s['structure'], s['weeks'], s['week_content'] = st, vis, wc
+    ins = dict(s.get('insights') or settings.get(db, 'insights'))
+    for k in ('outcomes', 'co_po'):
+        if ch.get(k) is not None and ch[k] != _co_only(ins.get(k)):
+            ins[k] = _merge_co(ch[k], ins.get(k))
+    ins.update(ch.get('about') or {})
+    s['insights'] = ins
+    if ch.get('weights'):
+        s['weights'] = ch['weights']
+    s.pop('import_pending', None)
+    c.settings = s
+    flag_modified(c, 'settings')
+    audit(db, request, user, 'course_import_apply', f'course:{c.id}', file=p.get('file'), before=before)
+    db.commit()
+    policy.clear()
+    flash(request, 'The course setup from your Excel file is applied. Check the course plan.')
+    return RedirectResponse('/teacher/course/guided?step=6', status_code=303)

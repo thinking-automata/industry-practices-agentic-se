@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% set title = 'Review the Excel import' %}
+{% block content %}
+<p class="small"><a href="/teacher/course/guided">Guided setup</a> › Review</p>
+<h1>Review: {{ p.file }}</h1>
+{% if p.problems %}<div class="flash error"><b>Fix these in the file and upload it again:</b><ul>{% for x in p.problems %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+<section class="card"><h2>What will change</h2>
+{% if lines %}<ul>{% for l in lines %}<li>{{ l }}</li>{% endfor %}</ul>{% else %}<p class="muted">Nothing: the file matches the current setup.</p>{% endif %}
+<p class="small muted">Students, marks, submissions, quizzes and teams are never changed by this file.</p></section>
+<form method="post" action="/teacher/course/import/apply" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% if not p.problems and lines %}<button class="btn">Apply these changes</button>{% endif %}
+<button class="btn secondary" name="cancel" value="1">Cancel</button></form>
+{% endblock %}

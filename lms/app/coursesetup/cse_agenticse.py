@@ -13,6 +13,7 @@ Nothing here is invented: an item no source covers is listed in GAPS and left fo
 """
 
 CODE = 'CSE-AgenticSE'
+STREAMS = ('Stream A: industry thinking (Md. Shamim Hossain)', 'Stream B: hands-on labs (Orangebd SMEs)')   # OVERVIEW
 
 # ---------------------------------------------------------------- course information (teacher › Course › Insights)
 INSIGHTS = {

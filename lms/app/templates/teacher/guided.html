@@ -1,0 +1,73 @@
+{% extends 'base.html' %}{% set title = 'Guided course setup' %}
+{% block content %}
+<h1>Guided course setup</h1>
+<p class="muted">{{ c.code }} · {{ c.title }}. Step by step, or fill the Excel template if you already have your course in a sheet. Every step saves on its own; you can stop and come back.</p>
+<ol class="stepper" aria-label="Steps">{% for s in steps %}<li class="{{ 'now' if loop.index0 == step }}{{ ' done' if filled.get(s) }}"><a href="?step={{ loop.index0 }}"{% if loop.index0 == step %} aria-current="step"{% endif %}><span class="stepn">{{ '✓' if filled.get(s) and loop.index0 != step else loop.index }}</span> {{ s }}</a></li>{% endfor %}</ol>
+
+{% if step == 0 %}
+<div class="grid two">
+<section class="card stepcard"><h2>Step by step</h2><p>Six short blocks: code and title, structure (weeks and their titles), about the course, outcomes, assessment, and finish (course plan PDF, publish to students).</p>
+<p><a class="btn" href="?step=1">Start</a></p></section>
+<section class="card stepcard"><h2>I already have an Excel sheet</h2>
+<p>Download the template. It is already filled with this course's current setup: change what you need, or paste from your own sheet, and upload it. You see every change before it is applied.</p>
+<p><a class="btn secondary" href="/teacher/course/template.xlsx">Download the template (.xlsx)</a></p>
+<form method="post" action="/teacher/course/import" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="xf">Upload the filled template</label><input id="xf" type="file" name="file" accept=".xlsx" required>
+<p><button class="btn">Upload and review</button></p></form>
+{% if pending %}<p class="note small">An uploaded file is waiting for review: <a href="/teacher/course/import">review it</a>.</p>{% endif %}</section>
+</div>
+
+{% elif step == 1 %}
+<form method="post" action="/teacher/course/identity?return=guided&amp;step=1" class="card stepcard"><input type="hidden" name="csrf" value="{{ csrf }}">
+<h2>1 · Course code and title</h2><p class="small muted">What students and emails show. The code must be unique.</p>
+<div class="row-form"><label for="cc">Course code</label><input id="cc" name="code" value="{{ c.code }}" maxlength="40" required class="input-narrow">
+<label for="ct">Title</label><input id="ct" name="title" value="{{ c.title }}" maxlength="200" required></div>
+<label for="cd">Department</label><input id="cd" name="department" value="{{ c.department or '' }}" maxlength="200">
+<p class="stepnav"><a class="btn secondary" href="?step=0">Back</a> <button class="btn">Save and continue</button></p></form>
+
+{% elif step == 2 %}
+<form method="post" action="/teacher/course/structure?return=guided&amp;step=2" class="card stepcard"><input type="hidden" name="csrf" value="{{ csrf }}">
+<h2>2 · Structure</h2><p class="small muted">How the course is divided, how many, and a title for each. The table follows your choices as you type.</p>
+<div class="row-form"><label for="un">Divided into</label><select id="un" name="unit">{% for u in units_ %}<option {{ 'selected' if st.unit == u }}>{{ u }}</option>{% endfor %}</select>
+<label for="nn">How many</label><input type="number" id="nn" name="n" min="1" max="52" value="{{ cal.weeks }}" class="input-narrow"></div>
+<table id="unit-table"><tr><th id="unit-head">{{ st.unit or 'Week' }}</th><th>Title</th><th>Students see it</th><th>Release date (optional)</th></tr>
+{% for w in range(1, (cal.weeks or 14) + 1) %}{% set k = wk.get(w|string, {}) %}<tr data-n="{{ w }}"><td>{{ w }}</td>
+<td><input type="text" name="title_{{ w }}" value="{{ (st.titles or {}).get(w|string, '') }}" maxlength="120" aria-label="Title of {{ w }}"></td>
+<td><input type="checkbox" name="visible_{{ w }}" value="1" {{ 'checked' if k.get('visible', True) is not false }} aria-label="Visible {{ w }}"></td>
+<td><input type="date" name="release_{{ w }}" value="{{ k.get('release') or '' }}" aria-label="Release {{ w }}"></td></tr>{% endfor %}</table>
+<label for="sm">Streams (comma separated)</label><input id="sm" name="streams" value="{{ (st.streams or [])|join(', ') }}">
+<input type="hidden" name="sections" value="{{ (st.sections or [])|join(', ') }}">
+<p class="stepnav"><a class="btn secondary" href="?step=1">Back</a> <button class="btn">Save and continue</button></p></form>
+<script src="/static/course_setup.js" defer></script>
+
+{% elif step == 3 %}
+<form method="post" action="/teacher/course/insights?return=guided&amp;step=3" class="card stepcard"><input type="hidden" name="csrf" value="{{ csrf }}">
+<h2>3 · About the course</h2><p class="small muted">Plain text; a blank line starts a new paragraph. Students read these on their Course page and in the course plan.</p>
+{% for k, label in about %}<label for="a_{{ k }}">{{ label }}</label><textarea id="a_{{ k }}" name="{{ k }}" rows="{{ 7 if k in ('description', 'syllabus', 'schedule') else 4 }}">{{ ins.get(k, '') }}</textarea>{% endfor %}
+<p class="stepnav"><a class="btn secondary" href="?step=2">Back</a> <button class="btn">Save and continue</button></p></form>
+
+{% elif step == 4 %}
+<form method="post" action="/teacher/course/insights?return=guided&amp;step=4" class="card stepcard"><input type="hidden" name="csrf" value="{{ csrf }}">
+<h2>4 · Outcomes</h2><p class="small muted">One outcome per line, starting with its code (e.g. <code>CO1 Explain …</code>). In the map, one line per outcome: <code>CO1 → PO1, PO6 · assessed in Gate 1</code>.</p>
+<label for="o1">Course outcomes</label><textarea id="o1" name="outcomes" rows="8">{{ ins.get('outcomes', '') }}</textarea>
+<label for="o2">CO–PO map</label><textarea id="o2" name="co_po" rows="8">{{ ins.get('co_po', '') }}</textarea>
+<p class="stepnav"><a class="btn secondary" href="?step=3">Back</a> <button class="btn">Save and continue</button></p></form>
+
+{% elif step == 5 %}
+<section class="card stepcard"><h2>5 · Assessment</h2>
+<table><tr><th>Component</th><th>Weight</th><th>Marked part in the LMS</th></tr>
+{% for w in weights %}{% set t = tasks|selectattr('category', 'equalto', w.key)|list %}<tr><td>{{ w.label }}</td><td>{{ w.weight|num }}%</td>
+<td class="small">{% if t %}{% for x in t %}<a href="/teacher/task/{{ x.id }}">{{ x.title }}</a>{% if x.week %} · {{ st.unit or 'Week' }} {{ x.week }}{% endif %}{{ '; ' if not loop.last }}{% endfor %}{% elif w.key == 'quizzes' %}weekly graded quizzes{% else %}<span class="muted">none yet</span>{% endif %}</td></tr>{% endfor %}
+<tr><th>Total</th><th>{{ weights|sum(attribute='weight')|num }}%</th><th></th></tr></table>
+<p class="stepnav"><a class="btn secondary" href="?step=4">Back</a> <a class="btn secondary" href="/teacher/weights">Change the weighting</a> <a class="btn secondary" href="/teacher/tasks">Add or edit assignments</a> <a class="btn" href="?step=6">Continue</a></p></section>
+
+{% else %}
+<section class="card stepcard"><h2>6 · Finish</h2>
+<p>Download the course plan to check it. When it looks right, publish it: students then get a "Course plan (PDF)" button on their Course page.</p>
+<p><a class="btn" href="/teacher/course/plan.pdf">Download the course plan (PDF)</a> <a class="btn secondary" href="/teacher/course/template.xlsx">Download as Excel</a></p>
+<form method="post" action="/teacher/course/plan/publish"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="next" value="/teacher/course/guided?step=6">
+{% if published %}<p class="note small">Published: students can download the course plan.</p><input type="hidden" name="publish" value="0"><button class="btn secondary small">Hide it from students</button>
+{% else %}<input type="hidden" name="publish" value="1"><button class="btn small">Publish the course plan to students</button>{% endif %}</form>
+<p class="stepnav"><a class="btn secondary" href="?step=5">Back</a> <a class="btn secondary" href="/teacher/course">All course settings</a> <a class="btn secondary" href="/teacher">Dashboard</a></p></section>
+{% endif %}
+{% endblock %}

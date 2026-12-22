@@ -1,6 +1,7 @@
 {% extends 'base.html' %}{% set title = 'Course' %}
 {% block content %}
 <h1>{{ course.name }}</h1>
+{% if plan_published %}<p><a class="btn secondary" href="/student/course/plan.pdf">Course plan (PDF)</a></p>{% endif %}
 <p class="muted">{{ course.code }} · {{ course.semester_label }}{% if sem.start %} · {{ sem.start }} to {{ sem.end or '' }}{% endif %}{% if course.department %} · {{ course.department }}{% endif %}</p>
 {% if staff %}<h2>Teaching staff</h2><ul>{% for u, r in staff %}<li>{{ u.full_name }} · {{ 'Teaching assistant' if r == 'ta' else 'Teacher' }}</li>{% endfor %}</ul>{% endif %}
 {% set any = namespace(v=false) %}
