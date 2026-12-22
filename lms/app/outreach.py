@@ -106,7 +106,8 @@ def send(db, actor, group, text, email):
     db.flush()
     if email:
         for s in sent:
-            if s.email and s.email_verified and (s.email_prefs or {}).get('announcement', True) is not False:
+            from . import prefs
+            if s.email and s.email_verified and prefs.mode(s, 'announcements') == 'instant':
                 jobs.enqueue('app.tasks.send_email', s.email, f'Message from your teacher · {course.get("code")}', 'message',
                              {'name': s.full_name, 'text': text, 'sender': actor.full_name, 'path': link, 'title': title,
                               'course_id': course.get('id')})

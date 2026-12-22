@@ -1,8 +1,11 @@
-{% extends 'base.html' %}{% set title = 'Email preferences' %}
+{% extends 'base.html' %}{% set title = 'My notifications' %}
 {% block content %}
-<h1>Email preferences</h1>
-<p class="muted">Choose which notices from the administrators reach your email. Account &amp; access and Urgent messages always come. Course activity (reminders, results, invitations) follows each course's own settings.</p>
-<form method="post" action="/account/email" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
-{% for k, label, on in cats %}<label class="plain"><input type="checkbox" name="{{ k }}" value="1" {{ 'checked' if on }} {{ 'disabled checked' if k in essential }}> {{ label }}{% if k in essential %} <span class="small muted">(always)</span>{% endif %}</label>{% endfor %}
-<p><button class="btn">Save</button></p></form>
+<h1>My notifications</h1>
+<p class="muted small">How each kind of notice reaches your email. The bell in the LMS always shows everything; Account and Urgent notices always come at once.</p>
+<form method="post" action="/account/email" class="card notifprefs"><input type="hidden" name="csrf" value="{{ csrf }}">
+<table><tr><th scope="col">Category</th>{% for m, ml in modes %}<th scope="col">{{ ml }}</th>{% endfor %}</tr>
+{% for k, label, bn in cats %}<tr><th scope="row">{{ label }}<br><span class="small muted">{{ bn }}</span></th>
+{% for m, ml in modes %}<td><input type="radio" name="{{ k }}" value="{{ m }}" id="np_{{ k }}_{{ m }}" {{ 'checked' if current[k] == m }} aria-label="{{ label }}: {{ ml }}"></td>{% endfor %}</tr>{% endfor %}</table>
+<p><button class="btn">Save</button></p>
+<p class="small muted">Daily digest: one email at 07:00 (Asia/Dhaka); nothing is sent on a quiet day.</p></form>
 {% endblock %}

@@ -84,7 +84,8 @@ def post(db, user, item, item_id, info, body):
         db.add(Notification(course_id=info['course_id'], user_id=t.id, kind='reply', key=f'{item}:{item_id}:{r.id}',
                             text=(f'{user.full_name} replied about {info["title"]}' if from_student else f'Your teacher replied about {info["title"]}')[:300],
                             link=link, channel='email'))
-        if t.email and t.email_verified and (t.email_prefs or {}).get('feedback', True) is not False:
+        from . import prefs
+        if t.email and t.email_verified and prefs.mode(t, 'feedback') == 'instant':
             jobs.enqueue('app.tasks.send_email', t.email, f'Reply: {info["title"]}'[:120], 'reply',
                          {'name': t.full_name, 'who': user.full_name, 'item': info['title'], 'text': body[:2000], 'path': link,
                           'course_id': info['course_id'], 'from_student': from_student})

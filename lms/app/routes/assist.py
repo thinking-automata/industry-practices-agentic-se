@@ -193,13 +193,12 @@ async def widget_ask(request: Request, user=Depends(require_user), db: Session =
 
 @router.post('/assistant/widget/prefs')
 async def widget_prefs(request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
-    from .. import notify as N
+    from .. import prefs as P
     from ..models import User
     form = await request.form()
     u = db.get(User, user.id)
-    keys = [k for k, _ in N.CATEGORIES if k not in N.ESSENTIAL] + ['reminders']
-    u.email_prefs = {k: form.get(k) == '1' for k in keys}
-    audit(db, request, user, 'email_prefs', f'user:{u.id}', via='guide', **u.email_prefs)
+    modes = P.save(u, lambda k: form.get(k))
+    audit(db, request, user, 'email_prefs', f'user:{u.id}', via='guide', **modes)
     db.commit()
     return JSONResponse({'ok': True, 'text': 'আপনার Email notification সেটিংস সংরক্ষণ হয়েছে।'})
 

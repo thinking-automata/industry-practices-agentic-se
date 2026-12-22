@@ -117,12 +117,13 @@ def test_preferences_page_and_only_admins_notify(db, login):
     _, studs = _people(db)
     s = login(studs[0].username)
     assert s.get('/admin/notify').status_code == 403
-    page = s.get('/account/email').text
-    assert 'Urgent' in page and 'always' in page
-    s.post('/account/email', {'announcement': '1', 'urgent': ''})
+    page = s.get('/account/email').text                                       # 2.11.4: My notifications (instant/daily/off)
+    assert 'Urgent' in page and 'always' in page and 'Daily digest' in page
+    s.post('/account/email', {'announcements': 'off', 'feedback': 'instant'})
     db.expire_all()
     u = db.get(User, studs[0].id)
-    assert u.email_prefs['announcement'] is True and u.email_prefs['policy'] is False and 'urgent' not in u.email_prefs
+    from app import notify as N
+    assert u.email_prefs['modes']['announcements'] == 'off' and not N.wants(u, 'announcement') and N.wants(u, 'urgent')
 
 
 def test_sign_out_everywhere_and_owner_protection(db, login, monkeypatch):

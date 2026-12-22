@@ -587,3 +587,6 @@ nav.bottombar{display:none}
 }
 
 .callout a.btn,.callout .btn{color:#fff;text-decoration:none}.callout a.btn.secondary{color:var(--accent,#1F3A5F)}
+.notifprefs table{width:100%}.notifprefs td{text-align:center}.notifprefs th[scope=row]{font-weight:600;text-align:left}
+.g-pref{display:flex;justify-content:space-between;gap:8px}.g-pref select{background:#11151C;color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:6px;font-size:12.5px;padding:2px 4px;margin:0}
+.g-prefs{grid-template-columns:1fr}

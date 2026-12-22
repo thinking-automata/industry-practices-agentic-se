@@ -320,6 +320,7 @@ def test_reminder_email_only_to_verified_addresses(db, monkeypatch):
     v = make_user(db, 'verified')
     u = make_user(db, 'unverified')
     v.email_verified, u.email_verified = True, False
+    v.email_prefs = u.email_prefs = {'modes': {'team': 'instant'}}          # 2.11.4: team notices are a daily digest by default
     db.commit()
     with ctx.using(1):
         automation.notify(db, v, 'team', 'k1', 'Join a team')

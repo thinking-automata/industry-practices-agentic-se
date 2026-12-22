@@ -83,15 +83,17 @@
       vb.addEventListener('click', function () { post('/assistant/widget/verify', {}).then(function (r) { return r.json(); }).then(function (r) { msg.textContent = r.text; }); });
       card.appendChild(vb);
     }
-    var f = el('form', 'g-prefs');
+    var f = el('form', 'g-prefs');                              // 2.11.4: Instant / Daily digest / Off per category
+    var MODES = lang === 'bn' ? [['instant', 'সাথে সাথে'], ['daily', 'দৈনিক সারসংক্ষেপ'], ['off', 'বন্ধ']] : [['instant', 'Instant'], ['daily', 'Daily digest'], ['off', 'Off']];
     e.prefs.forEach(function (p) {
-      var lab = el('label', 'g-pref'), cb = el('input'); cb.type = 'checkbox'; cb.name = p.id; cb.checked = p.on || p.locked; cb.disabled = p.locked;
-      lab.appendChild(cb); lab.appendChild(el('span', '', p.label + (p.locked ? ' (' + t('always') + ')' : ''))); f.appendChild(lab);
+      var lab = el('label', 'g-pref'), sel = el('select'); sel.name = p.id; sel.setAttribute('aria-label', p.label);
+      MODES.forEach(function (m) { var o = el('option', '', m[1]); o.value = m[0]; if (p.mode === m[0]) o.selected = true; sel.appendChild(o); });
+      lab.appendChild(el('span', '', lang === 'bn' ? p.bn : p.label)); lab.appendChild(sel); f.appendChild(lab);
     });
     var sb = el('button', 'g-btn', t('save')); sb.type = 'submit'; f.appendChild(sb);
     f.addEventListener('submit', function (ev) {
       ev.preventDefault(); var fields = {};
-      e.prefs.forEach(function (p) { if (!p.locked) fields[p.id] = f.elements[p.id].checked ? '1' : '0'; });
+      e.prefs.forEach(function (p) { fields[p.id] = f.elements[p.id].value; });
       post('/assistant/widget/prefs', fields).then(function (r) { return r.json(); }).then(function (r) { msg.textContent = r.text; });
     });
     card.appendChild(f); card.appendChild(msg);

@@ -39,7 +39,7 @@ DEFAULTS = {
     # 2.2: what this course uses. Off = hidden from navigation and dashboards; existing records are kept.
     'features': {'materials': True, 'assignments': True, 'quizzes': True, 'teams': True, 'workspace': True, 'meetings': True,
                  'reflections': True, 'templates': True, 'peer_feedback': True, 'discussions': True, 'github': True,
-                 'analytics': True, 'reminders': False},
+                 'analytics': True, 'reminders': True},           # 2.11.4 (S9): deadline reminders on for new courses
     # 2.2: automated reminders (only when the 'reminders' feature is on); days before a deadline
     'reminders': {'team_days': 2, 'reflection_days': 1, 'feedback_days': 1},
     # 2.4: when a weekly reflection is due if its template sets no day: {'weekday': 0-6 (Monday 0), 'time': 'HH:MM'}; None = no rule

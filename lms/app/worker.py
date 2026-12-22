@@ -37,6 +37,16 @@ def scheduler(q):
                         except Exception:
                             db.rollback()
                             log.exception('reminders failed for course %s', course.code)
+                try:                             # 2.11.4 (QW-4): the personal daily digest, once a day from 07:00 Asia/Dhaka
+                    from datetime import datetime as _dt
+                    from zoneinfo import ZoneInfo
+                    local = _dt.now(ZoneInfo('Asia/Dhaka'))
+                    if local.hour >= 7 and q.connection.set('lms:mydigest:' + local.strftime('%Y%m%d'), '1', nx=True, ex=2 * 86400):
+                        from . import prefs
+                        prefs.send_digests(db, log=log.info)
+                except Exception:
+                    db.rollback()
+                    log.exception('personal digests failed')
                 try:                             # 2.4 (LMS-019): timed attempts whose time ran out are submitted with the saved answers
                     from . import logic
                     n = logic.finalize_all_expired(db)

@@ -165,6 +165,8 @@ async def features_save(request: Request, user=Depends(require_staff), db: Sessi
         rem = {k: max(0, min(14, int(form.get(k) or 0))) for k in ('team_days', 'reflection_days', 'feedback_days')}
     except ValueError:
         return back(request, 'Reminder days must be whole numbers.', 'error', '#features')
+    rem = {**(settings.get(db, 'reminders') or {}), **rem,          # 2.11.4: keep other keys (e.g. email); QW-3 switches
+           **{k: bool(form.get(k)) for k in ('task_due', 'task_overdue', 'quiz_window')}}
     settings.put(db, 'features', after, user)
     settings.put(db, 'reminders', rem, user)
     audit(db, request, user, 'course_features', 'features', before=before, after=after, reminders=rem)

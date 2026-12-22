@@ -1,0 +1,14 @@
+{% extends 'email/_layout.html' %}
+{% block preheader %}আজকের সারসংক্ষেপ: {{ items|length }}টি নতুন{% endblock %}
+{% block heading %}আজকের সারসংক্ষেপ · Daily summary{% endblock %}
+{% block body %}
+<p style="margin:0 0 10px 0;">প্রিয় {{ name }}, গতকাল থেকে LMS-এ যা এসেছে:</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:6px 0 12px 0;">
+{% for it in items %}<tr><td style="padding:7px 0;border-bottom:1px solid #E1E4E8;font-size:14px;">
+<span style="display:inline-block;font-size:11px;font-weight:700;color:#3E4A5C;background:#EEF1F5;border-radius:4px;padding:0 6px;margin-right:6px;">{{ it.cat }}</span>
+<a href="{{ site_url }}{{ it.link }}" style="color:#14213A;">{{ it.text }}</a></td></tr>{% endfor %}
+</table>
+{% if more %}<p style="color:#5C636B;font-size:13px;">আরও {{ more }}টি LMS-এ দেখুন।</p>{% endif %}
+{% with link=site_url ~ '/notifications', label='Open notifications' %}{% include 'email/_button.html' %}{% endwith %}
+{% endblock %}
+{% block footer_extra %}আপনি Daily digest বেছে নিয়েছেন। বদলাতে: <a href="{{ site_url }}/account/email" style="color:#1F3A5F;">My notifications</a>।{% endblock %}

@@ -21,7 +21,8 @@ def wants(user, category):
     """False only when the person turned this non-essential category off."""
     if category in ESSENTIAL:
         return True
-    return (user.email_prefs or {}).get(category, True) is not False
+    from . import prefs                                  # 2.11.4: the person's choice for the matching category (Off = no email)
+    return prefs.mode(user, prefs.NOTICE.get(category, 'announcements')) != 'off'
 
 
 def _real(q):

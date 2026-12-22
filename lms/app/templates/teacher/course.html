@@ -50,7 +50,11 @@ Weighting is on <a href="/teacher/weights">Weighting</a>; quizzes on <a href="/t
 <label for="rt">Team formation</label><input class="input-narrow" type="number" id="rt" name="team_days" min="0" max="14" value="{{ rem.team_days }}">
 <label for="rr">Reflections and documents</label><input class="input-narrow" type="number" id="rr" name="reflection_days" min="0" max="14" value="{{ rem.reflection_days }}">
 <label for="rf">Feedback forms</label><input class="input-narrow" type="number" id="rf" name="feedback_days" min="0" max="14" value="{{ rem.feedback_days }}">
-<p class="small muted">Each student gets each reminder once, and only for work not yet done.</p></fieldset>
+<p class="small"><b>Assignments and quizzes</b></p>
+<label class="plain"><input type="checkbox" name="task_due" value="1" {{ 'checked' if rem.get('task_due', True) }}> Assignment due in 48 hours (not submitted yet)</label><br>
+<label class="plain"><input type="checkbox" name="task_overdue" value="1" {{ 'checked' if rem.get('task_overdue', True) }}> Overdue, 12 hours after the deadline (only while late work is accepted)</label><br>
+<label class="plain"><input type="checkbox" name="quiz_window" value="1" {{ 'checked' if rem.get('quiz_window', True) }}> Graded quiz opens, and 24 hours before it closes</label>
+<p class="small muted">Each student gets each reminder once, and only for work not yet done. How it reaches them (now, in a daily digest, or only in the LMS) is each person's choice in My notifications.</p></fieldset>
 <p><button class="btn small">Save</button></p></form>
 
 <h2 id="attempts">Voided quiz attempts</h2>

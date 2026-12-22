@@ -149,10 +149,8 @@ def panel(db, user, role, course_id, path, is_admin):
 
 
 def _prefs(user):
-    from .. import notify as N
-    p = user.email_prefs or {}
-    cats = [(k, v) for k, v in N.CATEGORIES] + [('reminders', 'Course reminders')]
-    return [{'id': k, 'label': v, 'on': p.get(k, True) is not False, 'locked': k in N.ESSENTIAL} for k, v in cats]
+    from .. import prefs as P                                   # 2.11.4: the same choices as My notifications
+    return [{'id': k, 'label': v, 'bn': bn, 'mode': P.mode(user, k)} for k, v, bn in P.CATS]
 
 
 # ---------------------------------------------------------------- answering

@@ -63,7 +63,15 @@ def _announce(announcement_id):
         if a.target == 'team':
             q = q.where(User.team == a.target_team)
         n = 0
+        from . import prefs
+        from .models import Notification
         for u in db.scalars(q):
+            m = prefs.mode(u, 'announcements')                   # 2.11.4: Instant now; Daily via the 07:00 digest; Off: the LMS only
+            if m != 'instant':
+                if m == 'daily':
+                    db.add(Notification(course_id=a.course_id, user_id=u.id, kind='announcement', key=f'ann:{a.id}', text=a.title[:300],
+                                        link='/student', channel='inapp'))
+                continue
             try:
                 if mailer.send(u.email, f'Course announcement: {a.title}', 'announcement', title=a.title, body=a.body,
                                author=a.author.full_name if a.author else 'Your teacher', when=fmt_dt(a.created_at)) == 'sent':

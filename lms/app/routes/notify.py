@@ -169,16 +169,16 @@ def use_draft(nid: int, request: Request, user=Depends(require_admin), db: Sessi
 # ---------------- every user's email preferences ----------------
 @router.get('/account/email')
 def prefs(request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
-    p = user.email_prefs or {}
-    return render(request, 'account_email.html', user=user, cats=[(k, v, p.get(k, True) is not False) for k, v in N.CATEGORIES],
-                  essential=N.ESSENTIAL)
+    from .. import prefs as P                                   # 2.11.4 (QW-4): instant / daily digest / off per category
+    return render(request, 'account_email.html', user=user, cats=P.CATS, modes=P.MODES, current={k: P.mode(user, k) for k, _, _ in P.CATS})
 
 
 @router.post('/account/email')
 async def prefs_save(request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
     form = await request.form()
+    from .. import prefs as P
     u = db.get(User, user.id)
-    u.email_prefs = {k: bool(form.get(k)) for k, _ in N.CATEGORIES if k not in N.ESSENTIAL}
-    audit(db, request, user, 'email_prefs', f'user:{u.id}', **u.email_prefs)
+    modes = P.save(u, lambda k: form.get(k))
+    audit(db, request, user, 'email_prefs', f'user:{u.id}', **modes)
     db.commit()
     return back('/account/email', request, 'Email preferences saved.')

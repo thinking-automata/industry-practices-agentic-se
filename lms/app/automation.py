@@ -23,8 +23,13 @@ def email_on():
 
 def _mailable(user):
     """2.4 (decision on reminders): reminder email goes only to a verified address; everyone still sees it in the LMS."""
-    return bool(user.email and user.email_verified and (policy.get('reminders') or {}).get('email', True)
-                and (user.email_prefs or {}).get('reminders', True) is not False)      # 2.9: the person can turn reminder email off
+    return bool(user.email and user.email_verified and (policy.get('reminders') or {}).get('email', True))
+
+
+def _instant(user, kind):
+    """2.11.4 (QW-4): email now only when this person's category is Instant (Daily goes into the 07:00 digest; Off: the bell only)."""
+    from . import prefs
+    return prefs.for_kind(user, kind) == 'instant'
 
 
 def notify(db, user, kind, key, text, link=None, email=True, email_text=None, title=None):
@@ -32,11 +37,11 @@ def notify(db, user, kind, key, text, link=None, email=True, email_text=None, ti
     try:
         with db.begin_nested():
             db.add(Notification(course_id=cid(), user_id=user.id, kind=kind, key=key, text=text[:300], link=link,
-                                channel='email' if (email and email_on() and _mailable(user)) else 'inapp'))
+                                channel='email' if (email and email_on() and _mailable(user) and _instant(user, kind)) else 'inapp'))
             db.flush()
     except IntegrityError:
         return False
-    if email and email_on() and _mailable(user):
+    if email and email_on() and _mailable(user) and _instant(user, kind):
         from . import jobs
         course = policy.get('course')
         # 2.8.1: the email says it in Bangla with English key terms; the LMS notification keeps its own text
@@ -111,6 +116,7 @@ def run(db, t=None):
             for s, left in peer.completion(db, f)['missing']:
                 n += notify(db, s, 'peer', f'peer:{f.id}', f'{f.title}: please give your feedback before {_dt(f.closes_at)}.', '/feedback',
                             email_text=f'**{f.title}**-এ আপনার Feedback এখনো দেওয়া হয়নি। Deadline: **{_dt(f.closes_at)}**।', title=f.title)
+    n += deadlines(db, t, cfg)
     return n
 
 
@@ -148,3 +154,56 @@ def unread(db, user, limit=5):
     rows = list(db.scalars(select(Notification).where(Notification.course_id == cid(), Notification.user_id == user.id,
                                                       Notification.read_at.is_(None)).order_by(Notification.created_at.desc()).limit(20)))
     return [n for n in rows if still_needed(db, n, user)][:limit]
+
+
+def deadlines(db, t, cfg):
+    """2.11.4 (QW-3): assignment and quiz deadlines. task_due 48 h before (no submission yet); task_overdue 12 h after (still no
+    submission, and the late policy still accepts work); quiz_open when a graded quiz opens and quiz_close 24 h before it closes
+    (no submitted attempt). Once per student and item (the idempotent Notification), never in a past term."""
+    from .models import Attempt, Quiz, Submission, Task
+    from . import logic
+    c = policy.get('course') or {}
+    if c.get('read_only'):
+        return 0
+    on = {k: (cfg or {}).get(k, True) is not False for k in ('task_due', 'task_overdue', 'quiz_window')}
+    n = 0
+    if policy.feature('assignments') and (on['task_due'] or on['task_overdue']):
+        for task in db.scalars(select(Task).where(Task.course_id == cid(), Task.active.is_(True), Task.due_at.is_not(None))):
+            due = task.due_at
+            soon = on['task_due'] and t < due <= t + timedelta(hours=48)
+            late = on['task_overdue'] and due + timedelta(hours=12) <= t < due + timedelta(days=7) and task.late_policy in ('allow', 'penalty')
+            if not (soon or late):
+                continue
+            done = set(db.scalars(select(Submission.user_id).where(Submission.task_id == task.id, Submission.submitted_at.is_not(None))))
+            for s in logic.students_for_task(db, task):
+                if s.id in done:
+                    continue
+                if soon:
+                    n += notify(db, s, 'task_due', f'task_due:{task.id}', f'{task.title} is due {_dt(due)}.', f'/student/task/{task.id}',
+                                email_text=f'আপনি এখনো **{task.title}** Submit করেননি। Deadline: **{_dt(due)}**।', title=task.title)
+                if late:
+                    pen = f' ({task.late_penalty}% off)' if task.late_policy == 'penalty' and task.late_penalty else ''
+                    n += notify(db, s, 'task_overdue', f'task_overdue:{task.id}', f'{task.title} is overdue; late work is still accepted{pen}.',
+                                f'/student/task/{task.id}',
+                                email_text=f'**{task.title}**-এর Deadline পেরিয়ে গেছে, তবে এখনো Late submission নেওয়া হচ্ছে{pen}। Deadline ছিল **{_dt(due)}**।',
+                                title=task.title)
+    if policy.feature('quizzes') and on['quiz_window']:
+        studs = None
+        for q in db.scalars(select(Quiz).where(Quiz.course_id == cid(), Quiz.kind == 'graded', Quiz.present.is_(True), Quiz.locked.is_(False))):
+            opening = q.opens_at and q.opens_at <= t < q.opens_at + timedelta(hours=24) and (not q.closes_at or t < q.closes_at)
+            closing = q.closes_at and q.closes_at - timedelta(hours=24) <= t < q.closes_at
+            if not (opening or closing):
+                continue
+            studs = studs if studs is not None else list(db.scalars(select(User).where(User.class_member(), User.active.is_(True))))
+            took = set(db.scalars(select(Attempt.user_id).where(Attempt.quiz_id == q.id, Attempt.status == 'submitted')))
+            for s in studs:
+                if s.id in took:
+                    continue
+                if opening:
+                    n += notify(db, s, 'quiz_open', f'quiz_open:{q.id}', f'{q.title} is open' + (f' until {_dt(q.closes_at)}.' if q.closes_at else '.'),
+                                f'/student/quiz/{q.id}', email_text=f'**{q.title}** এখন খোলা' + (f'; বন্ধ হবে **{_dt(q.closes_at)}**-এ।' if q.closes_at else '।'),
+                                title=q.title)
+                if closing:
+                    n += notify(db, s, 'quiz_close', f'quiz_close:{q.id}', f'{q.title} closes {_dt(q.closes_at)}.', f'/student/quiz/{q.id}',
+                                email_text=f'আপনি এখনো **{q.title}** দেননি। Quiz বন্ধ হবে **{_dt(q.closes_at)}**-এ।', title=q.title)
+    return n

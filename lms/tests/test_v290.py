@@ -103,10 +103,10 @@ def test_widget_endpoints(db, login):
     tok = re.search(r'data-csrf="([^"]+)"', s.get('/student').text).group(1)
     r = s.post('/assistant/widget/ask', {'q': 'Team page কোথায়?', 'path': '/student', 'csrf': tok}).json()
     assert any(l['url'] == '/student/team' for l in r['links'])
-    s.post('/assistant/widget/prefs', {'csrf': tok, 'announcement': '1', 'reminders': '0'})
+    s.post('/assistant/widget/prefs', {'csrf': tok, 'deadlines': 'off', 'announcements': 'instant'})   # 2.11.4: modes
     db.expire_all()
-    assert db.get(User, u.id).email_prefs['reminders'] is False and db.get(User, u.id).email_prefs['announcement'] is True
-    assert db.get(User, u.id).email_prefs.get('urgent') is None                          # essential: never stored as off
+    m = db.get(User, u.id).email_prefs['modes']
+    assert m['deadlines'] == 'off' and m['announcements'] == 'instant' and 'urgent' not in m
     assert 'Ask (built-in)' not in s.get('/assistant').text and 'Ask my AI' not in s.get('/assistant').text
 
 

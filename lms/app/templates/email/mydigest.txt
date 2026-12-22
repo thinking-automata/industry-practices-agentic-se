@@ -1,0 +1,13 @@
+আজকের সারসংক্ষেপ · Daily summary
+
+প্রিয় {{ name }}, গতকাল থেকে LMS-এ যা এসেছে:
+{% for it in items %}
+- [{{ it.cat }}] {{ it.text }} ({{ site_url }}{{ it.link }}){% endfor %}
+{% if more %}
+আরও {{ more }}টি LMS-এ দেখুন।{% endif %}
+
+Open notifications: {{ site_url }}/notifications
+My notifications: {{ site_url }}/account/email
+
+{{ site_name }} · {{ site_url }}
+Developed by Jahidul Arafat · Orangebd LMS
