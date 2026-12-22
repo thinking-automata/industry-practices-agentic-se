@@ -90,6 +90,7 @@
 {% if tour %}<script type="application/json" id="tour-data">{{ tour|tojson }}</script><script src="{{ asset('tour.js') }}" defer></script>{% endif %}
 {% if user and not user.must_change_password %}<script src="{{ asset('search.js') }}" defer></script>{% endif %}
 <script src="{{ asset('topbar.js') }}" defer></script>
+{% if user and (user.is_grader or user.has('faculty') or user.has('ta')) %}<script src="{{ asset('bank.js') }}" defer></script>{% endif %}
 {% if user and not user.must_change_password and not hide_guide %}{% include 'assist/_guide.html' %}{% endif %}
 <footer>{% block footer %}{% if course %}{{ course.name }} · {{ course.department }}{% if course.partner %}, with {{ course.partner }}{% endif %} · {% endif %}{{ site.name }} {{ version }}{% endblock %}</footer>
 </body></html>

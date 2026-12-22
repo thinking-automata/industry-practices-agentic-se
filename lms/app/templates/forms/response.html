@@ -7,7 +7,7 @@
 {% if user.is_staff or user.has('ta') %}<form method="post" action="/teacher/forms/response/{{ r.id }}/feedback" class="card"><input type="hidden" name="csrf" value="{{ csrf }}"><h2>Feedback</h2>
 {% if ai_job and ai_job.status == 'done' and ai_job.result %}<div class="note small"><b>AI draft</b> (the institution's model on this server, {{ ai_job.model }}, {{ ai_job.finished_at|dt }}; not saved, not sent):<br>{{ ai_job.result.feedback }}
 {% if not use_ai %}<br><a href="?use_ai=1#fb">Put this draft into the feedback box to edit it</a>{% endif %}</div>{% elif ai_job and ai_job.status in ('queued', 'running') %}<p class="note small" data-ai-pending>The AI draft is being written. This page refreshes by itself.</p>{% elif ai_job and ai_job.status == 'failed' %}<p class="small error">AI draft failed: {{ ai_job.error }}</p>{{ run_again(ai_job, csrf) }}{% endif %}
-<label for="fb">Feedback to the {{ 'team' if r.team else 'student' }}</label><textarea id="fb" name="feedback" rows="4">{{ (ai_job.result.feedback if use_ai else r.feedback) or '' }}</textarea>
+<label for="fb">Feedback to the {{ 'team' if r.team else 'student' }}</label><textarea id="fb" name="feedback" rows="4" data-bank="1">{{ (ai_job.result.feedback if use_ai else r.feedback) or '' }}</textarea>
 {% if t.graded %}<label for="gr">Mark{% if t.max_points %} (out of {{ t.max_points|num }}){% endif %}</label><input class="input-narrow" type="text" id="gr" name="grade" value="{{ r.grade if r.grade is not none else '' }}">{% endif %}
 <label class="plain"><input type="checkbox" name="release" value="1" {{ 'checked' if r.feedback_released and not use_ai }}> Release to the {{ 'team' if r.team else 'student' }} now</label>
 <p><button class="btn small">Save feedback</button></p></form>

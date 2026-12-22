@@ -23,7 +23,8 @@
 <label for="f_category">Counts towards (course weighting)</label><select id="f_category" name="category">{% for k, label in categories %}<option value="{{ k }}" {{ 'selected' if k == 'other' }}>{{ label }}</option>{% endfor %}</select></div>
 </div>
 <label for="f_description">Instructions</label><textarea id="f_description" name="description"></textarea>
-<label for="f_rubric">Rubric (for teachers and the AI assessment; students do not see it)</label><textarea id="f_rubric" name="rubric"></textarea>
+<label for="f_rubric">Rubric (students see it; tick to hide)</label><textarea id="f_rubric" name="rubric"></textarea>
+<label class="plain"><input type="checkbox" name="rubric_hidden" value="1"> Hide the rubric from students</label>
 <fieldset><legend>AI assessment (local model)</legend>
 <label class="plain"><input type="checkbox" name="ai_enabled" value="1"> Allow "AI assessment" on this assignment's submissions</label><br>
 <label class="plain"><input type="radio" name="ai_mode" value="draft" checked> AI score is a draft; a teacher confirms it (recommended)</label><br>

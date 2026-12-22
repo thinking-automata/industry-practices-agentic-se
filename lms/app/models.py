@@ -385,6 +385,7 @@ class Task(Base):
     course_id: Mapped[int] = mapped_column(ForeignKey('courses.id', ondelete='CASCADE'), index=True)
     category: Mapped[str] = mapped_column(String(30), default='other')     # a key of the course weighting
     rubric: Mapped[str | None] = mapped_column(Text)
+    rubric_hidden: Mapped[bool] = mapped_column(Boolean, default=False)    # 2.11.8 (QW-8): students see the rubric unless hidden
     ai_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     ai_mode: Mapped[str] = mapped_column(String(6), default='draft')       # draft (teacher confirms) | final
     title: Mapped[str] = mapped_column(String(300))
@@ -622,6 +623,16 @@ class Post(Base):
     endorsed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     thread: Mapped[Thread] = relationship(back_populates='posts')
     author: Mapped[User | None] = relationship(foreign_keys=[author_id])
+
+
+class BankComment(Base):
+    """2.11.8 (QW-8): one saved feedback comment in a teacher's own comment bank (private to that teacher, every course)."""
+    __tablename__ = 'bank_comments'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    text: Mapped[str] = mapped_column(String(2000))
+    used: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class ThreadMark(Base):

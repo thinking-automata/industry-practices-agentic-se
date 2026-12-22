@@ -723,7 +723,7 @@ def tasks_page(request: Request, user=Depends(require_staff), db: Session = Depe
 def create_task(request: Request, title: str = Form(''), description: str = Form(''), week: str = Form(''), target: str = Form('all'),
                 team: str = Form(''), student: str = Form(''), due_at: str = Form(''), late_policy: str = Form('allow'),
                 late_penalty: int = Form(0), max_points: float = Form(10), allow_files: str = Form(''),
-                category: str = Form('other'), rubric: str = Form(''), ai_enabled: str = Form(''), ai_mode: str = Form('draft'),
+                category: str = Form('other'), rubric: str = Form(''), rubric_hidden: str = Form(''), ai_enabled: str = Form(''), ai_mode: str = Form('draft'),
                 user=Depends(require_staff), db: Session = Depends(get_db)):
     if not title.strip():
         return back('/teacher/tasks', request, 'A task needs a title.', 'error')
@@ -731,7 +731,7 @@ def create_task(request: Request, title: str = Form(''), description: str = Form
         raise HTTPException(400)
     t = Task(course_id=cid(), title=title.strip()[:300], description=description.strip()[:20000], target=target, late_policy=late_policy,
              late_penalty=max(0, min(100, late_penalty)), max_points=max(0.0, max_points), allow_files=bool(allow_files), created_by=user.id,
-             category=category if category in dict(settings.categories(db)) else 'other', rubric=rubric.strip()[:5000] or None,
+             category=category if category in dict(settings.categories(db)) else 'other', rubric=rubric.strip()[:5000] or None, rubric_hidden=bool(rubric_hidden),
              ai_enabled=bool(ai_enabled), ai_mode='final' if ai_mode == 'final' else 'draft')
     t.week = int(week) if week.isdigit() and 1 <= int(week) <= policy.n_units() else None
     t.due_at = parse_local(due_at)

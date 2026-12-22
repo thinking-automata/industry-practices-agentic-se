@@ -40,7 +40,7 @@
 {% if j and j.status in ('queued', 'running') %}<p data-ai-pending class="small">The AI is assessing…</p>{% elif j and j.status == 'failed' %}<p class="error small">{{ j.error }} {{ run_again(j, csrf, True) }}</p>{% endif %}</div>{% endif %}
 <label class="small" for="fb_{{ ans.id }}">Feedback on this answer</label><input type="text" id="fb_{{ ans.id }}" name="fb_{{ ans.id }}" value="{{ ans.feedback or '' }}">
 </div>{% endfor %}
-<label for="ofb">Overall feedback</label><textarea id="ofb" name="feedback">{{ a.feedback or '' }}</textarea>
+<label for="ofb">Overall feedback</label><textarea id="ofb" name="feedback" data-bank="1">{{ a.feedback or '' }}</textarea>
 {% if a.status == 'submitted' %}<p><button class="btn">Save marks and feedback</button></p>{% endif %}
 </form>
 {% for jj in ai_jobs.values() %}{{ run_again_form(jj, csrf) }}{% endfor %}

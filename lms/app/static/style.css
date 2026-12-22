@@ -609,3 +609,15 @@ nav.bottombar{display:none}
 .badge.new{background:#E6EEF7;color:var(--accent);border-color:var(--accent)}
 .fblist li{margin:0 0 10px}
 .exports{gap:6px;align-items:center}
+
+/* 2.11.8 (QW-8) rubric for students; the teacher's comment bank */
+.rubric summary{cursor:pointer} .rubric .prewrap{margin-top:8px}
+.bankbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.bankstatus{color:var(--ok)}
+.bankpanel{border:1px solid var(--line);background:var(--paper);padding:8px;margin:0 0 10px;max-height:300px;overflow:auto}
+.banksearch{width:100%;margin:0 0 6px}
+.banklist{list-style:none;margin:0;padding:0}
+.banklist li{display:flex;gap:6px;align-items:flex-start;border-bottom:1px solid var(--line);padding:4px 0}
+.bankuse{flex:1;text-align:left;background:none;border:0;font:inherit;font-size:14px;color:var(--fg);cursor:pointer;padding:6px;min-height:36px;white-space:pre-wrap}
+.bankuse:hover,.bankuse:focus{background:#E6EEF7}
+.bankdel{background:none;border:1px solid var(--line);color:var(--bad);cursor:pointer;min-width:36px;min-height:36px;font-size:18px}

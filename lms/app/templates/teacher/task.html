@@ -31,8 +31,9 @@
 <label class="plain"><input type="checkbox" name="enabled" value="1" {{ 'checked' if t.ai_enabled }}> Allow "AI assessment" on this assignment's submissions</label><br>
 <label class="plain"><input type="radio" name="mode" value="draft" {{ 'checked' if t.ai_mode != 'final' }}> AI score is a draft; a teacher confirms it</label><br>
 <label class="plain"><input type="radio" name="mode" value="final" {{ 'checked' if t.ai_mode == 'final' }}> AI score is final (a teacher can still change it)</label>
-<label for="f_rubric">Rubric</label><textarea id="f_rubric" name="rubric">{{ t.rubric or '' }}</textarea>
-<p><button class="btn small">Save AI settings</button></p></form>
+<label for="f_rubric">Rubric (students see it; tick to hide)</label><textarea id="f_rubric" name="rubric">{{ t.rubric or '' }}</textarea>
+<label class="plain"><input type="checkbox" name="rubric_hidden" value="1" {{ 'checked' if t.rubric_hidden }}> Hide the rubric from students</label>
+<p><button class="btn small">Save rubric and AI settings</button></p></form>
 <h2>Change the assignment</h2>
 <form method="post" action="/teacher/task/{{ t.id }}/edit"><input type="hidden" name="csrf" value="{{ csrf }}">
 <label for="f_due_at">Due</label><input id="f_due_at" type="datetime-local" name="due_at" value="{{ t.due_at|local_input }}">

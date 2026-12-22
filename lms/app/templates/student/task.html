@@ -4,6 +4,7 @@
 <p class="muted">{% if task.week %}{{ unit(task.week) }} · {% endif %}{% if task.due_at %}due {{ task.due_at|dt }}{% else %}no deadline{% endif %} · out of {{ task.max_points|num }} marks
 {% if task.due_at %} · late work: {% if task.late_policy == 'allow' %}accepted, marked late{% elif task.late_policy == 'penalty' %}accepted with {{ task.late_penalty }}% off{% else %}not accepted{% endif %}{% endif %}</p>
 <div class="card prewrap">{{ task.description or 'No description.' }}</div>
+{% if task.rubric and not task.rubric_hidden %}<details class="card rubric" open><summary><b>How this is marked (rubric)</b></summary><div class="prewrap">{{ task.rubric }}</div></details>{% endif %}
 
 {% if sub %}
 <h2>My submission</h2>

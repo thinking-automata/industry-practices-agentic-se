@@ -234,12 +234,13 @@ def quiz_ai(qid: int, request: Request, enabled: str = Form(''), mode: str = For
 
 
 @router.post('/task/{tid}/ai')
-def task_ai(tid: int, request: Request, enabled: str = Form(''), mode: str = Form('draft'), rubric: str = Form(''),
+def task_ai(tid: int, request: Request, enabled: str = Form(''), mode: str = Form('draft'), rubric: str = Form(''), rubric_hidden: str = Form(''),
             user=Depends(require_staff), db: Session = Depends(get_db)):
     t = scoped(db, Task, tid)
     if not t:
         raise HTTPException(404)
     t.ai_enabled, t.ai_mode, t.rubric = bool(enabled), 'final' if mode == 'final' else 'draft', rubric.strip()[:5000] or None
+    t.rubric_hidden = bool(rubric_hidden)
     audit(db, request, user, 'ai_settings', f'task:{t.id}', enabled=t.ai_enabled, mode=t.ai_mode)
     db.commit()
     return back(f'/teacher/task/{tid}', request, 'AI assessment ' + (f'on ({t.ai_mode}).' if t.ai_enabled else 'off.'))

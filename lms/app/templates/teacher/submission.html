@@ -21,7 +21,7 @@
 <form method="post" action="/teacher/submission/{{ s.id }}/grade" id="grade"><input type="hidden" name="csrf" value="{{ csrf }}">
 <label>Grade (out of {{ s.task.max_points|num }}{% if s.is_late and s.task.late_policy == 'penalty' %}; the {{ s.task.late_penalty }}% late penalty is applied automatically{% endif %})</label>
 <input type="number" name="grade" step="any" min="0" max="{{ s.task.max_points }}" value="{{ request.query_params.get('ai_grade') or (s.grade if s.grade is not none else (s.prov_grade if s.prov_grade is not none else '')) }}">{% if request.query_params.get('ai_grade') %}<span class="small aitext"> ✨ AI suggestion filled in: check it, then save. Nothing is saved yet.</span>{% endif %}
-<label for="f_feedback">Feedback</label><textarea id="f_feedback" name="feedback">{{ request.query_params.get('ai_feedback') or s.feedback or s.prov_feedback or '' }}</textarea>
+<label for="f_feedback">Feedback</label><textarea id="f_feedback" name="feedback" data-bank="1">{{ request.query_params.get('ai_feedback') or s.feedback or s.prov_feedback or '' }}</textarea>
 <p class="muted small">Leave the grade empty to send feedback only; the student can then resubmit. Once graded, the submission is closed.</p>
 <p><button class="btn">{{ 'Save provisional mark' if not user.is_staff else ('Approve and release' if s.prov_grade is not none and s.grade is none else 'Save') }}</button></p></form>
 {% if s.grade is not none %}<p>Grade after any penalty: <b>{{ effective_grade(s)|num }}</b></p>{% endif %}
