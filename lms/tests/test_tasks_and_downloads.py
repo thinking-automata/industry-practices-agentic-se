@@ -205,7 +205,8 @@ def test_downloads(content, login):
 def test_dashboards_render(content, login):
     stu, q, aid, t, te = _setup_attempt(content, login)
     d = te.get('/teacher')
-    assert d.status_code == 200 and 'Class overview' in d.text and 'uploaded files stored' in d.text
+    assert d.status_code == 200 and 'Class overview' in d.text and 'uploaded files stored' not in d.text   # 2.11.7: storage is in Admin › System
+    assert te.get('/teacher/overview').status_code == 200 and 'Graded quizzes' in te.get('/teacher/overview').text
     for url in ('/teacher/students', f'/teacher/student/{stu.id}', '/teacher/quizzes', f'/teacher/quiz/{q.id}', f'/teacher/attempt/{aid}',
                 '/teacher/grading', '/teacher/tasks', f'/teacher/task/{t.id}', '/teacher/audit', f'/teacher/preview/{q.id}'):
         assert te.get(url).status_code == 200, url

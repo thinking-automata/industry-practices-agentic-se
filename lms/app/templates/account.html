@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% set title = 'My account' %}
+{% block content %}
+<h1>My account</h1>
+<p class="muted">{{ user.full_name }} · {{ user.username }}{% if user.email %} · {{ user.email }}{% endif %}</p>
+<div class="grid two">
+<section class="card"><h2>Password</h2><p class="small">Changing it signs you out on every other device.</p><p><a class="btn small" href="/account/password">Change password</a></p></section>
+<section class="card"><h2>My notifications</h2><p class="small">For each kind of notice: at once, in a daily digest, or only in the LMS.</p><p><a class="btn small" href="/account/email">Choose</a></p></section>
+<section class="card"><h2>My AI assistant</h2><p class="small">Your own AI key and what the assistant may do for you.</p><p><a class="btn small secondary" href="/assistant/settings">Open</a></p></section>
+<section class="card"><h2>Language</h2><p class="small">Use the অ/EN button in the top bar to switch between বাংলা and English.</p></section>
+</div>
+<section class="card"><h2>Sign out everywhere</h2><p class="small">Ends every session of yours, on every device, this one too. Use it if you signed in on a shared or lost device.</p>
+<form method="post" action="/account/signout-everywhere"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Sign out everywhere</button></form></section>
+{% endblock %}

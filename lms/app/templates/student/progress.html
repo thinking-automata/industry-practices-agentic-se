@@ -26,5 +26,17 @@
 <tr><th>Overall so far</th><th>100%</th><th>{{ (mine.to_date ~ '%') if mine.to_date is not none else '–' }}</th></tr></table>
 <p class="muted small">"So far" counts only work that has been marked and released.</p></details>{% endif %}
 </section>
+<details class="card" id="byweek"><summary>My semester, week by week</summary>
+<div class="matrix"><table>
+<tr><th>Week</th><th>Graded quiz</th><th>Practice (best, attempts)</th><th>Assignments submitted</th><th></th></tr>
+{% for w in units() %}{% set c = prog[w] %}
+<tr><td>{{ unit(w) }}</td>
+<td class="{% if c.graded is not none %}{{ 'cell-pend' if c.graded_pending else ('cell-ok' if c.graded >= 60 else 'cell-low') }}{% endif %}">{% if c.graded is not none %}{{ c.graded }}%{% if c.graded_pending %} (marking){% endif %}{% elif c.graded_hidden %}submitted, awaiting release{% else %}–{% endif %}</td>
+<td>{% if c.practice_n %}{{ c.practice_best }}% · {{ c.practice_n }}{% else %}–{% endif %}</td>
+<td>{% if c.tasks %}{{ c.submitted }} / {{ c.tasks }}{% else %}–{% endif %}</td>
+<td>{% if w in weeks %}<a href="/student/week/{{ w }}">Open {{ unit(w, False) }}</a>{% endif %}</td></tr>
+{% endfor %}
+</table></div>
+<p class="muted small">Scores you cannot see yet (released later by your teacher) are not shown here.</p></details>
 <script src="{{ asset('analytics.js') }}"></script>
 {% endblock %}

@@ -603,3 +603,9 @@ nav.bottombar{display:none}
 .post.endorsed{border-left:4px solid var(--ok)}
 .endorsedby{color:var(--ok);font-weight:600;font-size:14px;margin-bottom:4px}
 .badge.anon{background:#F1F2F4;color:var(--muted);border:1px dashed var(--line)}
+
+/* 2.11.7 (QW-6) simpler homes: one grouped To-do list */
+.todohead{font-size:15px;font-family:inherit;font-weight:600;margin:14px 0 4px;color:var(--fg)} .todohead.late{color:var(--bad)}
+.badge.new{background:#E6EEF7;color:var(--accent);border-color:var(--accent)}
+.fblist li{margin:0 0 10px}
+.exports{gap:6px;align-items:center}

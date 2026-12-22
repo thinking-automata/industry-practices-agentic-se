@@ -274,7 +274,7 @@ def test_role_homes(db, login):
     page = b.get('/admin').text
     assert 'Requires attention' in page and 'Institution overview' in page and 'Recent administrative activity' in page
     t = login('teach').get('/teacher').text
-    assert 'Requires attention' in t and 'Quick actions' in t and '/teacher/analysis?scope=student' in t and 'Join a course' not in t
+    assert 'Needs you now' in t and '<h2>Create</h2>' in t and '/teacher/analysis' in t and 'Join a course' not in t   # 2.11.7
 
 
 def test_reply_to_only_when_the_inviter_shares_it(db, login):

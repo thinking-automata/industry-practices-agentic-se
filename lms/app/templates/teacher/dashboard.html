@@ -3,53 +3,28 @@
 {% block content %}
 <div class="hello" data-tour="home"><h1>{{ greet }}</h1>
 <p class="muted">{{ course.code }} · {{ n_students }} active student{{ 's' if n_students != 1 }}{% if team_counts %} · {{ team_counts.teams }} team{{ 's' if team_counts.teams != 1 }}, {{ team_counts.unassigned }} student{{ 's' if team_counts.unassigned != 1 }} without one{% endif %}.</p></div>
-{% include 'assist/_bar.html' %}
 {% if no_term_dates %}<div class="termbanner">{% call callout('note') %}<p>Set term dates in Admin › Terms to turn on deadlines.{% if user.has('admin') %} <a class="btn small" href="/admin/terms">Admin › Terms</a>{% else %} Ask an administrator.{% endif %}</p>{% endcall %}</div>{% endif %}
 {% if start_here %}<section class="card starthere" aria-labelledby="sh-h"><h2 id="sh-h">Start here</h2>
 <p class="small muted">Everything else is set up. Tick each item when it is done; the list disappears when all are done.</p>
 <ol class="todo">{% for i in start_here %}<li><a href="{{ i.link }}">{{ i.text }}</a>
 <form class="inline" method="post" action="/teacher/start-here/{{ i.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary" aria-label="Mark as done: {{ i.text }}">Done</button></form></li>{% endfor %}</ol></section>{% endif %}
+{# 2.11.6 (QW-6, S2): three blocks. Needs you now, This week, Create. Exports are on Grading; the quiz table and the class grid are on
+   Class overview; the storage figure is in Admin > System; analytics, students, teams and reflections are tabs. #}
 <div class="grid two">
-<section class="card attention" data-tour="attention"><h2>Requires attention</h2>
+<section class="card attention" data-tour="attention"><h2>Needs you now</h2>
 <ul class="todo">
-{% if pending_attempts %}<li><b>{{ pending_attempts }}</b> quiz script{{ 's' if pending_attempts != 1 }} with written answers to mark: scores stay provisional until marked. <a class="btn small" href="/teacher/grading">Mark</a></li>{% endif %}
-{% if pending_subs %}<li><b>{{ pending_subs }}</b> assignment submission{{ 's' if pending_subs != 1 }} to grade: students see no result until then. <a class="btn small" href="/teacher/grading">Grade</a></li>{% endif %}
+{% if pending_attempts or pending_subs %}<li><b>{{ pending_attempts + pending_subs }}</b> to mark{% if pending_attempts %}: {{ pending_attempts }} quiz script{{ 's' if pending_attempts != 1 }} with written answers{% endif %}{% if pending_subs %}{{ ',' if pending_attempts else ':' }} {{ pending_subs }} assignment submission{{ 's' if pending_subs != 1 }}{% endif %}. Students see no result until then. <a class="btn small" href="/teacher/grading">Mark</a></li>{% endif %}
 {% if questions %}<li><b>{{ questions }}</b> student question{{ 's' if questions != 1 }} without an answer. <a class="btn small" href="/discussions?kind=question&amp;open=1">Answer</a></li>{% endif %}
-{% if no_team %}<li><b>{{ no_team }}</b> student{{ 's' if no_team != 1 }} without a team while team formation is in use. <a class="btn small" href="/teacher/teams?show=loose#loose">See who</a></li>{% endif %}
+{% if no_team %}<li><b>{{ no_team }}</b> student{{ 's' if no_team != 1 }} without a team while team formation is in use. <a class="btn small" href="/teacher/message?group=noteam">Message these students</a></li>{% endif %}
 {% for n, text, url, action in attention %}<li><b>{{ n }}</b> {{ text }}. <a class="btn small" href="{{ url }}">{{ action }}</a></li>{% endfor %}
 {% if not (pending_attempts or pending_subs or questions or no_team or attention) %}<li class="muted">Nothing is waiting for you.</li>{% endif %}
 </ul></section>
-<section class="card" data-tour="week"><h2>Next 7 days in this course</h2>
+<section class="card" data-tour="week"><h2>This week</h2>
 {% if week %}<ul class="timeline compact">{% for when, what, url in week %}<li><span class="tlwhen">{{ when|dt }}</span><span class="tlwhat"><a href="{{ url }}">{{ what }}</a></span></li>{% endfor %}</ul>
-{% else %}<p class="muted">Nothing falls due in the next 7 days.</p>{% endif %}</section>
+{% else %}<p class="muted">Nothing falls due in the next 7 days.</p>{% endif %}
+<p class="small"><a href="/teacher/overview">Class overview: quizzes and every student, week by week</a></p></section>
 </div>
-<section data-tour="quick"><h2>Quick actions</h2>
-{% if user.is_staff and not course.read_only %}<p class="row quick"><a class="btn small" href="/teacher/tasks">New assignment</a> <a class="btn small" href="/teacher/author/new">Write a quiz</a> <a class="btn small" href="/teacher/announcements">Post an announcement</a> <a class="btn small" href="/materials">Add learning material</a></p>{% elif not user.is_staff %}<p class="small muted">You are a teaching assistant here: you can read everything and mark work; changes are made by the faculty.</p>{% endif %}
-<p class="row quick"><a class="btn small secondary" href="/teacher/grading">Review submissions</a> <a class="btn small secondary" href="/teacher/students">Manage students</a>{% if feature('teams') %} <a class="btn small secondary" href="/teacher/teams">Manage teams</a>{% endif %}{% if feature('reflections') or feature('templates') %} <a class="btn small secondary" href="/teacher/forms">Review reflections</a>{% endif %}
-{% if feature('analytics') %} <a class="btn small secondary" href="/teacher/analysis?scope=student" data-tour="student-analytics">Student analytics</a>{% if feature('teams') %} <a class="btn small secondary" href="/teacher/analysis?scope=team&amp;view=teams">Team analytics</a>{% endif %} <a class="btn small secondary" href="/teacher/analysis?scope=course">Course analytics</a>{% endif %}{% if user.is_student %} <a class="btn small secondary" href="/student">My student view</a>{% endif %}</p></section>
-<div class="stats">
-  <div class="stat"><b>{{ n_students }}</b><a href="/teacher/students">active students</a></div>
-  <div class="stat"><b>{{ pending_attempts }}</b><a href="/teacher/grading">quiz script{{ 's' if pending_attempts != 1 }} to mark</a></div>
-  <div class="stat"><b>{{ pending_subs }}</b><a href="/teacher/grading">submission{{ 's' if pending_subs != 1 }} to grade</a></div>
-  <div class="stat"><b>{{ open_quizzes|length }}</b><a href="/teacher/quizzes">quizzes open now</a></div>
-  <div class="stat"><b>{{ storage|size }}</b>uploaded files stored</div>
-</div>
-<p class="row"><a class="btn secondary small" href="/teacher/grades.xlsx">Grade spreadsheet (.xlsx)</a> <a class="btn secondary small" href="/teacher/overall">Overall grades</a> <a class="btn secondary small" href="/teacher/grades.csv">Grade book (CSV)</a> <a class="btn secondary small" href="/teacher/ai/questions">AI question drafts</a> </p>
-
-<h2>Graded quizzes</h2>
-<table><tr><th>Week</th><th>Quiz</th><th>State</th><th>Students</th><th>Mean</th><th>Median</th><th>To mark</th></tr>
-{% for q, state, s in stats %}<tr><td>{{ q.week }}</td><td><a href="/teacher/quiz/{{ q.id }}">{{ q.title }}</a></td><td>{{ badge(state) }}</td>
-<td>{{ s.students }}</td><td>{{ s.mean if s.mean is not none else '–' }}{{ '%' if s.mean is not none }}</td><td>{{ s.median if s.median is not none else '–' }}{{ '%' if s.median is not none }}</td><td>{{ s.pending or '' }}</td></tr>
-{% else %}<tr><td colspan="7" class="muted">No quizzes yet. Run a content sync.</td></tr>{% endfor %}</table>
-
-<details class="card"><summary>Class overview, week by week</summary>
-<p class="muted small">Each cell: graded quiz % · practice attempts · assignments submitted/assigned. Green is 60% or more; amber means written answers wait for marking.</p>
-<div class="matrix"><table>
-<tr><th>Student</th>{% for w in weeks %}<th>W{{ w }}</th>{% endfor %}</tr>
-{% for s in students %}<tr><td><a href="/teacher/student/{{ s.id }}">{{ s.student_id or s.username }}</a> <span class="muted">{{ s.full_name|truncate(22) }}</span></td>
-{% for w in weeks %}{% set c = prog[s.id][w] %}
-<td class="{% if c.graded is not none %}{{ 'cell-pend' if c.graded_pending else ('cell-ok' if c.graded >= 60 else 'cell-low') }}{% endif %}">{{ (c.graded ~ '%') if c.graded is not none else '–' }} · {{ c.practice_n }} · {{ c.submitted }}/{{ c.tasks }}</td>
-{% endfor %}</tr>
-{% else %}<tr><td class="muted">No students yet. <a href="/teacher/students">Add students</a>.</td></tr>{% endfor %}
-</table></div></details>
+<section data-tour="quick"><h2>Create</h2>
+{% if user.is_staff and not course.read_only %}<p class="row quick"><a class="btn small" href="/teacher/tasks#new">New assignment</a> <a class="btn small" href="/teacher/author/new">Write a quiz</a> <a class="btn small" href="/teacher/announcements">Post an announcement</a> <a class="btn small" href="/materials">Add learning material</a></p>
+{% elif not user.is_staff %}<p class="small muted">You are a teaching assistant here: you can read everything and mark work; changes are made by the faculty.</p>{% else %}<p class="small muted">This course belongs to a past term: read-only.</p>{% endif %}</section>
 {% endblock %}

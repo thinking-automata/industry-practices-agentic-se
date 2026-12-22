@@ -106,9 +106,10 @@ def test_preview_student_excluded_from_every_statistic_and_export(content, login
     te = login('boss')
     boss = content.query(User).filter_by(username='boss').one()
     # dashboard, matrix and counts
-    d = te.get('/teacher').text
-    assert 'REAL0001' in d and 'PREVIEW1' not in d.split('Class overview')[1]
-    assert re.search(r'<b>1</b><a href="/teacher/students">active students', d)
+    d = te.get('/teacher/overview').text                                      # 2.11.7: the class grid moved to Class overview
+    assert 'REAL0001' in d and 'PREVIEW1' not in d
+    assert '1 active student ' in d or '1 active student ·' in d
+    assert '1 active student' in te.get('/teacher').text
     # statistics
     st = logic.quiz_stats(content, quiz(content, 'week-01/graded'))
     assert st['students'] == 1 and st['n'] == 1

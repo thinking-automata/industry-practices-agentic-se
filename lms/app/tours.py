@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from .models import TourProgress, now
 
-VERSION = 1
+VERSION = 2          # 2.11.6 (QW-6): new homes and menus, so everyone is offered the updated tour once
 HOME = {'/student': 'student', '/teacher': 'faculty', '/admin': 'admin'}
 TITLES = {'student': 'your learning workspace', 'faculty': 'your teaching workspace', 'admin': 'academic operations'}
 WELCOME = {
@@ -19,30 +19,30 @@ WELCOME = {
 }
 STEPS = {
     'student': [
-        ('[data-tour=home]', 'Your home', 'This is your personal learning workspace. What needs doing, what is coming up and what changed since your last visit appear here.'),
+        ('[data-tour=home]', 'Your home', 'This is your personal learning workspace: your next step, one To-do list (overdue, this week, later), the latest announcements and feedback.'),
         ('[data-tour=next], [data-tour=team-card]', 'Your next activity', 'The single most useful next step, with the reason it is shown. Continue it with one click.'),
+        ('[data-tour=todo]', 'To do', 'Everything waiting for you in one list: overdue first, then this week, then later. "new" marks what changed since your last visit.'),
         ('nav a[href="/materials"]', 'Weekly learning materials', 'Each week organises its materials, activities and required tasks in one place.'),
         ('nav a[href="/student/tasks"]', 'Assignments and quizzes', 'Instructions, deadlines, your submissions and quiz attempts.'),
         ('[data-tour=team-card], nav a[href="/student/team"]', 'Team formation', 'Choose a free place in a team, create a team, or invite classmates. Your team workspace (meetings, tasks, documents) lives here too.'),
-        ('nav a[href="/reflections"]', 'Reflections and feedback', 'Write your weekly reflections and read your teacher\'s feedback in the LMS.'),
-        ('nav a[href="/student/progress"]', 'My progress', 'Your own learning analytics, one view at a time: progress, results, quizzes, reflections, team responsibilities and upcoming work.'),
-        ('nav a[href="/timeline"], [data-tour=soon]', 'Timeline', 'Every deadline and date from all your courses, by day.'),
+        ('nav a[href="/student/feedback"]', 'Feedback', 'What your teachers and classmates said about your work. Reply to ask about it. Reflections & forms (under More) are the things you fill in.'),
+        ('.tabs-more summary, nav a[href="/student/progress"]', 'More: progress, timeline, reflections', 'Under More: My progress (your results, and your semester week by week), the Timeline of every date, Reflections & forms, Plan my week.'),
         ('[data-tour=bell]', 'Notifications', 'Team invitations, answers and reminders. Anything that still needs doing stays marked "Action required".'),
         ('[data-tour=search]', 'Search', 'Find a course page, an activity or an action quickly. Keyboard: Ctrl+K (Cmd+K on a Mac).'),
         ('[data-tour=help]', 'Help', 'Guidance, and this tour again whenever you want it.'),
     ],
     'faculty': [
         ('[data-tour=home]', 'Your teaching workspace', 'Your course at a glance: students, teams, and what needs you.'),
-        ('[data-tour=attention]', 'Requires attention', 'Only the exceptions: work to mark, unanswered questions, students without a team, missing reflections. Each says why and links to the fix.'),
-        ('[data-tour=week]', 'The next 7 days', 'Deadlines, quiz windows, reflections and the team deadline coming up in this course.'),
-        ('[data-tour=quick]', 'Quick actions', 'Create an assignment or quiz, post an announcement, add material, review submissions and reflections.'),
+        ('[data-tour=attention]', 'Needs you now', 'Only the exceptions: work to mark, unanswered questions and replies, students at risk or without a team. Each has one button: mark, answer or "Message these students".'),
+        ('[data-tour=week]', 'This week', 'Deadlines and quiz windows in the next 7 days, and the Class overview (quizzes and every student, week by week).'),
+        ('[data-tour=quick]', 'Create', 'Assignments, quizzes, announcements and learning material start here. Grade exports are on Grading.'),
         ('nav a[href="/teacher/students"]', 'Students', 'Enrolment, IDs and each student\'s full record.'),
         ('nav a[href="/teacher/teams"]', 'Team formation', 'Set the team rules once (sizes, deadline, invitations) and let students choose free places themselves; place the rest in one step.'),
         ('nav a[href="/teacher/forms"]', 'Reflections and feedback', 'Weekly reflections, templates and peer feedback: completion and your feedback.'),
         ('nav a[href="/teacher/grading"]', 'Grading', 'Written quiz answers and assignment submissions waiting for marking.'),
-        ('[data-tour=student-analytics], nav a[href="/teacher/analysis"]', 'Individual student analytics', 'Open Analytics, choose "Individual student", and pick anyone, in a team or not, to see their progress, results, reflections and outstanding work.'),
-        ('nav a[href="/teacher/analysis"]', 'Team and course analytics', 'The same explorer with the scope set to Team, Course or Assessment. One view at a time.'),
-        ('nav a[href="/teacher/course"]', 'Course setup', 'Weeks, calendar, features and the course\'s rules.'),
+        ('.tabs-more summary, nav a[href="/teacher/analysis"]', 'Individual student analytics', 'Under More, open Analytics, choose "Individual student", and pick anyone, in a team or not, to see their progress, results, reflections and outstanding work.'),
+        ('.tabs-more summary, nav a[href="/teacher/analysis"]', 'Team and course analytics', 'The same explorer with the scope set to Team, Course or Assessment. One view at a time.'),
+        ('.tabs-more summary, nav a[href="/teacher/course"]', 'Course setup', 'Weeks, calendar, features and the course\'s rules.'),
         ('[data-tour=bell], [data-tour=help]', 'Notifications and help', 'Notices land in Notifications; Help replays this tour.'),
     ],
     'admin': [
@@ -50,11 +50,11 @@ STEPS = {
         ('[data-tour=attention]', 'Requires attention', 'Operational exceptions: sign-ups to approve, offerings without faculty, drafts in the current term, failed emails or jobs, missing backups.'),
         ('[data-tour=overview]', 'Institution overview', 'Active students, faculty and offerings, and whether email and the local AI are on.'),
         ('nav a[href="/admin/people"]', 'Users and roles', 'Everyone\'s account, roles and access; approve sign-ups; reset passwords.'),
-        ('nav a[href="/admin/terms"]', 'Academic terms', 'Term names and dates (the one source for every course\'s dates); archive a finished term.'),
-        ('nav a[href="/admin/courses"]', 'Courses and faculty', 'Add, clone and archive offerings, assign faculty and enrol students.'),
-        ('nav a[href="/admin/bulk"]', 'Enrolment in bulk', 'Courses, faculty and students from one spreadsheet, with a dry run first.'),
+        ('.tabs-more summary, nav a[href="/admin/terms"]', 'Academic terms', 'Term names and dates (the one source for every course\'s dates); archive a finished term.'),
+        ('nav a[href="/admin/courses"]', 'Courses & terms', 'Add, clone and archive offerings, assign faculty and enrol students. Terms and Bulk setup are under More.'),
         ('[data-tour=quick]', 'Email and integrations', 'Email delivery and its log, the local AI, system health and backups are one click away here.'),
         ('nav a[href="/admin/audit"]', 'Audit records', 'Every sensitive action, filterable and exportable.'),
+        ('nav a[href="/admin/system"]', 'System', 'Health, resources, uploaded-file storage and backups, plus Jobs, the Live grid, Architecture and the Demo Centre.'),
         ('[data-tour=help]', 'Help', 'Documentation, and this tour again whenever you want it.'),
     ],
 }

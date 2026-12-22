@@ -2,6 +2,7 @@
 {% from '_macros.html' import badge %}
 {% block content %}
 <h1>Quizzes and practice sets</h1>
+{% if feature('quizzes') %}<p class="small"><a href="/teacher/ai/questions">AI question drafts</a></p>{% endif %}
 <p class="muted">New quizzes arrive locked. Unlock a quiz in class; set a window and attempts on its page.</p>
 {% if user.is_staff %}<p><a class="btn" href="/teacher/author/new">Write a new quiz</a> <a class="btn secondary" href="/teacher/author-import">Import (.json or .xlsx)</a></p>{% endif %}
 {% for week, rows in by_week|dictsort %}

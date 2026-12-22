@@ -71,7 +71,7 @@ def test_unreleased_score_never_leaks_byte_identical(content, login):
         pages[name] = {label: normalise(c.get(p).text, aid) for label, p in
                        (('dash', '/student'), ('week', '/student/week/1'), ('quiz', f'/student/quiz/{q.id}'), ('attempt', f'/student/attempt/{aid}'),
                         ('progress', '/student/progress'), ('feedback', '/student/feedback'), ('tasks', '/student/tasks'))}
-        assert 'awaiting release' in pages[name]['dash'] and 'Your teacher will release the results' in pages[name]['attempt']
+        assert 'awaiting release' in pages[name]['progress'] and 'Your teacher will release the results' in pages[name]['attempt']
         for p in pages[name].values():
             assert q.content['questions'][0]['explanation'] not in p
     for p in pages['best']:
@@ -95,7 +95,7 @@ def test_grades_and_medians_leave_out_unreleased(content, login):
     from app.routes.student import class_medians
     assert class_medians(content)[1]['graded'] is None
     t = make_user(content, 'teach', role='faculty')
-    assert '100%' in login('teach').get('/teacher').text and t
+    assert '100%' in login('teach').get('/teacher/overview').text and t           # 2.11.7: Class overview
 
 
 def test_score_only_then_full_release_then_withdraw(content, login):

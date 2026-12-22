@@ -51,18 +51,29 @@ def attachment(data, filename, ctype):
 
 # ---------------- dashboard ----------------
 
+def _class_overview(db):
+    studs = students(db, active_only=True, class_only=True)
+    quizzes = list(db.scalars(select(Quiz).where(Quiz.course_id == cid(), Quiz.present.is_(True)).order_by(Quiz.week, Quiz.kind, Quiz.set_no)))
+    weeks = sorted({q.week for q in quizzes} | {t.week for t in db.scalars(select(Task).where(Task.course_id == cid(), Task.active.is_(True))) if t.week})
+    stats = [(q, logic.quiz_state(q), logic.quiz_stats(db, q)) for q in quizzes if q.kind == 'graded']
+    return dict(students=studs, prog=logic.progress(db, studs), weeks=weeks, stats=stats, n_students=len(studs),
+                open_quizzes=[q for q in quizzes if logic.quiz_state(q) == 'open'])
+
+
+@router.get('/overview')
+def class_overview(request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    """2.11.6 (QW-6): the graded-quiz table and the week-by-week class grid, moved off the dashboard."""
+    return render(request, 'teacher/overview.html', user=user, **_class_overview(db))
+
+
 @router.get('')
 def dashboard(request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
     studs = students(db, active_only=True, class_only=True)
-    prog = logic.progress(db, studs)
     quizzes = list(db.scalars(select(Quiz).where(Quiz.course_id == cid(), Quiz.present.is_(True)).order_by(Quiz.week, Quiz.kind, Quiz.set_no)))
-    weeks = sorted({q.week for q in quizzes} | {t.week for t in db.scalars(select(Task).where(Task.course_id == cid(), Task.active.is_(True))) if t.week})
     pending_attempts = db.scalar(select(func.count()).select_from(Attempt).join(User, User.id == Attempt.user_id).join(Quiz, Quiz.id == Attempt.quiz_id)
                                  .where(Quiz.course_id == cid(), Attempt.needs_grading.is_(True), Attempt.status == 'submitted', User.is_preview.is_(False)))
     pending_subs = db.scalar(select(func.count()).select_from(Submission).join(User, User.id == Submission.user_id).join(Task, Task.id == Submission.task_id)
                              .where(Task.course_id == cid(), Submission.graded_at.is_(None), User.is_preview.is_(False)))
-    graded = [q for q in quizzes if q.kind == 'graded']
-    stats = [(q, logic.quiz_state(q), logic.quiz_stats(db, q)) for q in graded]
     course_ = db.get(Course, cid())
     cs = (course_.settings or {}) if course_ else {}
     done_ = set((cs.get('start_here_done') or {}).get(str(user.id), []))
@@ -70,9 +81,9 @@ def dashboard(request: Request, user=Depends(require_staff), db: Session = Depen
         done_.add('term_dates')
     start_here = [i for i in (cs.get('start_here') or []) if i.get('id') not in done_] if user.is_staff else []
     no_dates = bool(course_ and course_.term and not course_.term.start)
-    return render(request, 'teacher/dashboard.html', user=user, students=studs, prog=prog, weeks=weeks, stats=stats,
+    return render(request, 'teacher/dashboard.html', user=user,
                   start_here=start_here, no_term_dates=no_dates,
-                  pending_attempts=pending_attempts, pending_subs=pending_subs, storage=logic.storage_used(db),
+                  pending_attempts=pending_attempts, pending_subs=pending_subs,
                   n_students=len(studs), open_quizzes=[q for q in quizzes if logic.quiz_state(q) == 'open'],
                   questions=_disc.unanswered_count(db) if policy.feature('discussions') else 0,
                   no_team=len(_teams.classmates_without_team(db)) if policy.feature('teams') else 0, attention=_attention(db),

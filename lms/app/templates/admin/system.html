@@ -1,6 +1,7 @@
 {% extends 'base.html' %}{% set title = 'System' %}
 {% block content %}
 <h1>System</h1>
+<p class="row">{# 2.11.6 (QW-6, S3): the showcase and operator tools live here, not in the main menu #}<a class="btn small secondary" href="/admin/jobs">Jobs</a> <a class="btn small secondary" href="/admin/system/grid">Live grid</a> <a class="btn small secondary" href="/admin/architecture">Architecture</a> <a class="btn small secondary" href="/admin/demo">Demo Centre</a></p>
 <h2>Health</h2>
 <table class="kv">{% for k, v in health.items() %}<tr><td>{{ k }}</td><td class="{{ 'ok-t' if v.startswith('ok') or v.startswith('loaded') or v.startswith('asleep') else 'bad-t' }}">{{ v }}</td></tr>{% endfor %}</table>
 {% if host %}<p class="muted small">Containers on the server at {{ host.at }}:</p><table><tr><th>Container</th><th>State</th><th>Memory</th><th>CPU</th></tr>

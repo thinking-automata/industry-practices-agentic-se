@@ -73,12 +73,65 @@ def dashboard(request: Request, user=Depends(require_student), db: Session = Dep
     my_tasks = list(db.scalars(select(TeamTask).where(TeamTask.course_id == cid(), TeamTask.assignee_id == user.id, TeamTask.status != 'done')
                                .order_by(TeamTask.due_at.is_(None), TeamTask.due_at).limit(5))) if my_team and policy.feature('workspace') else []
     nxt = _next_activity(overdue, invites, needs_team and policy.feature('teams'), _teams.deadline(tr), quiz_todo, forms_todo, peer_todo, upcoming, my_tasks, meeting)
+    home = _home_extras(db, user, tr, my_team, needs_team and policy.feature('teams'))
+    todo = _todo_groups(t, overdue, invites, needs_team and policy.feature('teams') and not home.get('team'), _teams.deadline(tr), quiz_todo,
+                        forms_todo, peer_todo, my_tasks, meeting, upcoming, sum(1 for f in feedback if not f.read_at), home,
+                        [n for n in _auto.unread(db, user) if n.kind not in ('team_invite', 'team_answer')])
     return render(request, 'student/dashboard.html', user=user, prog=prog, overdue=overdue, quiz_todo=quiz_todo, invites=invites,
-                  home=_home_extras(db, user, tr, my_team, needs_team and policy.feature('teams')),
+                  home=home, todo_groups=todo, my_team=my_team,
                   needs_team=needs_team and policy.feature('teams'), team_deadline=_teams.deadline(tr), cur_week=cur_week,
                   forms_todo=forms_todo, peer_todo=peer_todo, meeting=meeting, my_tasks=my_tasks, nxt=nxt, reminders=_auto.unread(db, user), announcements=announcements_for(db, user), weeks=weeks_with_content, open_quizzes=open_quizzes,
                   upcoming=upcoming, closing=closing, feedback=feedback, unread=sum(1 for f in feedback if not f.read_at),
                   graded_subs=sorted(graded_subs, key=lambda s: s.graded_at, reverse=True)[:5], effective_grade=logic.effective_grade)
+
+
+def _todo_groups(t, overdue, invites, needs_team, team_deadline, quiz_todo, forms_todo, peer_todo, my_tasks, meeting, upcoming, unread, home,
+                 reminders=()):
+    """2.11.6 (QW-6, S1): ONE To-do list for the student home, grouped Overdue / This week / Later. Each item: badge, title, url,
+    when (or None), note, new (changed since the last visit). Items without a date that you can act on now count as This week."""
+    from datetime import timedelta
+    from ..web import fmt_dt
+    changed = {c['url'] for c in home.get('changes', [])}
+    items = []
+    add = lambda badge, title, url, when=None, note='', late=False: items.append(
+        {'badge': badge, 'title': title, 'url': url, 'when': when, 'note': note, 'late': late, 'new': url in changed})
+    for i in invites:
+        add('Team', f'Invitation to team {i.team}', f'/invite/{i.id}', note='from ' + (i.from_user.full_name if i.from_user else 'a classmate'))
+    if needs_team and not invites:
+        add('Team', 'Join a project team', '/student/team', team_deadline)
+    for x in overdue:
+        add('Overdue', x.title, f'/student/task/{x.id}', x.due_at, f'late work loses {x.late_penalty}%' if x.late_policy == 'penalty' and x.late_penalty else '', True)
+    for q in quiz_todo:
+        add('Quiz', q.title, f'/student/quiz/{q.id}', q.closes_at, 'graded quiz' if q.kind == 'graded' else 'practice set')
+    for i in forms_todo:
+        add('Draft' if i['status_text'] == 'Draft saved' else ('Reflection' if i['t'].kind == 'reflection' else 'Document'), i['t'].title, i['url'], i['due'])
+    for f, key, label in peer_todo:
+        add('Peer feedback', f'{f.title}: {label}', f'/feedback/{f.id}/{key}', f.closes_at)
+    for k in my_tasks:
+        add('Team task', k.title, '/team/tasks', k.due_at)
+    if meeting:
+        add('Meeting', meeting.title, f'/team/meetings/{meeting.id}', meeting.starts_at)
+    for x in upcoming:
+        add('Assignment', x.title, f'/student/task/{x.id}', x.due_at)
+    if unread:
+        add('Feedback', f'{unread} new feedback note' + ('s' if unread > 1 else ''), '/student/feedback')
+    urls = {i['url'] for i in items}
+    for n in reminders:                     # an unread reminder: on its item, or as its own item when nothing else covers it
+        hit = [i for i in items if n.link and i['url'] == n.link]
+        if hit:
+            hit[0]['note'] = (hit[0]['note'] + ' · ' if hit[0]['note'] else '') + 'reminder sent'
+        elif (n.link or '/notifications') not in urls:
+            add('Reminder', n.text, n.link or '/notifications')
+            urls.add(n.link or '/notifications')
+    week_end = t + timedelta(days=7)
+    groups = {'Overdue': [], 'This week': [], 'Later': []}
+    for i in items:
+        g = 'Overdue' if i['late'] or (i['when'] and i['when'] < t) else ('Later' if i['when'] and i['when'] > week_end else 'This week')
+        i['late'] = g == 'Overdue'
+        groups[g].append(i)
+    for g in groups.values():
+        g.sort(key=lambda i: (i['when'] is None, i['when'] or t))
+    return [(name, rows) for name, rows in groups.items() if rows]
 
 
 def _home_extras(db, user, tr, my_team, needs_team):
@@ -510,8 +563,10 @@ def progress_page(request: Request, view: str = '', period: str = '', course: in
     weights, res = grades.compute(db, [user], for_student=True) if view == 'assessments' else (None, None)
     linked = [(t, u) for t, u in head['outstanding'] if u]
     nxt = prof['actions'][0] if prof['actions'] else (linked[0] if linked else None)
+    wp = logic.progress(db, [user], for_student=True)[user.id]          # 2.11.6 (QW-6): the week-by-week table moved here from Home
     return render(request, 'student/progress.html', user=user, cats=cats, view=view, period=period, periods=learner.PERIODS, head=head,
-                  P=prof, weights=weights, mine=res[user.id] if res else None, courses=mine, nxt=nxt)
+                  P=prof, weights=weights, mine=res[user.id] if res else None, courses=mine, nxt=nxt,
+                  prog=wp, weeks={q.week for q in week_quizzes(db)} | {w for w, c in wp.items() if c['tasks']})
 
 
 @router.post('/attempt/{attempt_id}/explain/{qid}')
@@ -527,3 +582,9 @@ def explain(attempt_id: int, qid: str, request: Request, user=Depends(require_st
     if not recent or recent.status == 'failed':
         ai_tasks.start_ai(db, 'explain', target, user, attempt_id=a.id, question_id=qid)
     return RedirectResponse(f'/student/attempt/{a.id}#q_{qid}', status_code=303)
+
+
+@router.get('/announcements')
+def all_announcements(request: Request, user=Depends(require_student), db: Session = Depends(get_db)):
+    """2.11.6 (QW-6): the home shows the latest 3; every announcement for you is here."""
+    return render(request, 'student/announcements.html', user=user, announcements=announcements_for(db, user, limit=50))

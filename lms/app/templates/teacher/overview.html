@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% set title = 'Class overview' %}
+{% from '_macros.html' import badge %}
+{% block content %}
+<p class="small"><a href="/teacher">← Dashboard</a></p>
+<h1>Class overview</h1>
+<p class="muted">{{ n_students }} active student{{ 's' if n_students != 1 }} · {{ open_quizzes|length }} quiz{{ 'zes' if open_quizzes|length != 1 }} open now.</p>
+<h2>Graded quizzes</h2>
+<table><tr><th>Week</th><th>Quiz</th><th>State</th><th>Students</th><th>Mean</th><th>Median</th><th>To mark</th></tr>
+{% for q, state, s in stats %}<tr><td>{{ q.week }}</td><td><a href="/teacher/quiz/{{ q.id }}">{{ q.title }}</a></td><td>{{ badge(state) }}</td>
+<td>{{ s.students }}</td><td>{{ s.mean if s.mean is not none else '–' }}{{ '%' if s.mean is not none }}</td><td>{{ s.median if s.median is not none else '–' }}{{ '%' if s.median is not none }}</td><td>{{ s.pending or '' }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">No quizzes yet. Run a content sync.</td></tr>{% endfor %}</table>
+<h2>Every student, week by week</h2>
+<p class="muted small">Each cell: graded quiz % · practice attempts · assignments submitted/assigned. Green is 60% or more; amber means written answers wait for marking.</p>
+<div class="matrix"><table>
+<tr><th>Student</th>{% for w in weeks %}<th>W{{ w }}</th>{% endfor %}</tr>
+{% for s in students %}<tr><td><a href="/teacher/student/{{ s.id }}">{{ s.student_id or s.username }}</a> <span class="muted">{{ s.full_name|truncate(22) }}</span></td>
+{% for w in weeks %}{% set c = prog[s.id][w] %}
+<td class="{% if c.graded is not none %}{{ 'cell-pend' if c.graded_pending else ('cell-ok' if c.graded >= 60 else 'cell-low') }}{% endif %}">{{ (c.graded ~ '%') if c.graded is not none else '–' }} · {{ c.practice_n }} · {{ c.submitted }}/{{ c.tasks }}</td>
+{% endfor %}</tr>
+{% else %}<tr><td class="muted">No students yet. <a href="/teacher/students">Add students</a>.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

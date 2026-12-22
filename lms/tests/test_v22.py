@@ -365,7 +365,7 @@ def test_teacher_attention_and_idempotent_reminders(content, login, monkeypatch)
     assert n1 == 1 and n2 == 0                                                                    # once per student, only the one without a team
     notes = content.scalars(select(Notification)).all()
     assert [x.kind for x in notes] == ['team']
-    assert 'Reminder:' in login('a2').get('/student').text
+    assert 'Join a project team' in login('a2').get('/student').text or '>Reminder</span>' in login('a2').get('/student').text
 
 
 @pytest.mark.parametrize('name,on,absent', [
@@ -524,6 +524,8 @@ def test_qa_d11_d13_reminders_go_away_when_done_and_zero_days_is_off(content, lo
         assert automation.run(content) == 1
         content.commit()
     s = login('stu')
-    assert 'Reminder:' in s.get('/student').text
+    home = s.get('/student').text                                             # 2.11.7: the reminder is a To-do item (or a team card)
+    assert '>Reminder</span>' in home or 'reminder sent' in home or 'Project team required' in home
     s.post('/student/team/join', {'team': 'Team 01'})
-    assert 'Reminder:' not in s.get('/student').text                                              # done: the reminder is gone
+    home = s.get('/student').text
+    assert '>Reminder</span>' not in home and 'reminder sent' not in home and 'Project team required' not in home                                              # done: the reminder is gone

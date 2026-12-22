@@ -120,7 +120,7 @@ def test_builtin_assistant_works_with_no_provider(db, demo, login):
     a.post('/assistant/ask', {'q': 'এই সপ্তাহে আমার কোন কোন assignment জমা দিতে হবে?'})
     assert 'শেষ সময়' in a.get('/assistant').text or 'কোনো কাজ বাকি নেই' in a.get('/assistant').text
     assert 'Make my plan' in a.get('/assistant/plan').text
-    assert 'Plan my week' in a.get('/student').text and '✨ Summarise my day' in a.get('/student').text
+    assert 'href="/assistant/plan"' in a.get('/student').text and 'href="/assistant/summary"' in a.get('/student').text   # 2.11.7: in More
 
 
 # ---------------- keys, connection, isolation ----------------

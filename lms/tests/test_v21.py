@@ -419,11 +419,11 @@ def test_student_navigation_is_lms_only(content, login):
     for label in ('Home', 'Materials', 'Assignments', 'My progress', 'Discussions', 'Team', 'Course info'):
         assert f'>{label}</a>' in nav
     assert 'github' not in nav.lower() and 'Course website' not in nav
-    assert 'To do next' in page
+    assert '<h2>To do</h2>' in page                                           # 2.11.7: one To-do list
     tnav = login('teach').get('/teacher').text.split('<nav', 1)[1].split('</nav>', 1)[0]
     tpage = login('teach').get('/teacher').text                              # 2.11.3: the course website is in the course switcher
     assert 'Public course website' in tpage.split('</header>', 1)[0] and 'aria-current="page"' in tnav
-    assert 'Requires attention' in login('teach').get('/teacher').text        # 2.3 wording
+    assert 'Needs you now' in login('teach').get('/teacher').text            # 2.11.7 (QW-6) wording
 
 
 def test_course_dates_come_from_the_term(db, login):

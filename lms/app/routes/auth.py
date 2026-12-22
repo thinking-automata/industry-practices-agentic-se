@@ -76,6 +76,21 @@ def logout(request: Request):
     return RedirectResponse('/login', status_code=303)
 
 
+@router.get('/account')
+def account_page(request: Request, user=Depends(require_user)):
+    """2.11.6 (QW-6, S5): one My account page: password, notifications, the AI assistant, language, sign out everywhere."""
+    return render(request, 'account.html', user=user)
+
+
+@router.post('/account/signout-everywhere')
+def signout_everywhere(request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
+    user.session_version += 1                 # ends every session of this user, this one too
+    audit(db, request, user, 'sign_out_everywhere', f'user:{user.id}')
+    db.commit()
+    logout_session(request)
+    return RedirectResponse('/login', status_code=303)
+
+
 @router.get('/account/password')
 def password_page(request: Request, user=Depends(require_user)):
     return render(request, 'password.html', user=user)

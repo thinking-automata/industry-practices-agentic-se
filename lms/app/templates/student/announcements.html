@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% set title = 'Announcements' %}
+{% block content %}
+<p class="small"><a href="/student">← Home</a></p>
+<h1>Announcements</h1>
+{% for a in announcements %}<div class="announce"><h3>{{ a.title }}</h3><div class="prewrap">{{ a.body }}</div><div class="muted small">{{ a.author.full_name if a.author else '' }} · {{ a.created_at|dt }}</div></div>
+{% else %}<p class="muted">No announcements yet.</p>{% endfor %}
+{% endblock %}

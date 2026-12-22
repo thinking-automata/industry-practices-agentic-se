@@ -37,7 +37,7 @@
     <details class="tb-dd tb-userdd"><summary class="tb-avatar" aria-label="Account: {{ me.full_name }}" title="{{ me.full_name }}">{{ (me.full_name or me.username or '?')[:1]|upper }}</summary>
       <div class="tb-menu" role="menu"><p class="tb-who"><b>{{ me.full_name }}</b><br><span>{{ {'admin': 'Administrator', 'teacher': 'Teacher', 'student': 'Student'}[portal] }}{% if view_as %} · view as student{% endif %}</span></p>
         {% if n_portals > 1 %}<p class="tb-mh">Switch role</p><div class="tb-roles">{% if user.has('admin') %}<a role="menuitemradio" href="/admin" aria-checked="{{ 'true' if portal == 'admin' else 'false' }}">Admin</a>{% endif %}{% if user.is_grader %}<a role="menuitemradio" href="/teacher" aria-checked="{{ 'true' if portal == 'teacher' else 'false' }}">Teacher</a>{% endif %}{% if user.is_student %}<a role="menuitemradio" href="/student" aria-checked="{{ 'true' if portal == 'student' and not view_as else 'false' }}">Student</a>{% endif %}</div>{% endif %}
-        <a role="menuitem" href="/account/email">Email preferences</a><a role="menuitem" href="/account/password">Password</a><a role="menuitem" href="/assistant/settings">My AI assistant</a>
+        <a role="menuitem" href="/account">My account</a>
         <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button role="menuitem" class="tb-logout">Log out</button></form></div></details>{% elif user %}
     <form method="post" action="/logout" class="tb-plainform"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tb-outline">Log out</button></form>{% endif %}
   </div>
@@ -47,19 +47,21 @@
 {% macro tab(href, label, match=None) %}<a href="{{ href }}"{% if path == href or (match and path.startswith(match)) %} aria-current="page" class="active"{% endif %}>{{ label }}</a>{% endmacro %}
 {% set tabs = [] %}{% set more = [] %}
 {% if portal == 'admin' and user.has('admin') %}
-  {% set tabs = [('/admin', 'Home', None), ('/admin/people', 'People', '/admin/people'), ('/admin/courses', 'Courses', '/admin/courses'), ('/admin/terms', 'Terms', None), ('/admin/notify', 'Notify', '/admin/notify'), ('/admin/feedback', 'Feedback', '/admin/feedback')] %}
-  {% set more = [('/admin/bulk', 'Bulk setup', '/admin/bulk'), ('/admin/audit', 'Audit log', None), ('/admin/demo', 'Demo Centre', '/admin/demo'), ('/admin/architecture', 'Architecture', None), ('/admin/system/grid', 'Live grid', '/admin/system/grid')] %}
+  {# 2.11.6 (QW-6, S3): six daily items; Architecture, Live grid, Jobs and Demo Centre are on System #}
+  {% set tabs = [('/admin', 'Home', None), ('/admin/people', 'People', '/admin/people'), ('/admin/courses', 'Courses & terms', '/admin/courses'), ('/admin/notify', 'Notify', '/admin/notify'), ('/admin/audit', 'Audit', '/admin/audit'), ('/admin/system', 'System', '/admin/system')] %}
+  {% set more = [('/admin/terms', 'Terms', '/admin/terms'), ('/admin/feedback', 'Feedback', '/admin/feedback'), ('/admin/bulk', 'Bulk setup', '/admin/bulk')] %}
 {% elif portal in ('teacher', 'admin') and user.is_grader and course %}
   {% set tabs = [('/teacher', 'Dashboard', None), ('/teacher/students', 'Students', '/teacher/student')]
      + ([('/teacher/teams', 'Teams', '/teacher/teams')] if feature('teams') else []) + ([('/teacher/quizzes', 'Quizzes', '/teacher/quiz')] if feature('quizzes') else [])
      + ([('/teacher/tasks', 'Assignments', '/teacher/task')] if feature('assignments') else []) + [('/teacher/grading', 'Grading', '/teacher/gradi')]
      + ([('/teacher/forms', 'Reflections & forms', '/teacher/f')] if feature('reflections') or feature('templates') or feature('peer_feedback') else []) %}
-  {% set more = ([('/discussions', 'Discussions', '/discussions')] if feature('discussions') else []) + [('/teacher/announcements', 'Announcements', '/teacher/announcements'), ('/teacher/analysis', 'Analytics', '/teacher/analysis'), ('/teacher/replies', 'Replies', '/teacher/replies'), ('/materials', 'Materials', '/materials'), ('/teacher/course', 'Course setup', '/teacher/course')] %}
+  {% set more = ([('/discussions', 'Discussions', '/discussions')] if feature('discussions') else []) + [('/teacher/announcements', 'Announcements', '/teacher/announcements'), ('/teacher/analysis', 'Analytics', '/teacher/analysis'), ('/teacher/replies', 'Replies', '/teacher/replies'), ('/materials', 'Materials', '/materials'), ('/teacher/course', 'Course setup', '/teacher/course'), ('/assistant/summary', 'Summarise my day', None)] %}
 {% elif (user.is_student or view_as) and course %}
   {% set tabs = [('/student', 'Home', None)] + ([('/materials', 'Materials', '/materials')] if feature('materials') else []) + ([('/student/tasks', 'Assignments', '/student/task')] if feature('assignments') else [])
      + ([('/student/team', 'Team', '/team')] if feature('teams') else []) + [('/student/feedback', 'Feedback', '/student/feedback')] %}
   {% set more = [('/timeline', 'Timeline', None)] + ([('/reflections', 'Reflections & forms', '/forms')] if feature('reflections') else []) + ([('/discussions', 'Discussions', '/discussions')] if feature('discussions') else [])
-     + [('/feedback', 'Peer feedback', '/feedback'), ('/student/progress', 'My progress', None), ('/student/course', 'Course info', None)] %}
+     + [('/feedback', 'Peer feedback', '/feedback'), ('/student/progress', 'My progress', None), ('/student/course', 'Course info', None),
+        ('/assistant/plan', 'Plan my week', None), ('/assistant/summary', 'Summarise my day', None)] %}
 {% endif %}
 {% if tabs %}<nav class="maintabs" aria-label="Main">{% for h, l, m in tabs %}{{ tab(h, l, m) }}{% endfor %}
   {% if more %}<details class="tb-dd tabs-more"><summary{% if more|selectattr(0, 'equalto', path)|list %} class="active"{% endif %}>More <span aria-hidden="true">▾</span></summary><div class="tb-menu" role="menu">{% for h, l, m in more %}{{ tab(h, l, m) }}{% endfor %}</div></details>{% endif %}
