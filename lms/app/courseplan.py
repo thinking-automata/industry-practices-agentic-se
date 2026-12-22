@@ -57,6 +57,21 @@ def build(db, course_id):
             font = 'DejaVu'
             break
 
+    # 2.11.5: Bangla in the plan (Noto Sans Bengali as a fallback font, shaped with HarfBuzz when uharfbuzz is installed)
+    nb = os.path.join(STATIC, 'fonts', 'NotoSansBengali-Regular.ttf')
+    if font == 'DejaVu' and os.path.exists(nb):
+        try:
+            pdf.add_font('NotoBengali', '', nb)
+            pdf.add_font('NotoBengali', 'B', os.path.join(STATIC, 'fonts', 'NotoSansBengali-SemiBold.ttf'))
+            pdf.set_fallback_fonts(['NotoBengali'], exact_match=False)
+            try:
+                import uharfbuzz  # noqa: F401
+                pdf.set_text_shaping(True)
+            except ImportError:
+                pass
+        except Exception:
+            pass
+
     def txt(v):
         v = str(v if v is not None else '')
         return v if font == 'DejaVu' else v.encode('latin-1', 'replace').decode('latin-1')

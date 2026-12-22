@@ -293,7 +293,7 @@ def test_ai_batch_on_task_publishes_only_on_accept(content, login, fake_ai):
     content.expire_all()
     sub = content.query(Submission).one()
     assert sub.ai_score == 1.5 and sub.grade is None
-    assert '1.5' not in s.get(f'/student/task/{task.id}').text.split('My submission')[1]
+    assert '1.5' not in s.get(f'/student/task/{task.id}').text.split('My submission')[1].split('<footer')[0]   # not the version number
     t.get(f'/teacher/task/{task.id}/ai-review')
     t.post(f'/teacher/task/{task.id}/ai-review', {'publish': '1', f'grade_{sub.id}': '1.5', f'fb_{sub.id}': 'Good.'})
     assert '1.5 / 2' in s.get(f'/student/task/{task.id}').text

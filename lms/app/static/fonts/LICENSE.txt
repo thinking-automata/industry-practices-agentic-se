@@ -3,3 +3,7 @@ These files are static Latin subsets (weights 400 and 600) made with fontTools f
 
 JetBrains Mono (https://www.jetbrains.com/lp/mono/) by JetBrains, licensed under the SIL Open Font License 1.1. The file
 jetbrains-mono-400.woff2 is a Latin subset (Regular) made with fontTools for code blocks in the LMS.
+
+Noto Sans Bengali v3.011 (https://github.com/notofonts/bengali, release NotoSansBengali-v3.011) by the Noto Project Authors,
+licensed under the SIL Open Font License 1.1 (full text: OFL-NotoSansBengali.txt). noto-sans-bengali-400/600.woff2 are
+Bengali-block subsets (Regular, SemiBold; unhinted; all layout features kept for correct shaping) made with fontTools.

@@ -1,6 +1,6 @@
 /* House style of the course website (portal/server.py): light ash, white paper, serif headings, hairlines, one navy accent. */
-:root{color-scheme:light;--bg:#EEF0F2;--paper:#FFFFFF;--fg:#22262B;--muted:#5C636B;--line:#C5CAD0;--accent:#1F3A5F;--ok:#2F6B3A;--bad:#8B2A2A;--warn:#7A5A12;--card:#F8F9FA;--serif:Georgia,"Times New Roman",serif}
-*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,"Segoe UI",Arial,sans-serif}
+:root{color-scheme:light;--bg:#EEF0F2;--paper:#FFFFFF;--fg:#22262B;--muted:#5C636B;--line:#C5CAD0;--accent:#1F3A5F;--ok:#2F6B3A;--bad:#8B2A2A;--warn:#7A5A12;--card:#F8F9FA;--serif:Georgia,"Times New Roman","Noto Sans Bengali",serif}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,"Segoe UI",Arial,"Noto Sans Bengali","Kohinoor Bangla","Nirmala UI",sans-serif}
 .brandbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 24px;background:var(--paper);border-bottom:1px solid var(--line)}
 .brandbar img{height:40px;width:auto} .brandbar .mbstu{display:flex;align-items:center;gap:10px;font-family:var(--serif);color:var(--muted);font-size:15px}
 nav{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding:8px 24px;border-bottom:1px solid var(--line);background:var(--card)}
@@ -590,3 +590,7 @@ nav.bottombar{display:none}
 .notifprefs table{width:100%}.notifprefs td{text-align:center}.notifprefs th[scope=row]{font-weight:600;text-align:left}
 .g-pref{display:flex;justify-content:space-between;gap:8px}.g-pref select{background:#11151C;color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:6px;font-size:12.5px;padding:2px 4px;margin:0}
 .g-prefs{grid-template-columns:1fr}
+
+/* 2.11.5 Noto Sans Bengali (OFL, self-hosted): loaded only when Bangla characters are on the page (unicode-range) */
+@font-face{font-family:'Noto Sans Bengali';font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/noto-sans-bengali-400.woff2) format('woff2');unicode-range:U+0980-09FF,U+200C-200D,U+25CC}
+@font-face{font-family:'Noto Sans Bengali';font-style:normal;font-weight:600 700;font-display:swap;src:url(/static/fonts/noto-sans-bengali-600.woff2) format('woff2');unicode-range:U+0980-09FF,U+200C-200D,U+25CC}
