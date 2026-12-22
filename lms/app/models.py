@@ -668,6 +668,28 @@ class ConversationMessage(Base):
     author: Mapped[User | None] = relationship(foreign_keys=[author_id])
 
 
+class CourseResource(Base):
+    """2.12.1 (Q-6): a file or a link a teacher adds to a week (no Git needed). kind: file | link | video (YouTube) | drive.
+    Files live under UPLOAD_DIR/_materials/<course>/; only pdf, pptx, docx, images and zip, checked by content. Students mark
+    them done (ProgressMark key res:<id>); required ones are in the week's steps and the To-do list. Removing hides (active)."""
+    __tablename__ = 'course_resources'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey('courses.id', ondelete='CASCADE'), index=True)
+    week: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(8))
+    title: Mapped[str] = mapped_column(String(200))
+    url: Mapped[str | None] = mapped_column(String(500))
+    original_name: Mapped[str | None] = mapped_column(String(255))
+    stored_name: Mapped[str | None] = mapped_column(String(255))
+    size: Mapped[int | None] = mapped_column(Integer)
+    sha256: Mapped[str | None] = mapped_column(String(64))
+    required: Mapped[bool] = mapped_column(Boolean, default=False)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class ThreadMark(Base):
     """2.11.6 (QW-5): one student's "Same question" (+1) or Follow on a thread; one of each per user and thread."""
     __tablename__ = 'thread_marks'

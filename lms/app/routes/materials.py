@@ -68,8 +68,12 @@ def materials_index(request: Request, user=Depends(require_user), db: Session = 
             has = True
             data = {'extra': [], 'units': [{'url': f'/materials/week/{w}', 'title': f'Week {w}: {wc[str(w)]["title"]}', 'open': _p.week_open(w),
                                             'pages': []} for w in sorted(int(k) for k in wc) if staff or _p.week_open(w)]}
+    from .. import resources as _RS                         # 2.12.1 (Q-6): files and links added in the LMS
+    from .. import policy as _p
+    ups = [r for r in _RS.for_course(db, request.state.course_id) if staff or _p.week_open(r.week)]
+    uploads = [(w, [r for r in ups if r.week == w]) for w in sorted({r.week for r in ups})]
     return render(request, 'materials/index.html', title='Learning materials', has=has, staff=staff, units=data['units'],
-                  extra=data['extra'], course_page='/teacher/course' if staff else '/student/course')
+                  extra=data['extra'], course_page='/teacher/course' if staff else '/student/course', uploads=uploads, describe=_RS.describe)
 
 
 def _crumbs(rel, title):

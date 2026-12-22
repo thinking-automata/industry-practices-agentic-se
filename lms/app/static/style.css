@@ -625,3 +625,4 @@ nav.bottombar{display:none}
 /* 2.12.0 (Q-1): filter tabs on the Messages queue */
 .subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}.subtabs a{padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);text-decoration:none;min-height:24px}
 .subtabs a.active{background:#11151C;color:#fff;border-color:#11151C}
+.reslist li{padding:6px 0;border-bottom:1px solid var(--line)}.reslist li:last-child{border-bottom:0}.reslist form.inline{display:inline}

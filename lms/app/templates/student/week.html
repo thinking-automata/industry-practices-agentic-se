@@ -8,6 +8,11 @@
 <ol class="steps">{% for x in steps %}<li class="{{ 'done' if x.done }}"><span class="tick" aria-hidden="true">{{ '✓' if x.done else '○' }}</span> <a href="{{ x.url }}">{{ x.title }}</a>{% if x.due %} <span class="small muted">· due {{ x.due|dt }}</span>{% endif %}
 <span class="sr-only">{{ 'done' if x.done else 'not done yet' }}</span>
 {% if x.mark %}<form class="inline" method="post" action="/student/week/{{ week }}/mark"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="key" value="{{ x.mark }}">{% if x.done %}<input type="hidden" name="undo" value="1">{% endif %}<button class="linkbtn small">{{ 'Mark as not done' if x.done else 'Mark as done' }}</button></form>{% endif %}</li>{% endfor %}</ol></div>{% endif %}
+{% if resources %}<section class="card" aria-labelledby="res_h"><h2 id="res_h">Files and links</h2>
+<ul class="plain reslist">{% for r in resources %}{% set k = 'res:' ~ r.id %}<li><a href="/resource/{{ r.id }}"{% if r.kind != 'file' %} rel="noopener noreferrer" target="_blank"{% endif %}>{{ r.title }}</a>
+<span class="small muted">· {{ describe(r) }}{% if r.kind == 'file' and r.size and r.size >= big %} · large file: use Wi-Fi if you can{% endif %}</span>
+{% if r.required %}<span class="badge open">Required</span>{% else %}<span class="badge">Optional</span>{% endif %}{% if k in res_done %} <span class="badge ok">Done</span>{% endif %}
+<form class="inline" method="post" action="/student/week/{{ week }}/mark"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="key" value="{{ k }}">{% if k in res_done %}<input type="hidden" name="undo" value="1">{% endif %}<button class="linkbtn small">{{ 'Mark as not done' if k in res_done else 'Mark as done' }}</button></form></li>{% endfor %}</ul></section>{% endif %}
 {% if more %}<details class="card"><summary>More about this week (details, homework, streams, slides)</summary><ul>{% for x in more %}<li><a href="{{ x.url }}">{{ x.label }}</a></li>{% endfor %}</ul></details>{% endif %}
 <h2>Graded quiz</h2>
 {% for r in graded %}

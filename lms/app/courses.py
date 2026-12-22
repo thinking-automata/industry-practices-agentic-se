@@ -170,6 +170,11 @@ def clone(db: Session, src: Course, term: Term, code=None, keep_faculty=True, ta
                     set_no=q.set_no, title=q.title, content=q.content, content_hash=q.content_hash, source_path=q.source_path,
                     is_sample=q.is_sample, present=True, locked=True, max_attempts=q.max_attempts, show_results=q.show_results,
                     release_level=q.release_level))
+    from .models import CourseResource                     # 2.12.1 (Q-6): files and links go with the course (same stored file)
+    for r in db.scalars(select(CourseResource).where(CourseResource.course_id == src.id, CourseResource.active.is_(True))):
+        db.add(CourseResource(course_id=c.id, week=r.week, kind=r.kind, title=r.title, url=r.url, original_name=r.original_name,
+                              stored_name=r.stored_name, size=r.size, sha256=r.sha256, required=r.required, position=r.position,
+                              created_by=r.created_by))
     if keep_faculty:
         for m in db.scalars(select(CourseMember).where(CourseMember.course_id == src.id, CourseMember.role.in_(('faculty', 'ta')))):
             db.add(CourseMember(course_id=c.id, user_id=m.user_id, role=m.role))

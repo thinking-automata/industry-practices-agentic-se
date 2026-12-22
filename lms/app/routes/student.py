@@ -74,9 +74,11 @@ def dashboard(request: Request, user=Depends(require_student), db: Session = Dep
                                .order_by(TeamTask.due_at.is_(None), TeamTask.due_at).limit(5))) if my_team and policy.feature('workspace') else []
     nxt = _next_activity(overdue, invites, needs_team and policy.feature('teams'), _teams.deadline(tr), quiz_todo, forms_todo, peer_todo, upcoming, my_tasks, meeting)
     home = _home_extras(db, user, tr, my_team, needs_team and policy.feature('teams'))
+    from .. import resources as _resources                 # 2.12.1 (Q-6)
     todo = _todo_groups(t, overdue, invites, needs_team and policy.feature('teams') and not home.get('team'), _teams.deadline(tr), quiz_todo,
                         forms_todo, peer_todo, my_tasks, meeting, upcoming, sum(1 for f in feedback if not f.read_at), home,
-                        [n for n in _auto.unread(db, user) if n.kind not in ('team_invite', 'team_answer')])
+                        [n for n in _auto.unread(db, user) if n.kind not in ('team_invite', 'team_answer')],
+                        materials=_resources.required_todo(db, user, cid()) if policy.feature('materials') else ())
     from .. import convos as _convos                       # 2.12.0 (Q-1)
     return render(request, 'student/dashboard.html', user=user, unread_msgs=_convos.unread_for_student(db, user, cid()), prog=prog, overdue=overdue, quiz_todo=quiz_todo, invites=invites,
                   home=home, todo_groups=todo, my_team=my_team,
@@ -87,7 +89,7 @@ def dashboard(request: Request, user=Depends(require_student), db: Session = Dep
 
 
 def _todo_groups(t, overdue, invites, needs_team, team_deadline, quiz_todo, forms_todo, peer_todo, my_tasks, meeting, upcoming, unread, home,
-                 reminders=()):
+                 reminders=(), materials=()):
     """2.11.6 (QW-6, S1): ONE To-do list for the student home, grouped Overdue / This week / Later. Each item: badge, title, url,
     when (or None), note, new (changed since the last visit). Items without a date that you can act on now count as This week."""
     from datetime import timedelta
@@ -114,6 +116,8 @@ def _todo_groups(t, overdue, invites, needs_team, team_deadline, quiz_todo, form
         add('Meeting', meeting.title, f'/team/meetings/{meeting.id}', meeting.starts_at)
     for x in upcoming:
         add('Assignment', x.title, f'/student/task/{x.id}', x.due_at)
+    for r in materials:                     # 2.12.1 (Q-6): required files and links not marked done
+        add('Material', r.title, f'/student/week/{r.week}', note='required')
     if unread:
         add('Feedback', f'{unread} new feedback note' + ('s' if unread > 1 else ''), '/student/feedback')
     urls = {i['url'] for i in items}
@@ -219,11 +223,14 @@ def week_page(week: int, request: Request, user=Depends(require_student), db: Se
     subs = {s.task_id: s for s in db.scalars(select(Submission).where(Submission.user_id == user.id))}
     feedback = list(db.scalars(select(Feedback).where(Feedback.course_id == cid(), Feedback.student_id == user.id, Feedback.week == week).order_by(Feedback.created_at.desc())))
     steps = week_steps(db, user, week, rows, tasks, subs)
+    from .. import resources as _RS                        # 2.12.1 (Q-6): files and links teachers added to this week
+    resources = _RS.for_course(db, cid(), week) if policy.feature('materials') else []
     from .. import materials as _M
     return render(request, 'student/week.html', user=user, week=week, graded=[r for r in rows if r['quiz'].kind == 'graded'],
                   practice=[r for r in rows if r['quiz'].kind == 'practice'], tasks=tasks, subs=subs, feedback=feedback, steps=steps,
                   done=sum(1 for x in steps if x['done']), purpose=_week_purpose(week) if _has_materials(db) else _own_purpose(db, week),
-                  more=_M.unit_pages(week) if _has_materials(db) else _own_pages(db, week))
+                  more=_M.unit_pages(week) if _has_materials(db) else _own_pages(db, week),
+                  resources=resources, res_done=_RS.done_keys(db, user, cid()), describe=_RS.describe, big=_RS.BIG)
 
 
 def _own_purpose(db, week):
@@ -270,6 +277,11 @@ def week_steps(db, user, week, rows, tasks, subs):
         key = f'read:week-{week:02d}'
         steps.append({'title': f'Read the {unit_name()} {week} overview', 'url': f'/materials/weeks/week-{week:02d}/README.md', 'done': key in marks,
                       'mark': key, 'action': 'Read'})
+    if policy.feature('materials'):                         # 2.12.1 (Q-6): required files and links are steps
+        from .. import resources as _RS
+        for r in _RS.for_course(db, cid(), week):
+            if r.required:
+                steps.append({'title': r.title, 'url': f'/resource/{r.id}', 'done': _RS.mark_key(r) in marks, 'mark': _RS.mark_key(r), 'action': 'Open'})
     if policy.feature('teams') and week == 1 or (policy.feature('teams') and not _teams.team_of(db, user.id) and _teams.formation_state(_teams.rules(db)) == 'open'):
         inteam = bool(_teams.team_of(db, user.id))
         steps.append({'title': 'Join your team', 'url': '/student/team', 'done': inteam, 'action': 'Choose a team' if not inteam else 'Open team'})
@@ -303,8 +315,13 @@ def unit_name():
 @router.post('/week/{week}/mark')
 def week_mark(week: int, request: Request, key: str = Form(''), undo: str = Form(''), user=Depends(require_student), db: Session = Depends(get_db)):
     from ..models import ProgressMark
-    if not key.startswith('read:') or len(key) > 120:
+    if not key.startswith(('read:', 'res:')) or len(key) > 120:
         raise HTTPException(400)
+    if key.startswith('res:'):                              # 2.12.1 (Q-6): only a file or link of this course and week
+        from ..models import CourseResource
+        r = db.get(CourseResource, int(key[4:])) if key[4:].isdigit() else None
+        if r is None or r.course_id != cid() or r.week != week or not r.active:
+            raise HTTPException(404)
     m = db.scalar(select(ProgressMark).where(ProgressMark.course_id == cid(), ProgressMark.user_id == user.id, ProgressMark.key == key))
     if undo and m:
         db.delete(m)

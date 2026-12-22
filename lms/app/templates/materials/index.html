@@ -1,9 +1,12 @@
 {% extends 'base.html' %}
 {% block content %}
 <h1>Learning materials</h1>
-{% if not has %}
+{% if staff %}<p><a class="btn small" href="/teacher/materials">Add files and links to a week</a></p>{% endif %}
+{% if uploads %}<section class="card" aria-labelledby="up_h"><h2 id="up_h">Files and links</h2>
+{% for w, rows in uploads %}<h3>{{ unit(w) }}</h3><ul class="plain reslist">{% for r in rows %}<li><a href="/resource/{{ r.id }}"{% if r.kind != 'file' %} rel="noopener noreferrer" target="_blank"{% endif %}>{{ r.title }}</a> <span class="small muted">· {{ describe(r) }}</span>{% if r.required %} <span class="badge open">Required</span>{% endif %}</li>{% endfor %}</ul>{% endfor %}</section>{% endif %}
+{% if not has and not uploads %}
 <p class="muted">Your teacher has not added learning materials here yet. Course information is on the <a href="{{ course_page }}">Course page</a>.</p>
-{% else %}
+{% elif has %}
 <p class="muted">Each week's overview, homework, details and the two streams. Start with the week's overview.</p>
 {% if extra %}<p class="mat-extra">{% for e in extra %}<a class="btn secondary small" href="{{ e.url }}">{{ e.label }}</a> {% endfor %}</p>{% endif %}
 <h2>{{ unit(1, titled=False).rsplit(' ', 1)[0] }}s</h2>
