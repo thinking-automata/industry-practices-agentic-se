@@ -2,40 +2,40 @@
 {% from '_macros.html' import badge, question_input %}
 {% block content %}
 <h1>{{ quiz.title }}</h1>
-{% if quiz.is_sample %}<p><span class="sample">Sample set: it tests the question types; the real practice sets come later.</span></p>{% endif %}
-{% if preview %}<p class="note">Teacher preview: this is what students see. Nothing here is recorded.</p>{% endif %}
-<p class="muted">{{ 'Graded quiz' if quiz.kind == 'graded' else 'Practice set (does not count towards your grade)' }} · {{ unit(quiz.week) }}
-{% if quiz.content.time_limit_minutes %} · time limit {{ quiz.content.time_limit_minutes }} minutes{% endif %}
-{% if quiz.content.pass_mark %} · pass mark {{ quiz.content.pass_mark }}%{% endif %}</p>
+{% if quiz.is_sample %}<p><span class="sample">{{ _('Sample set: it tests the question types; the real practice sets come later.') }}</span></p>{% endif %}
+{% if preview %}<p class="note">{{ _('Teacher preview: this is what students see. Nothing here is recorded.') }}</p>{% endif %}
+<p class="muted">{{ _('Graded quiz') if quiz.kind == 'graded' else _('Practice set (does not count towards your grade)') }} · {{ unit(quiz.week) }}
+{% if quiz.content.time_limit_minutes %} {{ _('· time limit') }} {{ quiz.content.time_limit_minutes }} {{ _('minutes') }}{% endif %}
+{% if quiz.content.pass_mark %} {{ _('· pass mark') }} {{ quiz.content.pass_mark }}%{% endif %}</p>
 
 {% if questions %}
-  {% if attempt %}<p class="note">Attempt {{ attempt.number }} started {{ attempt.started_at|dt }}.{% if deadline %} Time ends at <b>{{ deadline|dt }}</b>: then your answers are submitted automatically.{% endif %}
-  Your answers are saved as you go. Answer every question, then press Submit once. Do not open this quiz in two tabs.</p>
-  <p class="quizbar" id="quizbar" aria-live="polite">{% if deadline %}<span>Time left: <b id="quiz-left">…</b></span> · {% endif %}<span id="quiz-saved">{% if attempt.saved_at %}Answers saved {{ attempt.saved_at|dt }}{% else %}Not saved yet{% endif %}</span></p>
-  {% elif not preview %}<p class="note">Practice attempt {{ used + 1 }} of {{ allowed }}. You see your score and explanations straight away.</p>{% endif %}
+  {% if attempt %}<p class="note">{{ _('Attempt') }} {{ attempt.number }} {{ _('started') }} {{ attempt.started_at|dt }}.{% if deadline %} {{ _('Time ends at') }} <b>{{ deadline|dt }}</b>{{ _(': then your answers are submitted automatically.') }}{% endif %}
+  {{ _('Your answers are saved as you go. Answer every question, then press Submit once. Do not open this quiz in two tabs.') }}</p>
+  <p class="quizbar" id="quizbar" aria-live="polite">{% if deadline %}<span>{{ _('Time left:') }} <b id="quiz-left">…</b></span> · {% endif %}<span id="quiz-saved">{% if attempt.saved_at %}{{ _('Answers saved') }} {{ attempt.saved_at|dt }}{% else %}{{ _('Not saved yet') }}{% endif %}</span></p>
+  {% elif not preview %}<p class="note">{{ _('Practice attempt') }} {{ used + 1 }} {{ _('of') }} {{ allowed }}{{ _('. You see your score and explanations straight away.') }}</p>{% endif %}
   <form method="post" action="{{ action }}"{% if attempt and save_url %} id="quizform" data-save="{{ save_url }}"{% if deadline %} data-deadline="{{ deadline.isoformat() }}"{% endif %}{% endif %}>
     <input type="hidden" name="csrf" value="{{ csrf }}">
     {% for p in questions %}{{ question_input(quiz, p, loop.index, attempt) }}{% endfor %}
-    {% if not preview %}<p><button class="btn">Submit my answers</button></p>{% endif %}
+    {% if not preview %}<p><button class="btn">{{ _('Submit my answers') }}</button></p>{% endif %}
   </form>
 {% else %}
-  <p>{{ badge(state) }} · attempts used {{ used }} of {{ allowed }}{% if quiz.opens_at %} · opens {{ quiz.opens_at|dt }}{% endif %}{% if quiz.closes_at %} · closes {{ quiz.closes_at|dt }}{% endif %}</p>
-  {% if state == 'locked' %}<p>This quiz is locked. Your teacher unlocks it in class.</p>
-  {% elif state == 'not_open' %}<p>This quiz opens {{ quiz.opens_at|dt }}.</p>
-  {% elif state == 'closed' %}<p>This quiz has closed.</p>{% endif %}
-  {% for a in attempts %}<p><a href="/student/attempt/{{ a.id }}">Attempt {{ a.number }}</a>: {% if a.status == 'voided' %}<span class="badge voided">Voided</span>{% elif a.status == 'in_progress' %}in progress{% elif visible %}{{ a.score|num }} / {{ a.max_score|num }} ({{ a.percent }}%){% else %}submitted, awaiting release{% endif %}</p>{% endfor %}
+  <p>{{ badge(state) }} {{ _('· attempts used') }} {{ used }} {{ _('of') }} {{ allowed }}{% if quiz.opens_at %} {{ _('· opens') }} {{ quiz.opens_at|dt }}{% endif %}{% if quiz.closes_at %} {{ _('· closes') }} {{ quiz.closes_at|dt }}{% endif %}</p>
+  {% if state == 'locked' %}<p>{{ _('This quiz is locked. Your teacher unlocks it in class.') }}</p>
+  {% elif state == 'not_open' %}<p>{{ _('This quiz opens') }} {{ quiz.opens_at|dt }}.</p>
+  {% elif state == 'closed' %}<p>{{ _('This quiz has closed.') }}</p>{% endif %}
+  {% for a in attempts %}<p><a href="/student/attempt/{{ a.id }}">{{ _('Attempt') }} {{ a.number }}</a>: {% if a.status == 'voided' %}<span class="badge voided">{{ _('Voided') }}</span>{% elif a.status == 'in_progress' %}{{ _('in progress') }}{% elif visible %}{{ a.score|num }} / {{ a.max_score|num }} ({{ a.percent }}%){% else %}{{ _('submitted, awaiting release') }}{% endif %}</p>{% endfor %}
   {% if state == 'open' and quiz.kind == 'graded' %}
     {% set resume = attempts|selectattr('status', 'equalto', 'in_progress')|list %}
     {% if resume or used < allowed %}
     <div class="card">
-      {% if not resume %}<p>You have <b>{{ allowed - used }}</b> attempt{{ 's' if allowed - used > 1 }} left. Starting an attempt uses it, even if you do not submit.</p>{% endif %}
+      {% if not resume %}<p>{{ _('You have') }} <b>{{ allowed - used }}</b> {{ _('attempt') }}{{ en_s(allowed - used > 1) }} {{ _('left. Starting an attempt uses it, even if you do not submit.') }}</p>{% endif %}
       <form method="post" action="/student/quiz/{{ quiz.id }}/start"><input type="hidden" name="csrf" value="{{ csrf }}">
-      <button class="btn">{{ 'Continue my attempt' if resume else 'Start the quiz' }}</button></form>
+      <button class="btn">{{ _('Continue my attempt') if resume else _('Start the quiz') }}</button></form>
     </div>
-    {% else %}<p>You have used all your attempts.</p>{% endif %}
-  {% elif state == 'open' %}<p>You have used all {{ allowed }} practice attempts for this set.</p>{% endif %}
+    {% else %}<p>{{ _('You have used all your attempts.') }}</p>{% endif %}
+  {% elif state == 'open' %}<p>{{ _('You have used all') }} {{ allowed }} {{ _('practice attempts for this set.') }}</p>{% endif %}
 {% endif %}
-<p><a href="{{ '/teacher/quiz/' ~ quiz.id if preview else '/student/week/' ~ quiz.week }}">← Back</a>{% if not preview %} · <a href="/messages/new?about=quiz:{{ quiz.id }}">Ask your teacher about this</a>{% endif %}</p>
+<p><a href="{{ '/teacher/quiz/' ~ quiz.id if preview else '/student/week/' ~ quiz.week }}">{{ _('← Back') }}</a>{% if not preview %} · <a href="/messages/new?about=quiz:{{ quiz.id }}">{{ _('Ask your teacher about this') }}</a>{% endif %}</p>
 {% if attempt and save_url %}<script type="application/json" id="quiz-draft">{{ draft|tojson }}</script>
 <script src="{{ asset('quiz.js') }}" defer></script>{% endif %}
 {% endblock %}

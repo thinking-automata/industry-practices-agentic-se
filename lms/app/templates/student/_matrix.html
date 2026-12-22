@@ -1,17 +1,17 @@
 {# The seat matrix, shared by every entry point (2.3). interactive: radio buttons to choose a free place (students without a team
    in an open course); otherwise a read-only picture with your own place marked. #}
 <div class="matrixtools small">
-<label for="teamsearch" class="plain">Search teams</label> <input type="search" id="teamsearch" class="teamsearch" placeholder="Team name" autocomplete="off">
-<label class="plain"><input type="checkbox" id="onlyfree"> Only teams with free places</label></div>
-<p class="seatkey small" aria-hidden="true"><span class="seat free"></span> Free <span class="seat taken"></span> Taken <span class="seat you"></span> Your place
-<span class="seat locked"></span> Locked{% if interactive %} <span class="seat sel"></span> Your choice{% endif %}</p>
-<div class="seatgrid"{% if interactive %} data-live="/student/team/matrix.json"{% endif %} role="list" aria-label="Teams and their places">
+<label for="teamsearch" class="plain">{{ _('Search teams') }}</label> <input type="search" id="teamsearch" class="teamsearch" placeholder="{{ _('Team name') }}" autocomplete="off">
+<label class="plain"><input type="checkbox" id="onlyfree"> {{ _('Only teams with free places') }}</label></div>
+<p class="seatkey small" aria-hidden="true"><span class="seat free"></span> {{ _('Free') }} <span class="seat taken"></span> {{ _('Taken') }} <span class="seat you"></span> {{ _('Your place') }}
+<span class="seat locked"></span> {{ _('Locked') }}{% if interactive %} <span class="seat sel"></span> {{ _('Your choice') }}{% endif %}</p>
+<div class="seatgrid"{% if interactive %} data-live="/student/team/matrix.json"{% endif %} role="list" aria-label="{{ _('Teams and their places') }}">
 {% for t in matrix %}<div class="seatrow{{ ' full' if t.full }}{{ ' lockedrow' if t.locked }}{{ ' mine' if t.mine }}" data-team="{{ t.name }}" role="listitem">
-<span class="tname">{{ t.name }}{% if t.mine %} <span class="badge">your team</span>{% endif %}</span>
-<span class="places">{% for p in t.places %}{% if p == 'free' and interactive %}<label class="seat free" title="{{ t.name }}, place {{ loop.index }}: free"><input type="radio" name="team" value="{{ t.name }}" required aria-label="{{ t.name }}, place {{ loop.index }}, free"></label>{% else %}<span class="seat {{ p }}" role="img" aria-label="{{ t.name }}, place {{ loop.index }}, {{ {'free': 'free', 'taken': 'taken', 'you': 'your place', 'locked': 'locked'}[p] }}" title="{{ {'free': 'Free', 'taken': 'Taken', 'you': 'Your place', 'locked': 'Locked'}[p] }}"></span>{% endif %}{% endfor %}</span>
-<span class="small muted tstate">{% if t.locked %}locked{% elif t.full %}full{% else %}{{ t.free }} free{% endif %}{% if t.pending %} · {{ t.pending }} invitation{{ 's' if t.pending > 1 }} pending{% endif %}</span>
+<span class="tname">{{ t.name }}{% if t.mine %} <span class="badge">{{ _('your team') }}</span>{% endif %}</span>
+<span class="places">{% for p in t.places %}{% if p == 'free' and interactive %}<label class="seat free" title="{{ t.name }}, {{ _('place') }} {{ loop.index }}: {{ _('free') }}"><input type="radio" name="team" value="{{ t.name }}" required aria-label="{{ t.name }}, {{ _('place') }} {{ loop.index }}, {{ _('free') }}"></label>{% else %}<span class="seat {{ p }}" role="img" aria-label="{{ t.name }}, {{ _('place') }} {{ loop.index }}, {{ {'free': _('free'), 'taken': _('taken'), 'you': _('your place'), 'locked': _('locked')}[p] }}" title="{{ {'free': _('Free'), 'taken': _('Taken'), 'you': _('Your place'), 'locked': _('Locked')}[p] }}"></span>{% endif %}{% endfor %}</span>
+<span class="small muted tstate">{% if t.locked %}{{ _('locked') }}{% elif t.full %}{{ _('full') }}{% else %}{{ t.free }} {{ _('free') }}{% endif %}{% if t.pending %} · {{ t.pending }} {{ _('invitation') }}{{ en_s(t.pending > 1) }} {{ _('pending') }}{% endif %}</span>
 {% if t.members %}<span class="small muted">{{ t.members|join(', ') }}</span>{% endif %}
 </div>{% endfor %}
-<p class="muted noteams"{% if matrix %} hidden{% endif %}>No teams yet.{% if rules.allow_create and state == 'open' %} Create the first team: <a href="#create">Create a team</a>.{% else %} Your teacher will add the teams; this page shows them as soon as they exist.{% endif %}</p>
-<p class="muted nomatch" hidden>No team matches your search.</p>
+<p class="muted noteams"{% if matrix %} hidden{% endif %}>{{ _('No teams yet.') }}{% if rules.allow_create and state == 'open' %} {{ _('Create the first team:') }} <a href="#create">{{ _('Create a team') }}</a>.{% else %} {{ _('Your teacher will add the teams; this page shows them as soon as they exist.') }}{% endif %}</p>
+<p class="muted nomatch" hidden>{{ _('No team matches your search.') }}</p>
 </div>

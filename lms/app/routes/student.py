@@ -15,6 +15,7 @@ from ..web import fmt_dt, render
 from ..ctx import course_id as cid
 from ..scope import scoped
 
+from ..i18n import gettext as _t  # noqa: E402  2.12.6 (Q-5)
 router = APIRouter(prefix='/student', dependencies=[Depends(csrf_protect)])
 
 
@@ -101,13 +102,13 @@ def _todo_groups(t, overdue, invites, needs_team, team_deadline, quiz_todo, form
     add = lambda badge, title, url, when=None, note='', late=False: items.append(
         {'badge': badge, 'title': title, 'url': url, 'when': when, 'note': note, 'late': late, 'new': url in changed})
     for i in invites:
-        add('Team', f'Invitation to team {i.team}', f'/invite/{i.id}', note='from ' + (i.from_user.full_name if i.from_user else 'a classmate'))
+        add('Team', _t('Invitation to team {team}').format(team=i.team), f'/invite/{i.id}', note=_t('from {name}').format(name=i.from_user.full_name if i.from_user else _t('a classmate')))
     if needs_team and not invites:
-        add('Team', 'Join a project team', '/student/team', team_deadline)
+        add('Team', _t('Join a project team'), '/student/team', team_deadline)
     for x in overdue:
-        add('Overdue', x.title, f'/student/task/{x.id}', x.due_at, f'late work loses {x.late_penalty}%' if x.late_policy == 'penalty' and x.late_penalty else '', True)
+        add('Overdue', x.title, f'/student/task/{x.id}', x.due_at, _t('late work loses {n}%').format(n=x.late_penalty) if x.late_policy == 'penalty' and x.late_penalty else '', True)
     for q in quiz_todo:
-        add('Quiz', q.title, f'/student/quiz/{q.id}', q.closes_at, 'graded quiz' if q.kind == 'graded' else 'practice set')
+        add('Quiz', q.title, f'/student/quiz/{q.id}', q.closes_at, _t('graded quiz') if q.kind == 'graded' else _t('practice set'))
     for i in forms_todo:
         add('Draft' if i['status_text'] == 'Draft saved' else ('Reflection' if i['t'].kind == 'reflection' else 'Document'), i['t'].title, i['url'], i['due'])
     for f, key, label in peer_todo:
@@ -119,19 +120,19 @@ def _todo_groups(t, overdue, invites, needs_team, team_deadline, quiz_todo, form
     for x in upcoming:
         add('Assignment', x.title, f'/student/task/{x.id}', x.due_at)
     for b in bookings:                      # 2.12.3 (Q-3): booked office hours
-        add('Office hours', 'Meeting with ' + (b.slot.staff.full_name if b.slot.staff else 'your teacher'), '/office-hours', b.slot.starts_at,
+        add('Office hours', _t('Meeting with {name}').format(name=b.slot.staff.full_name if b.slot.staff else _t('your teacher')), '/office-hours', b.slot.starts_at,
             b.slot.place or '')
     for x, s in revisions:                  # 2.12.2 (Q-4): returned for revision, with the student's own due date
-        add('Revise', x.title, f'/student/task/{x.id}', s.revision_due_at, 'returned for revision')
+        add('Revise', x.title, f'/student/task/{x.id}', s.revision_due_at, _t('returned for revision'))
     for r in materials:                     # 2.12.1 (Q-6): required files and links not marked done
-        add('Material', r.title, f'/student/week/{r.week}', note='required')
+        add('Material', r.title, f'/student/week/{r.week}', note=_t('required'))
     if unread:
-        add('Feedback', f'{unread} new feedback note' + ('s' if unread > 1 else ''), '/student/feedback')
+        add('Feedback', _t('{n} new feedback notes').format(n=unread) if unread > 1 else _t('1 new feedback note'), '/student/feedback')
     urls = {i['url'] for i in items}
     for n in reminders:                     # an unread reminder: on its item, or as its own item when nothing else covers it
         hit = [i for i in items if n.link and i['url'] == n.link]
         if hit:
-            hit[0]['note'] = (hit[0]['note'] + ' · ' if hit[0]['note'] else '') + 'reminder sent'
+            hit[0]['note'] = (hit[0]['note'] + ' · ' if hit[0]['note'] else '') + _t('reminder sent')
         elif (n.link or '/notifications') not in urls:
             add('Reminder', n.text, n.link or '/notifications')
             urls.add(n.link or '/notifications')
@@ -155,7 +156,7 @@ def _home_extras(db, user, tr, my_team, needs_team):
     from ..web import tz
     t = now()
     hour = t.astimezone(tz()).hour
-    greet = 'Good morning' if hour < 12 else ('Good afternoon' if hour < 17 else 'Good evening')
+    greet = _t('Good morning') if hour < 12 else (_t('Good afternoon') if hour < 17 else _t('Good evening'))
     team = None
     if needs_team:
         mx = _teams.matrix(db, user.id, tr)
@@ -170,7 +171,7 @@ def _home_extras(db, user, tr, my_team, needs_team):
                             .order_by(Notification.created_at.desc()).limit(5)):
             changes.append({'text': n.text, 'url': f'/notifications/{n.id}/open', 'when': n.created_at})
         for a in [a for a in announcements_for(db, user, limit=10) if a.created_at > since][:3]:     # targeting respected
-            changes.append({'text': f'New announcement: {a.title}', 'url': '/student#announcements', 'when': a.created_at})
+            changes.append({'text': _t('New announcement: {title}').format(title=a.title), 'url': '/student#announcements', 'when': a.created_at})
         n_fb = db.scalar(select(func.count()).select_from(Feedback).where(Feedback.course_id == cid(), Feedback.student_id == user.id,
                                                                           Feedback.created_at > since)) or 0
         if n_fb:
@@ -186,27 +187,27 @@ def _next_activity(overdue, invites, needs_team, team_deadline, quiz_todo, forms
     """The single most useful next step, with the reason (overdue first, then what unblocks team work, then the nearest deadline)."""
     if overdue:
         x = overdue[0]
-        return {'title': x.title, 'why': f'Overdue since {fmt_dt(x.due_at)}.', 'url': f'/student/task/{x.id}', 'action': 'Submit it now'}
+        return {'title': x.title, 'why': _t('Overdue since {when}.').format(when=fmt_dt(x.due_at)), 'url': f'/student/task/{x.id}', 'action': 'Submit it now'}
     if invites:
-        return {'title': f'Answer the invitation to team {invites[0].team}', 'why': 'A classmate invited you.', 'url': '/student/team', 'action': 'Answer'}
+        return {'title': _t('Answer the invitation to team {team}').format(team=invites[0].team), 'why': _t('A classmate invited you.'), 'url': '/student/team', 'action': 'Answer'}
     if needs_team:
-        return {'title': 'Join a team', 'why': ('Choose before ' + fmt_dt(team_deadline) + '.') if team_deadline else 'Team work starts once you are in a team.',
+        return {'title': _t('Join a team'), 'why': _t('Choose before {when}.').format(when=fmt_dt(team_deadline)) if team_deadline else _t('Team work starts once you are in a team.'),
                 'url': '/student/team', 'action': 'Choose a team'}
     cands = []
     for i in forms_todo:
-        cands.append((i['due'], {'title': i['t'].title + (f' · week {i["week"]}' if i['week'] else ''),
-                                 'why': (('Due ' + fmt_dt(i['due']) + '. ') if i['due'] else '') + ('You have a draft.' if i['status_text'] == 'Draft saved' else 'Not started yet.'),
+        cands.append((i['due'], {'title': i['t'].title + (' · ' + _t('week {n}').format(n=i['week']) if i['week'] else ''),
+                                 'why': ((_t('Due {when}.').format(when=fmt_dt(i['due'])) + ' ') if i['due'] else '') + (_t('You have a draft.') if i['status_text'] == 'Draft saved' else _t('Not started yet.')),
                                  'url': i['url'], 'action': 'Continue' if i['status_text'] == 'Draft saved' else 'Start'}))
     for q in quiz_todo:
-        cands.append((q.closes_at, {'title': q.title, 'why': ('Closes ' + fmt_dt(q.closes_at) + '.') if q.closes_at else 'Open now.',
+        cands.append((q.closes_at, {'title': q.title, 'why': _t('Closes {when}.').format(when=fmt_dt(q.closes_at)) if q.closes_at else _t('Open now.'),
                                     'url': f'/student/quiz/{q.id}', 'action': 'Open the quiz'}))
     for x in upcoming:
-        cands.append((x.due_at, {'title': x.title, 'why': 'Due ' + fmt_dt(x.due_at) + '.', 'url': f'/student/task/{x.id}', 'action': 'Open'}))
+        cands.append((x.due_at, {'title': x.title, 'why': _t('Due {when}.').format(when=fmt_dt(x.due_at)), 'url': f'/student/task/{x.id}', 'action': 'Open'}))
     for f, key, label in peer_todo:
-        cands.append((f.closes_at, {'title': f'{f.title}: {label}', 'why': ('Closes ' + fmt_dt(f.closes_at) + '.') if f.closes_at else 'Asked of you.',
+        cands.append((f.closes_at, {'title': f'{f.title}: {label}', 'why': _t('Closes {when}.').format(when=fmt_dt(f.closes_at)) if f.closes_at else _t('Asked of you.'),
                                     'url': f'/feedback/{f.id}/{key}', 'action': 'Give feedback'}))
     for k in my_tasks:
-        cands.append((k.due_at, {'title': k.title, 'why': 'A team task assigned to you' + (', due ' + fmt_dt(k.due_at) if k.due_at else '') + '.',
+        cands.append((k.due_at, {'title': k.title, 'why': _t('A team task assigned to you, due {when}.').format(when=fmt_dt(k.due_at)) if k.due_at else _t('A team task assigned to you.'),
                                  'url': '/team/tasks', 'action': 'Open tasks'}))
     if not cands:
         return None
@@ -282,7 +283,7 @@ def week_steps(db, user, week, rows, tasks, subs):
     steps = []
     if _has_materials(db):
         key = f'read:week-{week:02d}'
-        steps.append({'title': f'Read the {unit_name()} {week} overview', 'url': f'/materials/weeks/week-{week:02d}/README.md', 'done': key in marks,
+        steps.append({'title': _t('Read the {unit} {week} overview').format(unit=_t(unit_name()), week=week), 'url': f'/materials/weeks/week-{week:02d}/README.md', 'done': key in marks,
                       'mark': key, 'action': 'Read'})
     if policy.feature('materials'):                         # 2.12.1 (Q-6): required files and links are steps
         from .. import resources as _RS
@@ -291,7 +292,7 @@ def week_steps(db, user, week, rows, tasks, subs):
                 steps.append({'title': r.title, 'url': f'/resource/{r.id}', 'done': _RS.mark_key(r) in marks, 'mark': _RS.mark_key(r), 'action': 'Open'})
     if policy.feature('teams') and week == 1 or (policy.feature('teams') and not _teams.team_of(db, user.id) and _teams.formation_state(_teams.rules(db)) == 'open'):
         inteam = bool(_teams.team_of(db, user.id))
-        steps.append({'title': 'Join your team', 'url': '/student/team', 'done': inteam, 'action': 'Choose a team' if not inteam else 'Open team'})
+        steps.append({'title': _t('Join your team'), 'url': '/student/team', 'done': inteam, 'action': 'Choose a team' if not inteam else 'Open team'})
     for r in rows:
         if r['quiz'].kind == 'graded' and r['state'] == 'open':
             steps.append({'title': r['quiz'].title, 'url': f'/student/quiz/{r["quiz"].id}', 'done': bool(r['attempts'] and any(a.status == 'submitted' for a in r['attempts'])),
@@ -422,7 +423,7 @@ async def submit(attempt_id: int, request: Request, user=Depends(require_student
         logic.finalize_expired(db, a)            # LMS-019: too late even with the grace; the answers saved in time count
         audit(db, request, user, 'attempt_auto_submit', f'attempt:{a.id}', quiz=a.quiz.key, score=a.score)
         db.commit()
-        flash(request, 'The time limit had passed, so the answers saved before it ran out were submitted.', 'error')
+        flash(request, _t('The time limit had passed, so the answers saved before it ran out were submitted.'), 'error')
         return RedirectResponse(f'/student/attempt/{a.id}', status_code=303)
     ok, why = logic.can_submit(a, a.quiz)
     if not ok:
@@ -434,7 +435,7 @@ async def submit(attempt_id: int, request: Request, user=Depends(require_student
     if auto:
         a.auto_submitted = True
     db.commit()
-    flash(request, 'The time ran out, so your answers were submitted.' if auto else 'Your answers were submitted.')
+    flash(request, _t('The time ran out, so your answers were submitted.') if auto else _t('Your answers were submitted.'))
     return RedirectResponse(f'/student/attempt/{a.id}', status_code=303)
 
 
@@ -523,7 +524,7 @@ async def submit_task(task_id: int, request: Request, text: str = Form(''), file
             logic.store_file(sub, name, data)
     audit(db, request, user, 'task_submit', f'submission:{sub.id}', task=task.id, files=len(sub.files), late=sub.is_late, version=sub.version)
     db.commit()
-    flash(request, 'Your work was submitted.' + (' It is marked late.' if sub.is_late else ''))
+    flash(request, _t('Your work was submitted. It is marked late.') if sub.is_late else _t('Your work was submitted.'))
     return RedirectResponse(f'/student/task/{task.id}', status_code=303)
 
 

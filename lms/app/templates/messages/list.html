@@ -1,12 +1,12 @@
-{% extends 'base.html' %}{% set title = 'Ask your teacher' %}
+{% extends 'base.html' %}{% set title = _('Ask your teacher') %}
 {% block content %}
-<h1>Ask your teacher</h1>
-<p class="muted">Private questions to your teaching team. Only you and your course staff can read them.{% if reply_days %} Expected reply: within {{ reply_days }} working day{{ 's' if reply_days != 1 }} (Friday and Saturday are not counted).{% endif %}</p>
-<p><a class="btn" href="/messages/new">New question</a></p>
-{% if rows %}<table class="msgtable"><tr><th>Subject</th><th>About</th><th>Status</th><th>Last message</th></tr>
+<h1>{{ _('Ask your teacher') }}</h1>
+<p class="muted">{{ _('Private questions to your teaching team. Only you and your course staff can read them.') }}{% if reply_days %} {{ _('Expected reply: within') }} {{ reply_days }} {{ _('working day') }}{{ en_s(reply_days != 1) }} {{ _('(Friday and Saturday are not counted).') }}{% endif %}</p>
+<p><a class="btn" href="/messages/new">{{ _('New question') }}</a></p>
+{% if rows %}<table class="msgtable"><tr><th>{{ _('Subject') }}</th><th>{{ _('About') }}</th><th>{{ _('Status') }}</th><th>{{ _('Last message') }}</th></tr>
 {% for c in rows %}<tr><td><a href="/messages/{{ c.id }}">{{ c.subject }}</a></td><td class="small">{{ c.about_label or '—' }}</td>
-<td><span class="badge {{ {'open': 'closed', 'answered': 'ok', 'closed': 'locked'}[c.state] }}">{{ {'open': 'Waiting for reply', 'answered': 'Answered', 'closed': 'Closed'}[c.state] }}</span></td>
+<td><span class="badge {{ {'open': 'closed', 'answered': 'ok', 'closed': 'locked'}[c.state] }}">{{ {'open': _('Waiting for reply'), 'answered': _('Answered'), 'closed': _('Closed')}[c.state] }}</span></td>
 <td class="small">{{ c.last_at|dt }}</td></tr>{% endfor %}</table>
-{% else %}<p class="muted">You have not asked anything yet.</p>{% endif %}
-<p class="small muted">For questions the whole class may share, Discussions is usually faster.</p>
+{% else %}<p class="muted">{{ _('You have not asked anything yet.') }}</p>{% endif %}
+<p class="small muted">{{ _('For questions the whole class may share, Discussions is usually faster.') }}</p>
 {% endblock %}

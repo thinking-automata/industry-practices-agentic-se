@@ -112,7 +112,8 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(200))
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=True)
     session_version: Mapped[int] = mapped_column(Integer, default=1)
-    calendar_version: Mapped[int] = mapped_column(Integer, default=0)     # 2.11.9 (QW-9): raised to reset the calendar link
+    calendar_version: Mapped[int] = mapped_column(Integer, default=0)
+    ui_lang: Mapped[str] = mapped_column(String(2), default='en', server_default='en')   # 2.12.6 (Q-5): en | bn     # 2.11.9 (QW-9): raised to reset the calendar link
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

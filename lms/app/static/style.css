@@ -643,3 +643,6 @@ nav.bottombar{display:none}
 .att-late input:checked+span{background:#FFF4D6;border-color:#8E5A00;color:#7A5800;font-weight:600}
 .att-absent input:checked+span{background:#FBE3E0;border-color:#8E2418;color:#8E2418;font-weight:600}
 .stickysave{position:sticky;bottom:64px;background:var(--bg,#eef0f2);padding:8px 0}.bigcode{font:700 56px/1 'JetBrains Mono',monospace;letter-spacing:.3em}
+/* 2.12.6 (Q-5): language choice in the account menu */
+.tb-langform{display:flex;gap:4px;padding:4px 10px}.tb-langform button{flex:1;border:1px solid #3A4250;background:transparent;color:inherit;border-radius:6px;padding:6px 8px;cursor:pointer}
+.tb-langform button[aria-checked=true]{background:#F2F3F5;color:#11151C;font-weight:600}

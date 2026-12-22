@@ -24,13 +24,19 @@ def now_local():
     from .models import now
     return now().astimezone(tz())
 templates = Jinja2Templates(directory=os.path.join(os.path.dirname(__file__), 'templates'))
+from . import i18n as _i18n  # noqa: E402                     2.12.6 (Q-5): {{ _('Text') }} in templates
+templates.env.add_extension('jinja2.ext.i18n')
+templates.env.install_gettext_callables(_i18n.gettext, _i18n.ngettext, newstyle=False)
+templates.env.globals['en_s'] = _i18n.en_s
+templates.env.globals['pgettext'] = _i18n.pgettext
 
 
 def fmt_dt(d, with_time=True):
     if not d:
         return ''
     d = d.astimezone(tz())
-    return d.strftime('%d %b %Y, %H:%M') if with_time else d.strftime('%d %b %Y')
+    from . import i18n                                      # 2.12.6 (Q-5): Bangla month names for Bangla readers
+    return i18n.localise_date(d.strftime('%d %b %Y, %H:%M') if with_time else d.strftime('%d %b %Y'))
 
 
 def local_input(d):
@@ -95,6 +101,9 @@ def render(request: Request, name, status_code=200, **ctx):
     ctx['csrf'] = csrf_token(request)
     ctx['flashes'] = pop_flash(request)
     ctx['request'] = request
+    from . import i18n                                      # 2.12.6 (Q-5): the person's interface language
+    i18n.set_lang(i18n.for_user(ctx.get('user')))
+    ctx['ui_lang'] = i18n.lang()
     from . import policy
     p = policy.get('policies')
     ctx.setdefault('allowed_ext', p['allowed_ext'])

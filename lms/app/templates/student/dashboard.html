@@ -1,34 +1,34 @@
-{% extends 'base.html' %}{% set title = 'Home' %}
+{% extends 'base.html' %}{% set title = _('Home') %}
 {% from '_macros.html' import badge, callout %}
 {% block content %}
 {% set todo = invites|length + overdue|length + quiz_todo|length + upcoming|length + (1 if needs_team else 0) + (1 if unread else 0) + forms_todo|length + peer_todo|length + my_tasks|length + (1 if meeting else 0) %}
 <div class="hello" data-tour="home"><h1>{{ home.greet }}, {{ home.first }}</h1>
-<p class="muted">{% if overdue %}{{ overdue|length }} overdue · {% endif %}{% if todo %}{{ todo }} thing{{ 's' if todo != 1 }} on your list{% else %}Nothing waiting for you right now{% endif %}{% if home.changes %} · <a href="/notifications">{{ home.changes|length }} update{{ 's' if home.changes|length != 1 }} since your last visit</a>{% endif %}.
-<span class="small">{{ user.full_name }} · student ID {{ user.student_id or '–' }}{% if my_team %} · team {{ my_team }}{% endif %}</span></p></div>
-{% if user.is_preview %}<p class="note">Staff preview record: you can take quizzes and submit work like a student, but this record is left out of every class statistic and export.</p>{% endif %}
+<p class="muted">{% if overdue %}{{ overdue|length }} {{ _('overdue ·') }} {% endif %}{% if todo %}{{ todo }} {{ _('thing') }}{{ en_s(todo != 1) }} {{ _('on your list') }}{% else %}{{ _('Nothing waiting for you right now') }}{% endif %}{% if home.changes %} · <a href="/notifications">{{ home.changes|length }} {{ _('update') }}{{ en_s(home.changes|length != 1) }} {{ _('since your last visit') }}</a>{% endif %}.
+<span class="small">{{ user.full_name }} {{ _('· student ID') }} {{ user.student_id or '–' }}{% if my_team %} {{ _('· team') }} {{ my_team }}{% endif %}</span></p></div>
+{% if user.is_preview %}<p class="note">{{ _('Staff preview record: you can take quizzes and submit work like a student, but this record is left out of every class statistic and export.') }}</p>{% endif %}
 
 {# 2.11.6 (QW-6, S1): four sections. The next step, ONE To-do list, the latest announcements, the latest feedback. Everything
    removed from here is one click away: Timeline and My progress (More), notifications (the bell), other courses (the course switcher). #}
-{% if home.team %}<section class="card teamneed" data-tour="team-card"><h2>Project team required</h2>
-{% set open_inv = invites|rejectattr('team', 'in', home.full_teams)|list %}<p>You have not joined a project team{% if open_inv %}, and {{ open_inv|length }} invitation{{ 's are' if open_inv|length > 1 else ' is' }} waiting for you{% endif %}.</p>
-<p>{% if home.team.teams %}{{ home.team.open_teams }} of {{ home.team.teams }} team{{ 's' if home.team.teams != 1 }} {{ 'have' if home.team.open_teams != 1 else 'has' }} free places ({{ home.team.free }} in total).{% else %}No teams exist yet.{% if home.team.create %} You can create the first one.{% endif %}{% endif %}
-{% if home.team.deadline %}Formation closes {{ home.team.deadline|dt }}{% if home.team.days is not none %} ({{ 'today' if home.team.days < 1 else 'in ' ~ home.team.days ~ ' day' ~ ('s' if home.team.days != 1 else '') }}){% endif %}.{% else %}No deadline is set yet.{% endif %}</p>
-<p class="row">{% if invites %}<a class="btn" href="/invite/{{ invites[0].id }}">Review the invitation</a> {% endif %}{% if home.team.mode == 'open' %}<a class="btn{{ ' secondary' if invites }}" href="/student/team#matrix">Choose a team</a> {% endif %}{% if home.team.create %}<a class="btn secondary" href="/student/team#create">Create a team</a>{% endif %}</p></section>
-{% elif nxt %}<section class="nextact" data-tour="next">{% call callout('tip', 'Your next activity') %}<p class="big"><b>{{ nxt.title }}</b></p><p>{{ nxt.why }}</p><p><a class="btn" href="{{ nxt.url }}">{{ nxt.action }}</a></p>{% endcall %}</section>
-{% elif cur_week %}<section class="nextact" data-tour="next">{% call callout('tip', 'Your next activity') %}<p>Nothing is due. Carry on with this week's material.</p><p><a class="btn" href="/student/week/{{ cur_week }}">Continue: {{ unit(cur_week) }}</a></p>{% endcall %}</section>{% endif %}
+{% if home.team %}<section class="card teamneed" data-tour="team-card"><h2>{{ _('Project team required') }}</h2>
+{% set open_inv = invites|rejectattr('team', 'in', home.full_teams)|list %}<p>{{ _('You have not joined a project team') }}{% if open_inv %}{{ _(', and') }} {{ open_inv|length }} {{ _('invitation') }}{{ _('s are') if open_inv|length > 1 else _(' is') }} {{ _('waiting for you') }}{% endif %}.</p>
+<p>{% if home.team.teams %}{{ home.team.open_teams }} {{ _('of') }} {{ home.team.teams }} {{ _('team') }}{{ en_s(home.team.teams != 1) }} {{ 'have' if home.team.open_teams != 1 else 'has' }} {{ _('free places (') }}{{ home.team.free }} {{ _('in total).') }}{% else %}{{ _('No teams exist yet.') }}{% if home.team.create %} {{ _('You can create the first one.') }}{% endif %}{% endif %}
+{% if home.team.deadline %}{{ _('Formation closes') }} {{ home.team.deadline|dt }}{% if home.team.days is not none %} ({{ 'today' if home.team.days < 1 else _('in ') ~ home.team.days ~ _(' day') ~ en_s(home.team.days != 1) }}){% endif %}.{% else %}{{ _('No deadline is set yet.') }}{% endif %}</p>
+<p class="row">{% if invites %}<a class="btn" href="/invite/{{ invites[0].id }}">{{ _('Review the invitation') }}</a> {% endif %}{% if home.team.mode == 'open' %}<a class="btn{{ ' secondary' if invites }}" href="/student/team#matrix">{{ _('Choose a team') }}</a> {% endif %}{% if home.team.create %}<a class="btn secondary" href="/student/team#create">{{ _('Create a team') }}</a>{% endif %}</p></section>
+{% elif nxt %}<section class="nextact" data-tour="next">{% call callout('tip', _('Your next activity')) %}<p class="big"><b>{{ nxt.title }}</b></p><p>{{ nxt.why }}</p><p><a class="btn" href="{{ nxt.url }}">{{ _(nxt.action) }}</a></p>{% endcall %}</section>
+{% elif cur_week %}<section class="nextact" data-tour="next">{% call callout('tip', _('Your next activity')) %}<p>{{ _('Nothing is due. Carry on with this week\'s material.') }}</p><p><a class="btn" href="/student/week/{{ cur_week }}">{{ _('Continue:') }} {{ unit(cur_week) }}</a></p>{% endcall %}</section>{% endif %}
 
-<section data-tour="todo"><h2>To do</h2>
-{% if todo_groups %}{% for name, rows in todo_groups %}<h3 class="todohead{{ ' late' if name == 'Overdue' }}">{{ name }}</h3>
-<ul class="todo">{% for i in rows %}<li><span class="badge{{ ' late' if i.late }}">{{ i.badge }}</span> <a href="{{ i.url }}">{{ i.title }}</a>{% if i.when %} · {{ ('was due ' if i.late else ('starts ' if i.badge == 'Meeting' else 'due ')) }}{{ i.when|dt }}{% endif %}{% if i.note %} · <span class="muted">{{ i.note }}</span>{% endif %}{% if i.new %} <span class="badge new">new</span>{% endif %}</li>{% endfor %}</ul>{% endfor %}
-{% else %}<p class="muted">Nothing is waiting for you right now. Quizzes appear here when your teacher opens them.</p>{% endif %}</section>
+<section data-tour="todo"><h2>{{ _('To do') }}</h2>
+{% if todo_groups %}{% for name, rows in todo_groups %}<h3 class="todohead{{ ' late' if name == 'Overdue' }}">{{ _(name) }}</h3>
+<ul class="todo">{% for i in rows %}<li><span class="badge{{ ' late' if i.late }}">{{ _(i.badge) }}</span> <a href="{{ i.url }}">{{ i.title }}</a>{% if i.when %} · {{ (_('was due ') if i.late else (_('starts ') if i.badge == 'Meeting' else _('due '))) }}{{ i.when|dt }}{% endif %}{% if i.note %} · <span class="muted">{{ i.note }}</span>{% endif %}{% if i.new %} <span class="badge new">{{ _('new') }}</span>{% endif %}</li>{% endfor %}</ul>{% endfor %}
+{% else %}<p class="muted">{{ _('Nothing is waiting for you right now. Quizzes appear here when your teacher opens them.') }}</p>{% endif %}</section>
 
-{% if announcements %}<section id="announcements"><h2>Announcements</h2>
+{% if announcements %}<section id="announcements"><h2>{{ _('Announcements') }}</h2>
 {% for a in announcements[:3] %}<div class="announce"><h3>{{ a.title }}</h3><div class="prewrap">{{ a.body }}</div><div class="muted small">{{ a.author.full_name if a.author else '' }} · {{ a.created_at|dt }}</div></div>{% endfor %}
-{% if announcements|length > 3 %}<p class="small"><a href="/student/announcements">All announcements</a></p>{% endif %}</section>{% endif %}
+{% if announcements|length > 3 %}<p class="small"><a href="/student/announcements">{{ _('All announcements') }}</a></p>{% endif %}</section>{% endif %}
 
-<section><h2>Recent feedback</h2>
-{% if feedback %}<ul class="plain fblist">{% for f in feedback[:3] %}<li><span class="small muted">{{ f.created_at|date }}{% if f.week %} · {{ unit(f.week, False) }}{% endif %}{% if not f.read_at %} · <b>new</b>{% endif %}</span><br>{{ f.text|truncate(160) }} <a href="/replies/note/{{ f.id }}">Reply</a></li>{% endfor %}</ul>
-{% else %}<p class="muted">No feedback yet.</p>{% endif %}
-<p class="small"><a href="/student/feedback">All feedback</a> · <a href="/student/progress">My grades and progress</a> · <a href="/messages">Ask your teacher</a> · <a href="/office-hours">Book a meeting with your teacher</a>{% if unread_msgs %} <span class="badge ok">{{ unread_msgs }} new</span>{% endif %}</p></section>
+<section><h2>{{ _('Recent feedback') }}</h2>
+{% if feedback %}<ul class="plain fblist">{% for f in feedback[:3] %}<li><span class="small muted">{{ f.created_at|date }}{% if f.week %} · {{ unit(f.week, False) }}{% endif %}{% if not f.read_at %} · <b>{{ _('new') }}</b>{% endif %}</span><br>{{ f.text|truncate(160) }} <a href="/replies/note/{{ f.id }}">{{ _('Reply') }}</a></li>{% endfor %}</ul>
+{% else %}<p class="muted">{{ _('No feedback yet.') }}</p>{% endif %}
+<p class="small"><a href="/student/feedback">{{ _('All feedback') }}</a> · <a href="/student/progress">{{ _('My grades and progress') }}</a> · <a href="/messages">{{ _('Ask your teacher') }}</a> · <a href="/office-hours">{{ _('Book a meeting with your teacher') }}</a>{% if unread_msgs %} <span class="badge ok">{{ unread_msgs }} {{ _('new') }}</span>{% endif %}</p></section>
 
 {% endblock %}

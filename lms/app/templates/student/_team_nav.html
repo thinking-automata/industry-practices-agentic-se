@@ -1,9 +1,9 @@
-<nav class="subnav" aria-label="Team">
-<a href="/student/team"{% if request.url.path == '/student/team' %} aria-current="page" class="active"{% endif %}>Overview</a>
-{% if feature('workspace') %}<a href="/team/members"{% if request.url.path.startswith('/team/members') %} aria-current="page" class="active"{% endif %}>Members</a>
-<a href="/team/tasks"{% if request.url.path.startswith('/team/tasks') %} aria-current="page" class="active"{% endif %}>Tasks</a>{% endif %}
-{% if feature('meetings') %}<a href="/team/meetings"{% if request.url.path.startswith('/team/meetings') %} aria-current="page" class="active"{% endif %}>Meetings</a>{% endif %}
-{% if feature('templates') or feature('reflections') %}<a href="/reflections?team=1"{% if request.url.path.startswith('/reflections') or request.url.path.startswith('/forms') %} aria-current="page" class="active"{% endif %}>Documents and reflections</a>{% endif %}
-{% if feature('peer_feedback') %}<a href="/feedback">Feedback</a>{% endif %}
-{% if feature('discussions') %}<a href="/discussions">Discussion</a>{% endif %}
+<nav class="subnav" aria-label="{{ _('Team') }}">
+<a href="/student/team"{% if request.url.path == '/student/team' %} aria-current="page" class="active"{% endif %}>{{ _('Overview') }}</a>
+{% if feature('workspace') %}<a href="/team/members"{% if request.url.path.startswith('/team/members') %} aria-current="page" class="active"{% endif %}>{{ _('Members') }}</a>
+<a href="/team/tasks"{% if request.url.path.startswith('/team/tasks') %} aria-current="page" class="active"{% endif %}>{{ _('Tasks') }}</a>{% endif %}
+{% if feature('meetings') %}<a href="/team/meetings"{% if request.url.path.startswith('/team/meetings') %} aria-current="page" class="active"{% endif %}>{{ _('Meetings') }}</a>{% endif %}
+{% if feature('templates') or feature('reflections') %}<a href="/reflections?team=1"{% if request.url.path.startswith('/reflections') or request.url.path.startswith('/forms') %} aria-current="page" class="active"{% endif %}>{{ _('Documents and reflections') }}</a>{% endif %}
+{% if feature('peer_feedback') %}<a href="/feedback">{{ _('Feedback') }}</a>{% endif %}
+{% if feature('discussions') %}<a href="/discussions">{{ _('Discussion') }}</a>{% endif %}
 </nav>

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -95,6 +95,19 @@ def calendar_feed(tok: str, db: Session = Depends(get_db)):
     return Response(calfeed.ics(db, u), media_type='text/calendar; charset=utf-8',
                     headers={'Cache-Control': 'private, max-age=900', 'Content-Disposition': 'inline; filename="orangebd-lms.ics"',
                              'X-Robots-Tag': 'noindex'})
+
+
+@router.post('/account/ui-language')
+def ui_language(request: Request, lang: str = Form('en'), next: str = Form('/'), user=Depends(require_user), db: Session = Depends(get_db)):
+    """2.12.6 (Q-5): English or বাংলা for the whole interface; you stay on the page you were on."""
+    from .. import i18n
+    if lang not in dict(i18n.LANGS):
+        raise HTTPException(400)
+    before, user.ui_lang = user.ui_lang, lang
+    audit(db, request, user, 'ui_language', f'user:{user.id}', before=before, after=lang)
+    db.commit()
+    nxt = next if next.startswith('/') and not next.startswith('//') else '/'
+    return RedirectResponse(nxt, status_code=303)
 
 
 @router.post('/account/calendar/reset')

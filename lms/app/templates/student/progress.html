@@ -1,42 +1,42 @@
-{% extends 'base.html' %}{% set title = 'My progress' %}
+{% extends 'base.html' %}{% set title = _('My progress') %}
 {% from 'teacher/analytics/_chart.html' import chart, datatable %}
 {% block content %}
-<h1>My progress</h1>
-<p class="muted small">Your own results, one view at a time. Only marked work your teacher has released is counted; nothing here compares you with a named classmate.</p>
-<form method="get" action="/student/progress" class="an-controls" aria-label="Choose what to show" data-tour="my-analytics">
-{% if courses|length > 1 %}<div class="an-field"><label for="mp-course">Course</label><select id="mp-course" name="course">{% for c in courses %}<option value="{{ c.id }}"{% if course and c.id == course.id %} selected{% endif %}>{{ c.code }}</option>{% endfor %}</select></div>{% endif %}
-<div class="an-field an-primary"><label for="mp-view">View</label><select id="mp-view" name="view">{% for k, lab in cats %}<option value="{{ k }}"{% if k == view %} selected{% endif %}>{{ lab }}</option>{% endfor %}</select></div>
-<div class="an-field"><label for="mp-period">Period</label><select id="mp-period" name="period">{% for k, lab in periods %}<option value="{{ k }}"{% if k == period %} selected{% endif %}>{{ lab }}</option>{% endfor %}</select></div>
-<div class="an-field an-actions"><button class="btn">Show</button></div></form>
+<h1>{{ _('My progress') }}</h1>
+<p class="muted small">{{ _('Your own results, one view at a time. Only marked work your teacher has released is counted; nothing here compares you with a named classmate.') }}</p>
+<form method="get" action="/student/progress" class="an-controls" aria-label="{{ _('Choose what to show') }}" data-tour="my-analytics">
+{% if courses|length > 1 %}<div class="an-field"><label for="mp-course">{{ _('Course') }}</label><select id="mp-course" name="course">{% for c in courses %}<option value="{{ c.id }}"{% if course and c.id == course.id %} selected{% endif %}>{{ c.code }}</option>{% endfor %}</select></div>{% endif %}
+<div class="an-field an-primary"><label for="mp-view">{{ _('View') }}</label><select id="mp-view" name="view">{% for k, lab in cats %}<option value="{{ k }}"{% if k == view %} selected{% endif %}>{{ lab }}</option>{% endfor %}</select></div>
+<div class="an-field"><label for="mp-period">{{ _('Period') }}</label><select id="mp-period" name="period">{% for k, lab in periods %}<option value="{{ k }}"{% if k == period %} selected{% endif %}>{{ lab }}</option>{% endfor %}</select></div>
+<div class="an-field an-actions"><button class="btn">{{ _('Show') }}</button></div></form>
 <dl class="an-kpis">
-<div class="an-kpi"><dt>My grade so far</dt><dd class="an-num">{{ (head.overall ~ '%') if head.overall is not none else '–' }}</dd><dd class="muted small">released, marked work in the course weighting</dd></div>
-<div class="an-kpi"><dt>Submitted</dt><dd class="an-num">{{ head.due_submitted }}/{{ head.due }}</dd><dd class="muted small">assignments already due</dd></div>
-<div class="an-kpi"><dt>Still open for me</dt><dd class="an-num">{{ head.outstanding|length }}</dd></div>
+<div class="an-kpi"><dt>{{ _('My grade so far') }}</dt><dd class="an-num">{{ (head.overall ~ '%') if head.overall is not none else '–' }}</dd><dd class="muted small">{{ _('released, marked work in the course weighting') }}</dd></div>
+<div class="an-kpi"><dt>{{ _('Submitted') }}</dt><dd class="an-num">{{ head.due_submitted }}/{{ head.due }}</dd><dd class="muted small">{{ _('assignments already due') }}</dd></div>
+<div class="an-kpi"><dt>{{ _('Still open for me') }}</dt><dd class="an-num">{{ head.outstanding|length }}</dd></div>
 </dl>
 <section class="an-view" aria-labelledby="mp-title"><h2 id="mp-title">{{ dict(cats)[view] }}</h2>
 {% if P.kpis %}<p class="small">{% for k, v in P.kpis %}<b>{{ k }}:</b> {{ v }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
 {{ chart(P.chart) }}
 <p class="small an-def">{{ P.explain }}</p>
-{% if nxt %}<p><a class="btn" href="{{ nxt[1] }}">{{ nxt[0] if nxt[0]|length < 60 else 'Do the next open item' }}</a></p>{% endif %}
-{% if head.outstanding %}<details class="card"><summary>Still open for me ({{ head.outstanding|length }})</summary><ul>{% for t, u in head.outstanding %}<li>{% if u %}<a href="{{ u }}">{{ t }}</a>{% else %}{{ t }}{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+{% if nxt %}<p><a class="btn" href="{{ nxt[1] }}">{{ nxt[0] if nxt[0]|length < 60 else _('Do the next open item') }}</a></p>{% endif %}
+{% if head.outstanding %}<details class="card"><summary>{{ _('Still open for me (') }}{{ head.outstanding|length }})</summary><ul>{% for t, u in head.outstanding %}<li>{% if u %}<a href="{{ u }}">{{ t }}</a>{% else %}{{ t }}{% endif %}</li>{% endfor %}</ul></details>{% endif %}
 {{ datatable(P.table) }}
-{% if weights %}<details class="an-table"><summary>How my grade so far is made up</summary>
-<table><tr><th>Part of the course</th><th>Weight</th><th>My score so far</th></tr>
-{% for w in weights %}{% set c = mine.cats[w.key] %}<tr><td>{{ w.label }}</td><td>{{ '%g' % w.weight }}%</td><td>{{ (c.to_date ~ '%') if c.to_date is not none else 'not marked yet' }}</td></tr>{% endfor %}
-<tr><th>Overall so far</th><th>100%</th><th>{{ (mine.to_date ~ '%') if mine.to_date is not none else '–' }}</th></tr></table>
-<p class="muted small">"So far" counts only work that has been marked and released.</p></details>{% endif %}
+{% if weights %}<details class="an-table"><summary>{{ _('How my grade so far is made up') }}</summary>
+<table><tr><th>{{ _('Part of the course') }}</th><th>{{ _('Weight') }}</th><th>{{ _('My score so far') }}</th></tr>
+{% for w in weights %}{% set c = mine.cats[w.key] %}<tr><td>{{ w.label }}</td><td>{{ '%g' % w.weight }}%</td><td>{{ (c.to_date ~ '%') if c.to_date is not none else _('not marked yet') }}</td></tr>{% endfor %}
+<tr><th>{{ _('Overall so far') }}</th><th>100%</th><th>{{ (mine.to_date ~ '%') if mine.to_date is not none else '–' }}</th></tr></table>
+<p class="muted small">{{ _('"So far" counts only work that has been marked and released.') }}</p></details>{% endif %}
 </section>
-<details class="card" id="byweek"><summary>My semester, week by week</summary>
+<details class="card" id="byweek"><summary>{{ _('My semester, week by week') }}</summary>
 <div class="matrix"><table>
-<tr><th>Week</th><th>Graded quiz</th><th>Practice (best, attempts)</th><th>Assignments submitted</th><th></th></tr>
+<tr><th>{{ _('Week') }}</th><th>{{ _('Graded quiz') }}</th><th>{{ _('Practice (best, attempts)') }}</th><th>{{ _('Assignments submitted') }}</th><th></th></tr>
 {% for w in units() %}{% set c = prog[w] %}
 <tr><td>{{ unit(w) }}</td>
-<td class="{% if c.graded is not none %}{{ 'cell-pend' if c.graded_pending else ('cell-ok' if c.graded >= 60 else 'cell-low') }}{% endif %}">{% if c.graded is not none %}{{ c.graded }}%{% if c.graded_pending %} (marking){% endif %}{% elif c.graded_hidden %}submitted, awaiting release{% else %}–{% endif %}</td>
+<td class="{% if c.graded is not none %}{{ 'cell-pend' if c.graded_pending else ('cell-ok' if c.graded >= 60 else 'cell-low') }}{% endif %}">{% if c.graded is not none %}{{ c.graded }}%{% if c.graded_pending %} {{ _('(marking)') }}{% endif %}{% elif c.graded_hidden %}{{ _('submitted, awaiting release') }}{% else %}–{% endif %}</td>
 <td>{% if c.practice_n %}{{ c.practice_best }}% · {{ c.practice_n }}{% else %}–{% endif %}</td>
 <td>{% if c.tasks %}{{ c.submitted }} / {{ c.tasks }}{% else %}–{% endif %}</td>
-<td>{% if w in weeks %}<a href="/student/week/{{ w }}">Open {{ unit(w, False) }}</a>{% endif %}</td></tr>
+<td>{% if w in weeks %}<a href="/student/week/{{ w }}">{{ _('Open') }} {{ unit(w, False) }}</a>{% endif %}</td></tr>
 {% endfor %}
 </table></div>
-<p class="muted small">Scores you cannot see yet (released later by your teacher) are not shown here.</p></details>
+<p class="muted small">{{ _('Scores you cannot see yet (released later by your teacher) are not shown here.') }}</p></details>
 <script src="{{ asset('analytics.js') }}"></script>
 {% endblock %}

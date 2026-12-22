@@ -1,11 +1,11 @@
-{% extends 'base.html' %}{% set title = 'Assignments' %}
+{% extends 'base.html' %}{% set title = _('Assignments') %}
 {% block content %}
-<h1>Assignments</h1>
-{% if tasks %}<table><tr><th>Assignment</th><th>Week</th><th>Due</th><th>Status</th><th>Grade</th></tr>
+<h1>{{ _('Assignments') }}</h1>
+{% if tasks %}<table><tr><th>{{ _('Assignment') }}</th><th>{{ _('Week') }}</th><th>{{ _('Due') }}</th><th>{{ _('Status') }}</th><th>{{ _('Grade') }}</th></tr>
 {% for t in tasks %}{% set s = subs.get(t.id) %}
 <tr><td><a href="/student/task/{{ t.id }}">{{ t.title }}</a></td><td>{{ t.week or '–' }}</td><td>{{ t.due_at|dt if t.due_at else '–' }}</td>
-<td>{% if s %}<span class="badge ok">submitted</span>{% if s.is_late %} <span class="badge late">late</span>{% endif %}{% elif t.due_at and t.due_at < now %}<span class="badge bad">missing</span>{% else %}to do{% endif %}</td>
+<td>{% if s %}<span class="badge ok">{{ _('submitted') }}</span>{% if s.is_late %} <span class="badge late">{{ _('late') }}</span>{% endif %}{% elif t.due_at and t.due_at < now %}<span class="badge bad">{{ _('missing') }}</span>{% else %}{{ _('to do') }}{% endif %}</td>
 <td>{% if s and s.grade is not none %}{{ effective_grade(s)|num }} / {{ t.max_points|num }}{% else %}–{% endif %}</td></tr>
 {% endfor %}</table>
-{% else %}<p class="muted">No assignments yet.</p>{% endif %}
+{% else %}<p class="muted">{{ _('No assignments yet.') }}</p>{% endif %}
 {% endblock %}

@@ -13,6 +13,7 @@ from ..models import Notification, OfficeBooking, OfficeSlot, now
 from ..security import audit, csrf_protect, flash, require_staff, require_student
 from ..web import render, tz
 
+from ..i18n import gettext as _t  # noqa: E402  2.12.6 (Q-5)
 router = APIRouter(dependencies=[Depends(csrf_protect)])
 
 
@@ -39,7 +40,7 @@ def book(slot_id: int, request: Request, note: str = Form(''), user=Depends(requ
         return RedirectResponse('/office-hours', status_code=303)
     audit(db, request, user, 'office_book', f'office_slot:{slot_id}', booking=b.id)
     db.commit()
-    flash(request, f'Booked: {OH._dt(b.slot.starts_at)}. It is in your calendar feed; you get a reminder the day before.')
+    flash(request, _t('Booked: {when}. It is in your calendar feed; you get a reminder the day before.').format(when=OH._dt(b.slot.starts_at)))
     return RedirectResponse('/office-hours', status_code=303)
 
 
@@ -56,7 +57,7 @@ def cancel(bid: int, request: Request, user=Depends(require_student), db: Sessio
         return RedirectResponse('/office-hours', status_code=303)
     audit(db, request, user, 'office_cancel', f'office_slot:{b.slot_id}', booking=b.id)
     db.commit()
-    flash(request, 'Cancelled. The place is free for someone else.')
+    flash(request, _t('Cancelled. The place is free for someone else.'))
     return RedirectResponse('/office-hours', status_code=303)
 
 

@@ -14,6 +14,7 @@ from ..models import ClassSession, User, now
 from ..security import audit, csrf_protect, flash, require_staff, require_student
 from ..web import local_input, parse_local, render
 
+from ..i18n import gettext as _t  # noqa: E402  2.12.6 (Q-5)
 router = APIRouter(dependencies=[Depends(csrf_protect)])
 
 
@@ -92,15 +93,15 @@ def my_page(request: Request, user=Depends(require_student), db: Session = Depen
 @router.post('/attendance/code')
 def enter_code(request: Request, code: str = Form(''), user=Depends(require_student), db: Session = Depends(get_db)):
     if AT.wrong_recently(db, user) >= AT.MAX_WRONG:
-        flash(request, 'Too many wrong codes. Wait 10 minutes, or ask your teacher to mark you.', 'error')
+        flash(request, _t('Too many wrong codes. Wait 10 minutes, or ask your teacher to mark you.'), 'error')
         return RedirectResponse('/attendance', status_code=303)
     s = AT.use_code(db, user, cid(), code)
     if s is None:
         audit(db, request, user, 'attendance_code_wrong', 'attendance')
         db.commit()
-        flash(request, 'That code is not right or has expired.', 'error')
+        flash(request, _t('That code is not right or has expired.'), 'error')
         return RedirectResponse('/attendance', status_code=303)
     audit(db, request, user, 'attendance_code_ok', f'class_session:{s.id}')
     db.commit()
-    flash(request, f'You are marked present for {s.title}.')
+    flash(request, _t('You are marked present for {title}.').format(title=s.title))
     return RedirectResponse('/attendance', status_code=303)

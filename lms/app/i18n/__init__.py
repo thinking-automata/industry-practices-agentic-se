@@ -1,0 +1,118 @@
+"""2.12.6 (Q-5): the interface in English or Bangla (বাংলা), chosen per person (users.ui_lang).
+
+Templates use the gettext functions of Jinja's i18n extension: {{ _('Text') }}; Python code uses i18n.gettext('Text').
+The Bangla catalogue is app/i18n/bn.json: {English text: Bangla text}. Bangla follows the LMS's house style: Bangla
+sentences with the course's English key terms (Assignment, Quiz, Submit, Deadline, Feedback, Team…) and Latin digits.
+A text with no Bangla entry falls back to English and is recorded in MISSING; tests/test_v2126.py fails the build when any
+student page has an unwrapped text or a missing entry."""
+import contextvars
+import json
+import os
+
+LANGS = (('en', 'English'), ('bn', 'বাংলা'))
+_lang = contextvars.ContextVar('ui_lang', default=None)
+_HERE = os.path.dirname(__file__)
+MISSING = set()
+_cat = {}
+
+
+def catalogue():
+    if not _cat:
+        with open(os.path.join(_HERE, 'bn.json'), encoding='utf-8') as fh:
+            _cat.update(json.load(fh))
+    return _cat
+
+
+def set_lang(code):
+    _lang.set(code if code in dict(LANGS) else 'en')
+
+
+def lang():
+    """The language set for this render, else the signed-in person's (request.state.user is shared with the endpoint's
+    thread, unlike a context variable set inside a dependency), else English (worker, emails, tests without a request)."""
+    v = _lang.get()
+    if v:
+        return v
+    from .. import ctx
+    r = ctx.request()
+    u = getattr(getattr(r, 'state', None), 'user', None) if r is not None else None
+    return for_user(u)
+
+
+def gettext(msg):
+    if lang() != 'bn' or not msg:
+        return msg
+    t = catalogue().get(msg)
+    if t is None:
+        MISSING.add(msg)
+        return msg
+    return t
+
+
+def pgettext(context, msg):
+    """A text whose Bangla depends on its use: pgettext('state', 'Open') is the quiz state (খোলা), not the button (খুলুন)."""
+    if lang() != 'bn' or not msg:
+        return msg
+    t = catalogue().get(f'{context}|{msg}')
+    if t is None:
+        MISSING.add(f'{context}|{msg}')
+        return msg
+    return t
+
+
+def ngettext(singular, plural, n):
+    return gettext(singular if n == 1 else plural)
+
+
+def en_s(plural, suffix='s'):
+    """The English plural ending, or nothing in Bangla (Bangla does not inflect these nouns): {{ en_s(n != 1) }}."""
+    return suffix if plural and lang() != 'bn' else ''
+
+
+def for_user(user):
+    return (getattr(user, 'ui_lang', None) or 'en') if user is not None else 'en'
+
+
+MONTHS_BN = {'Jan': 'জানু', 'Feb': 'ফেব্রু', 'Mar': 'মার্চ', 'Apr': 'এপ্রিল', 'May': 'মে', 'Jun': 'জুন', 'Jul': 'জুলাই', 'Aug': 'আগস্ট',
+             'Sep': 'সেপ্টে', 'Oct': 'অক্টো', 'Nov': 'নভে', 'Dec': 'ডিসে'}
+DAYS_BN = {'Mon': 'সোম', 'Tue': 'মঙ্গল', 'Wed': 'বুধ', 'Thu': 'বৃহস্পতি', 'Fri': 'শুক্র', 'Sat': 'শনি', 'Sun': 'রবি'}
+
+
+def localise_date(text):
+    """'22 Dec 2026, 16:07' -> '22 ডিসে 2026, 16:07' in Bangla (CLDR bn-BD month names, Latin digits kept)."""
+    if lang() != 'bn' or not text:
+        return text
+    for k, v in MONTHS_BN.items():
+        text = text.replace(f' {k} ', f' {v} ')
+    for k, v in DAYS_BN.items():
+        if text.startswith(k + ' '):
+            text = v + text[len(k):]
+    return text
+
+
+# ---------------- the build check (tests/test_v2126.py) ----------------
+# Phase 1 (Q-5): the student pages. Every visible text in these templates must be inside _() and have a Bangla entry.
+STUDENT_TEMPLATES = ['base.html', 'account.html', 'messages/list.html', 'messages/new.html', 'messages/thread.html',
+                     'officehours/student.html', 'attendance/student.html'] + [f'student/{n}' for n in (
+    '_matrix.html', '_team_nav.html', 'announcements.html', 'course.html', 'dashboard.html', 'feedback.html', 'invite_review.html',
+    'progress.html', 'quiz.html', 'result.html', 'task.html', 'tasks.html', 'team.html', 'team_invite.html', 'week.html')]
+PY_SOURCES = ['routes/student.py', 'routes/messages.py', 'routes/officehours.py', 'routes/attendance.py', 'officehours.py', 'policy.py']
+# texts that reach a template as data (To-do badges and groups, action buttons, the unit name)
+DYNAMIC = ['Team', 'Overdue', 'Quiz', 'Draft', 'Reflection', 'Document', 'Peer feedback', 'Team task', 'Meeting', 'Assignment',
+           'Office hours', 'Revise', 'Material', 'Feedback', 'Reminder', 'This week', 'Later', 'Submit it now', 'Answer',
+           'Choose a team', 'Continue', 'Start', 'Open the quiz', 'Open', 'Give feedback', 'Open tasks', 'Week',
+           'state|Open', 'state|Locked', 'state|Not open yet', 'state|Closed', 'state|Removed']   # quiz states (logic.STATE_TEXT)
+_MSG = __import__('re').compile(r"""(?<![\w.])_t?\(\s*'((?:[^'\\]|\\.)*)'\s*\)""")
+
+
+def extract():
+    """Every msgid the student pages use, in order of first use."""
+    import re
+    root = os.path.dirname(_HERE)
+    out = []
+    for rel in STUDENT_TEMPLATES:
+        out += [m.replace("\\'", "'") for m in _MSG.findall(open(os.path.join(root, 'templates', rel), encoding='utf-8').read())]
+    for rel in PY_SOURCES:
+        out += [m.replace("\\'", "'") for m in _MSG.findall(open(os.path.join(root, rel), encoding='utf-8').read())]
+    out += DYNAMIC
+    return [m for m in dict.fromkeys(out) if re.search(r'[A-Za-z]', m)]

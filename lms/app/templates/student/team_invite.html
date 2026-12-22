@@ -1,15 +1,15 @@
-{% extends 'base.html' %}{% set title = 'Send a team invitation' %}
+{% extends 'base.html' %}{% set title = _('Send a team invitation') %}
 {% block mainclass %}narrow{% endblock %}
 {% block content %}
-<h1>Send a team invitation</h1>
-<table class="kv"><tr><td>To</td><td><b>{{ pick.name }}</b></td></tr>
-<tr><td>Course</td><td>{{ course.code }} · {{ course.name }}</td></tr>
-<tr><td>Team</td><td>{{ team }} ({{ members }} of {{ rules.max_size }} places taken)</td></tr>
-<tr><td>Expires</td><td>{{ expires|dt }} (course time), unless answered before</td></tr></table>
+<h1>{{ _('Send a team invitation') }}</h1>
+<table class="kv"><tr><td>{{ _('To') }}</td><td><b>{{ pick.name }}</b></td></tr>
+<tr><td>{{ _('Course') }}</td><td>{{ course.code }} · {{ course.name }}</td></tr>
+<tr><td>{{ _('Team') }}</td><td>{{ team }} ({{ members }} {{ _('of') }} {{ rules.max_size }} {{ _('places taken)') }}</td></tr>
+<tr><td>{{ _('Expires') }}</td><td>{{ expires|dt }} {{ _('(course time), unless answered before') }}</td></tr></table>
 <form method="post" action="/student/team/invite"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="to" value="{{ pick.id }}">
-<label for="msg">Message (optional)</label>
-<textarea id="msg" name="message" rows="3" maxlength="500" placeholder="Would you like to join our project team?"></textarea>
-{% if email_on %}<label class="plain small"><input type="checkbox" name="share" value="1"> Let {{ pick.name.split()[0] }} reply to my email address (this shares my address with them)</label>{% endif %}
-<p class="small muted">{{ pick.name }} gets it on their LMS Home page and notifications{% if email_on %}, and by email at the address the LMS has for them (you do not see it){% else %}. This server does not send email, so the invitation is in the LMS only{% endif %}. They join only if they accept. An invitation does not hold a place.</p>
-<p class="row"><a class="btn secondary" href="/student/team#invite">Cancel</a> <button class="btn">Send invitation</button></p></form>
+<label for="msg">{{ _('Message (optional)') }}</label>
+<textarea id="msg" name="message" rows="3" maxlength="500" placeholder="{{ _('Would you like to join our project team?') }}"></textarea>
+{% if email_on %}<label class="plain small"><input type="checkbox" name="share" value="1"> {{ _('Let') }} {{ pick.name.split()[0] }} {{ _('reply to my email address (this shares my address with them)') }}</label>{% endif %}
+<p class="small muted">{{ pick.name }} {{ _('gets it on their LMS Home page and notifications') }}{% if email_on %}{{ _(', and by email at the address the LMS has for them (you do not see it)') }}{% else %}{{ _('. This server does not send email, so the invitation is in the LMS only') }}{% endif %}{{ _('. They join only if they accept. An invitation does not hold a place.') }}</p>
+<p class="row"><a class="btn secondary" href="/student/team#invite">{{ _('Cancel') }}</a> <button class="btn">{{ _('Send invitation') }}</button></p></form>
 {% endblock %}

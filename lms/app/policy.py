@@ -141,7 +141,8 @@ def units():
 def unit_label(w, titled=True):
     """'Week 3' or 'Module 3', with the faculty's title when there is one: 'Week 3: Requirements with AI'."""
     st = get('structure') or {}
-    name = st.get('unit') or 'Week'
+    from .i18n import gettext as _t                          # 2.12.6 (Q-5)
+    name = _t(st.get('unit') or 'Week')
     t = (st.get('titles') or {}).get(str(w)) if titled else None
     return f'{name} {w}' + (f': {t}' if t else '')
 

@@ -11,6 +11,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 
 from . import settings
+from .i18n import gettext as _t
 from .models import CourseMember, Notification, OfficeBooking, OfficeSlot, User, now
 
 MODES = {'in_person': 'In person', 'online': 'Online'}
@@ -52,14 +53,14 @@ def book(db, user, slot_id, course_id, note=''):
     """Take one place. Raises BookingError with a reason the student can act on."""
     slot = db.scalar(select(OfficeSlot).where(OfficeSlot.id == slot_id).with_for_update())       # the lock (AC1)
     if slot is None or slot.course_id != course_id or not slot.active:
-        raise BookingError('This time is no longer offered.')
+        raise BookingError(_t('This time is no longer offered.'))
     if now() > slot.starts_at - timedelta(hours=cutoff_hours(db)):
-        raise BookingError(f'Bookings close {cutoff_hours(db)} hour(s) before the start.')
+        raise BookingError(_t('Bookings close {n} hour(s) before the start.').format(n=cutoff_hours(db)))
     b = db.scalar(select(OfficeBooking).where(OfficeBooking.slot_id == slot.id, OfficeBooking.student_id == user.id))
     if b is not None and b.status == 'booked':
         return b
     if taken(db, slot.id) >= slot.capacity:
-        raise BookingError('Sorry, this time was just taken. Choose another.')
+        raise BookingError(_t('Sorry, this time was just taken. Choose another.'))
     if b is None:
         b = OfficeBooking(slot_id=slot.id, student_id=user.id)
         db.add(b)
@@ -74,7 +75,7 @@ def book(db, user, slot_id, course_id, note=''):
 def cancel(db, user, booking, by_staff=False):
     slot = db.scalar(select(OfficeSlot).where(OfficeSlot.id == booking.slot_id).with_for_update())
     if not by_staff and now() > slot.starts_at - timedelta(hours=cutoff_hours(db)):
-        raise BookingError(f'It is less than {cutoff_hours(db)} hour(s) before the start: write to your teacher instead.')
+        raise BookingError(_t('It is less than {n} hour(s) before the start: write to your teacher instead.').format(n=cutoff_hours(db)))
     booking.status, booking.cancelled_at = 'cancelled', now()
     if not by_staff and slot.staff_id:
         db.add(Notification(course_id=slot.course_id, user_id=slot.staff_id, kind='office_hour', key=f'oh_cancel:{booking.id}:{now():%Y%m%d%H%M%S}',

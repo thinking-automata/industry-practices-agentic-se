@@ -1,23 +1,23 @@
-{% extends 'base.html' %}{% set title = 'Team invitation' %}
+{% extends 'base.html' %}{% set title = _('Team invitation') %}
 {% block mainclass %}narrow{% endblock %}
 {% block content %}
-<h1>Invitation to join {{ inv.team }}</h1>
-<table class="kv"><tr><td>Invited by</td><td>{{ inv.from_user.full_name if inv.from_user else 'A classmate' }}</td></tr>
-<tr><td>Course</td><td>{{ course.code }} · {{ course.name }}</td></tr>
-<tr><td>Team</td><td>{{ inv.team }} · {{ members|length }} of {{ rules.max_size }} places taken{% if show_names and members %}: {{ members|map(attribute='full_name')|join(', ') }}{% endif %}</td></tr>
-<tr><td>Sent</td><td>{{ inv.created_at|dt }}</td></tr>
-{% if inv.expires_at %}<tr><td>Expires</td><td>{{ inv.expires_at|dt }} (course time)</td></tr>{% endif %}
-{% if deadline %}<tr><td>Team deadline</td><td>{{ deadline|dt }}</td></tr>{% endif %}
-<tr><td>Status</td><td><b>{{ {'pending': 'Waiting for your answer', 'accepted': 'Accepted', 'declined': 'Declined', 'cancelled': 'Withdrawn or no longer valid', 'expired': 'Expired'}.get(inv.status, inv.status) }}</b></td></tr></table>
-{% if inv.message %}<p class="small muted">Message</p><blockquote class="prewrap">{{ inv.message }}</blockquote>{% endif %}
+<h1>{{ _('Invitation to join') }} {{ inv.team }}</h1>
+<table class="kv"><tr><td>{{ _('Invited by') }}</td><td>{{ inv.from_user.full_name if inv.from_user else _('A classmate') }}</td></tr>
+<tr><td>{{ _('Course') }}</td><td>{{ course.code }} · {{ course.name }}</td></tr>
+<tr><td>{{ _('Team') }}</td><td>{{ inv.team }} · {{ members|length }} {{ _('of') }} {{ rules.max_size }} {{ _('places taken') }}{% if show_names and members %}: {{ members|map(attribute='full_name')|join(', ') }}{% endif %}</td></tr>
+<tr><td>{{ _('Sent') }}</td><td>{{ inv.created_at|dt }}</td></tr>
+{% if inv.expires_at %}<tr><td>{{ _('Expires') }}</td><td>{{ inv.expires_at|dt }} {{ _('(course time)') }}</td></tr>{% endif %}
+{% if deadline %}<tr><td>{{ _('Team deadline') }}</td><td>{{ deadline|dt }}</td></tr>{% endif %}
+<tr><td>{{ _('Status') }}</td><td><b>{{ {'pending': _('Waiting for your answer'), 'accepted': _('Accepted'), 'declined': _('Declined'), 'cancelled': _('Withdrawn or no longer valid'), 'expired': _('Expired')}.get(inv.status, inv.status) }}</b></td></tr></table>
+{% if inv.message %}<p class="small muted">{{ _('Message') }}</p><blockquote class="prewrap">{{ inv.message }}</blockquote>{% endif %}
 {% if inv.status == 'pending' and not problem %}
-<p>Joining puts you in {{ inv.team }} straight away; other invitations you have are then withdrawn.</p>
+<p>{{ _('Joining puts you in') }} {{ inv.team }} {{ _('straight away; other invitations you have are then withdrawn.') }}</p>
 <div class="row">
-<form class="inline" method="post" action="/student/team/answer/{{ inv.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="accept" value="1"><button class="btn">Accept and join {{ inv.team }}</button></form>
-<form class="inline" method="post" action="/student/team/answer/{{ inv.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn secondary">Decline</button></form></div>
-<p class="small muted">If you decline, you stay free to join any team with a free place.</p>
+<form class="inline" method="post" action="/student/team/answer/{{ inv.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="accept" value="1"><button class="btn">{{ _('Accept and join') }} {{ inv.team }}</button></form>
+<form class="inline" method="post" action="/student/team/answer/{{ inv.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn secondary">{{ _('Decline') }}</button></form></div>
+<p class="small muted">{{ _('If you decline, you stay free to join any team with a free place.') }}</p>
 {% elif inv.status == 'pending' %}<p class="note">{{ problem }}</p>
-<form method="post" action="/student/team/answer/{{ inv.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn secondary">Decline this invitation</button></form>
+<form method="post" action="/student/team/answer/{{ inv.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn secondary">{{ _('Decline this invitation') }}</button></form>
 {% endif %}
-<p><a href="/student/team">Go to your team page</a>{% if inv.status != 'pending' or problem %} to see the teams with free places{% endif %}.</p>
+<p><a href="/student/team">{{ _('Go to your team page') }}</a>{% if inv.status != 'pending' or problem %} {{ _('to see the teams with free places') }}{% endif %}.</p>
 {% endblock %}

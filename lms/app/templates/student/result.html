@@ -2,25 +2,25 @@
 {% from '_macros.html' import answer_view %}
 {% block content %}
 <h1>{{ quiz.title }}</h1>
-<p class="muted">Attempt {{ attempt.number }}{% if visible %} · submitted {{ attempt.submitted_at|dt }}{% endif %}</p>
+<p class="muted">{{ _('Attempt') }} {{ attempt.number }}{% if visible %} {{ _('· submitted') }} {{ attempt.submitted_at|dt }}{% endif %}</p>
 {% if attempt.status == 'voided' %}
-  <div class="card"><p><span class="badge voided">Voided</span> Your teacher voided this attempt{% if attempt.voided_at %} on {{ attempt.voided_at|dt }}{% endif %}.
-  {% if rules.void_excluded_from_grade %}It does not count toward your grade.{% else %}It still counts toward your grade.{% endif %}
-  {% if rules.void_counts_toward_limit %}It still uses one of your attempts.{% else %}It does not use up one of your attempts.{% endif %}</p>
-  {% if rules.student_sees_void_note and attempt.void_reason %}<p class="small"><b>Note from your teacher:</b> {{ attempt.void_reason }}</p>{% endif %}
-  <p class="small">Questions about this? Ask your teacher{% if has_discussions %} in <a href="/discussions">Discussions</a>{% endif %}.</p>
-  <p><a class="btn secondary" href="/student/quiz/{{ quiz.id }}">Open the quiz</a></p></div>
+  <div class="card"><p><span class="badge voided">{{ _('Voided') }}</span> {{ _('Your teacher voided this attempt') }}{% if attempt.voided_at %} {{ _('on') }} {{ attempt.voided_at|dt }}{% endif %}.
+  {% if rules.void_excluded_from_grade %}{{ _('It does not count toward your grade.') }}{% else %}{{ _('It still counts toward your grade.') }}{% endif %}
+  {% if rules.void_counts_toward_limit %}{{ _('It still uses one of your attempts.') }}{% else %}{{ _('It does not use up one of your attempts.') }}{% endif %}</p>
+  {% if rules.student_sees_void_note and attempt.void_reason %}<p class="small"><b>{{ _('Note from your teacher:') }}</b> {{ attempt.void_reason }}</p>{% endif %}
+  <p class="small">{{ _('Questions about this? Ask your teacher') }}{% if has_discussions %} {{ _('in') }} <a href="/discussions">{{ _('Discussions') }}</a>{% endif %}.</p>
+  <p><a class="btn secondary" href="/student/quiz/{{ quiz.id }}">{{ _('Open the quiz') }}</a></p></div>
 {% elif visible %}
   <div class="card"><div class="score">{{ attempt.score|num }} / {{ attempt.max_score|num }} ({{ attempt.percent }}%)</div>
-  {% if attempt.needs_grading %}<div>Your written answers are not marked yet, so this score may go up.</div>
-  {% elif quiz.content.pass_mark %}<div>{{ 'Passed' if attempt.percent >= quiz.content.pass_mark else 'Not passed yet' }} (pass mark {{ quiz.content.pass_mark }}%)</div>{% endif %}
-  {% if attempt.feedback %}<div class="expl"><b>Teacher feedback:</b> <span class="prewrap">{{ attempt.feedback }}</span></div>{% endif %}</div>
+  {% if attempt.needs_grading %}<div>{{ _('Your written answers are not marked yet, so this score may go up.') }}</div>
+  {% elif quiz.content.pass_mark %}<div>{{ _('Passed') if attempt.percent >= quiz.content.pass_mark else _('Not passed yet') }} {{ _('(pass mark') }} {{ quiz.content.pass_mark }}%)</div>{% endif %}
+  {% if attempt.feedback %}<div class="expl"><b>{{ _('Teacher feedback:') }}</b> <span class="prewrap">{{ attempt.feedback }}</span></div>{% endif %}</div>
   {% if answers_ok %}
   {% for ans in attempt.answers %}{% if ans.question_id in qs %}{{ answer_view(quiz, attempt, qs[ans.question_id], ans, loop.index, explain=explains.get(ans.question_id), can_explain=(quiz.kind == 'practice' and ai_ok), csrf=csrf) }}{% endif %}{% endfor %}
-  {% else %}<p class="note">Your teacher has released your score. The answers and explanations are not released.</p>{% endif %}
+  {% else %}<p class="note">{{ _('Your teacher has released your score. The answers and explanations are not released.') }}</p>{% endif %}
 {% else %}
-  <p class="note">Submitted at {{ attempt.submitted_at|dt }}. Your teacher will release the results.</p>
+  <p class="note">{{ _('Submitted at') }} {{ attempt.submitted_at|dt }}{{ _('. Your teacher will release the results.') }}</p>
 {% endif %}
-<p>{% if quiz.kind == 'practice' %}<a class="btn secondary" href="/student/quiz/{{ quiz.id }}">Practise again</a> {% endif %}<a href="/student/week/{{ quiz.week }}">← Back to week {{ quiz.week }}</a></p>
+<p>{% if quiz.kind == 'practice' %}<a class="btn secondary" href="/student/quiz/{{ quiz.id }}">{{ _('Practise again') }}</a> {% endif %}<a href="/student/week/{{ quiz.week }}">{{ _('← Back to week') }} {{ quiz.week }}</a></p>
 <script src="{{ asset('app.js') }}"></script>
 {% endblock %}

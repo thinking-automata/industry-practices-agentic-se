@@ -1,14 +1,14 @@
-{% extends 'base.html' %}{% set title = 'New question' %}
+{% extends 'base.html' %}{% set title = _('New question') %}
 {% block content %}
-<p class="small"><a href="/messages">← Ask your teacher</a></p>
-<h1>New question to your teaching team</h1>
-{% if limit_hit %}<p class="note">You have started 10 conversations today. Add to one you already have, or try again tomorrow.</p>{% endif %}
+<p class="small"><a href="/messages">{{ _('← Ask your teacher') }}</a></p>
+<h1>{{ _('New question to your teaching team') }}</h1>
+{% if limit_hit %}<p class="note">{{ _('You have started 10 conversations today. Add to one you already have, or try again tomorrow.') }}</p>{% endif %}
 <form method="post" action="/messages/new" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
-<label for="m_about">About (optional)</label>
-<select id="m_about" name="about"><option value="">Nothing in particular</option>
-{% for k, i, label in choices %}{% set v = k ~ ':' ~ i %}<option value="{{ v }}" {{ 'selected' if v == about }}>{{ {'task': 'Assignment', 'quiz': 'Quiz', 'week': 'Week'}[k] }}: {{ label }}</option>{% endfor %}</select>
-<label for="m_subject">Subject</label><input type="text" id="m_subject" name="subject" maxlength="200" placeholder="A few words, e.g. Gate 1 file format">
-<label for="m_body">Your question</label><textarea id="m_body" name="body" rows="6" maxlength="5000" required></textarea>
-<p class="small muted">Only you and your course staff (teachers and teaching assistants) can read this.{% if reply_days %} Expected reply: within {{ reply_days }} working day{{ 's' if reply_days != 1 }}.{% endif %}</p>
-<p><button class="btn" {{ 'disabled' if limit_hit }}>Send</button></p></form>
+<label for="m_about">{{ _('About (optional)') }}</label>
+<select id="m_about" name="about"><option value="">{{ _('Nothing in particular') }}</option>
+{% for k, i, label in choices %}{% set v = k ~ ':' ~ i %}<option value="{{ v }}" {{ 'selected' if v == about }}>{{ {'task': _('Assignment'), 'quiz': _('Quiz'), 'week': _('Week')}[k] }}: {{ label }}</option>{% endfor %}</select>
+<label for="m_subject">{{ _('Subject') }}</label><input type="text" id="m_subject" name="subject" maxlength="200" placeholder="{{ _('A few words, e.g. Gate 1 file format') }}">
+<label for="m_body">{{ _('Your question') }}</label><textarea id="m_body" name="body" rows="6" maxlength="5000" required></textarea>
+<p class="small muted">{{ _('Only you and your course staff (teachers and teaching assistants) can read this.') }}{% if reply_days %} {{ _('Expected reply: within') }} {{ reply_days }} {{ _('working day') }}{{ en_s(reply_days != 1) }}.{% endif %}</p>
+<p><button class="btn" {{ 'disabled' if limit_hit }}>{{ _('Send') }}</button></p></form>
 {% endblock %}

@@ -13,6 +13,7 @@ from ..models import Conversation, Course, User, now
 from ..security import audit, csrf_protect, enter_course, flash, read_only_guard, require_staff, require_student, require_user
 from ..web import render
 
+from ..i18n import gettext as _t  # noqa: E402  2.12.6 (Q-5)
 router = APIRouter(dependencies=[Depends(csrf_protect)])
 
 
@@ -51,10 +52,10 @@ def new_post(request: Request, subject: str = Form(''), body: str = Form(''), ab
              user=Depends(require_student), db: Session = Depends(get_db)):
     subject, body = subject.strip(), body.strip()
     if not body:
-        flash(request, 'Write your question first.', 'error')
+        flash(request, _t('Write your question first.'), 'error')
         return RedirectResponse(f'/messages/new?about={about}', status_code=303)
     if C.started_today(db, user.id, cid()) >= C.MAX_NEW_PER_DAY:
-        flash(request, f'You can start at most {C.MAX_NEW_PER_DAY} conversations a day. Add to an open one instead.', 'error')
+        flash(request, _t('You can start at most {n} conversations a day. Add to an open one instead.').format(n=C.MAX_NEW_PER_DAY), 'error')
         return RedirectResponse('/messages', status_code=303)
     try:
         ab = C.resolve_about(db, user, cid(), about)
@@ -65,7 +66,7 @@ def new_post(request: Request, subject: str = Form(''), body: str = Form(''), ab
     c = C.start(db, user, cid(), user, subject, body, about=ab)
     audit(db, request, user, 'message_start', f'conversation:{c.id}', about=about or None)
     db.commit()
-    flash(request, f'Sent to your teaching team. Expected reply: within {C.reply_days(db)} working day(s).' if C.reply_days(db) else 'Sent to your teaching team.')
+    flash(request, _t('Sent to your teaching team. Expected reply: within {n} working day(s).').format(n=C.reply_days(db)) if C.reply_days(db) else _t('Sent to your teaching team.'))
     return RedirectResponse(f'/messages/{c.id}', status_code=303)
 
 
@@ -100,12 +101,12 @@ def thread_post(conv_id: int, request: Request, body: str = Form(''), user=Depen
     read_only_guard(request, db)
     body = body.strip()
     if not body:
-        flash(request, 'Write a message first.', 'error')
+        flash(request, _t('Write a message first.'), 'error')
         return RedirectResponse(f'/messages/{c.id}', status_code=303)
     m = C.post(db, user, c, body)
     audit(db, request, user, 'message_post', f'conversation:{c.id}', message=m.id, staff=user.id != c.student_id)
     db.commit()
-    flash(request, 'Sent.')
+    flash(request, _t('Sent.'))
     return RedirectResponse(f'/messages/{c.id}#m{m.id}', status_code=303)
 
 
@@ -121,7 +122,7 @@ def thread_state(conv_id: int, request: Request, action: str = Form(''), user=De
     C.set_state(db, user, c, closed=action == 'close')
     audit(db, request, user, 'message_' + action, f'conversation:{c.id}')
     db.commit()
-    flash(request, 'Conversation closed. Writing again reopens it.' if action == 'close' else 'Conversation reopened.')
+    flash(request, _t('Conversation closed. Writing again reopens it.') if action == 'close' else _t('Conversation reopened.'))
     return RedirectResponse(f'/messages/{c.id}', status_code=303)
 
 

@@ -1,4 +1,4 @@
-{% macro badge(state) %}<span class="badge {{ state }}">{{ state_text[state] }}</span>{% endmacro %}
+{% macro badge(state) %}<span class="badge {{ state }}">{{ pgettext('state', state_text[state]) }}</span>{% endmacro %}
 
 {% macro figure(quiz, q, attempt=None) %}{% if q.figure %}
 <figure><img src="/figure/{{ quiz.id }}/{{ q.id }}{% if attempt %}?attempt={{ attempt.id }}{% endif %}" alt="{{ q.figure.alt }}">{% if q.figure.caption %}<figcaption>{{ q.figure.caption }}</figcaption>{% endif %}</figure>
