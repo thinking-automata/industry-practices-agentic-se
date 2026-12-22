@@ -1,7 +1,7 @@
 """2.5 (Master Prompt 05): the LMS assistant pages. Layer 1 (built-in) always answers; Layer 2 (the user's own AI provider)
 only when the user clicks, and only through assist.gateway."""
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
@@ -132,54 +132,91 @@ def chat_page(request: Request, user=Depends(require_user), db: Session = Depend
 
 @router.post('/assistant/ask')
 def ask(request: Request, q: str = Form(''), use_ai: str = Form(''), user=Depends(require_user), db: Session = Depends(get_db)):
-    q = ' '.join(q.split())[:1000]
-    if not q:
-        return go('/assistant', request)
-    cid = request.state.course_id
-    c = G.connection(db, user)
-    import re as _re
-    lang = 'bn' if _re.search('[\u0980-\u09FF]', q) else (c.language if c else 'en')     # a question in Bengali gets a Bengali answer
-    role = _role(request, user, db)
-    db.add(AIMessage(user_id=user.id, course_id=cid, role='user', text=q))
-    text, links, source = None, [], 'builtin'
-    if G.quiz_active(db, user):
-        text, source = G.FAIL_TEXT['quiz_active'] + ' Your teacher can help with technical problems.', 'blocked'
-    else:
-        if role == 'STUDENT':
-            built = A.answer(db, user, q, lang)
-        else:
-            _, s, _ = _summary(db, request, user)
-            built = (s['headline'] + '\n' + '\n'.join(f'• {x[1]}' for x in s['items'][:6]), [(x[1][:60], x[2]) for x in s['items'][:6]]) if s.get('items') else (s['headline'], [])
-        excerpts = K.search(db, cid, q) if cid else []
-        if use_ai and G.ready(db, user, 'chat')[0]:
-            ctx_ = {'question': q, 'sources': [{k: v for k, v in e.items() if k != 'url'} for e in excerpts]}
-            if role == 'STUDENT':
-                ss = E.student_summary(db, user)
-                ctx_['tasks'] = _context_for_ai(role, ss, db, user, 'chat')['tasks']
-            import json as _j
-            ctx_ = _j.loads(scrub(_j.dumps(ctx_, ensure_ascii=False), _people_names(db, user)))
-            r = G.run(db, user, 'chat', cid, role, ctx_, ids=[e['id'] for e in excerpts], request=q, use_cache=True)
-            audit(db, request, user, 'ai_request', 'feature:chat', ok=r['ok'], reason=r.get('reason'), cost=r.get('cost_status'))
-            if r['ok']:
-                text, source = r['data']['answer'], 'ai'
-                links = [(e['title'], e['url']) for e in excerpts if e['id'] in r['data']['sourceIds']]
-                if r['data']['uncertain']:
-                    text += '\n(The assistant was not sure; check the course page or ask your teacher.)'
-            else:
-                text = r['text'] + (' Built-in answer: ' + built[0] if built else '')
-                links = built[1] if built else []
-        if text is None and built:
-            text, links = built
-        if text is None:
-            if excerpts:
-                text = 'I found this in your course material:' + ''.join(f'\n• {e["title"]}' for e in excerpts)
-                links = [(e['title'], e['url']) for e in excerpts]
-            else:
-                text = ('I could not find that in your course records or open course material. Check the course page or ask your teacher.')
-    db.add(AIMessage(user_id=user.id, course_id=cid, role='assistant', text=text[:4000], source=source,
-                     links=[{'title': t[:120], 'url': u} for t, u in links if isinstance(u, str) and u.startswith('/') and not u.startswith('//')]))
-    db.commit()
+    """2.9: one ask box. The guide decides between the LMS's own records and the user's own AI, behind the answer cache."""
+    _ask(db, request, user, q, request.headers.get('referer', '/assistant'))
     return go('/assistant#last', request)
+
+
+def _ask(db, request, user, q, path, lang=None):
+    from ..assist import guide
+    q = ' '.join((q or '').split())[:1000]
+    cid = request.state.course_id
+    role = _role(request, user, db)
+    lang = lang or ('en' if q and not __import__('re').search('[\u0980-\u09FF]', q) and request.cookies.get('guide_lang') == 'en' else 'bn')
+    r = guide.answer(db, user, q, role, cid, path, user.has('admin'), lang)
+    if q:
+        db.add(AIMessage(user_id=user.id, course_id=cid, role='user', text=q))
+        db.add(AIMessage(user_id=user.id, course_id=cid, role='assistant', text=r['text'][:4000], source=r['source'] if r['source'] != 'blocked' else 'builtin',
+                         links=r['links']))
+        if r['source'] == 'ai':
+            audit(db, request, user, 'ai_request', 'feature:chat', ok=True, cached=bool(r.get('cached')))
+        db.commit()
+    return r
+
+
+# ---------------- 2.9 the floating guide ----------------
+def _rate_ok(db, user, per_minute=20):
+    from datetime import timedelta
+    n = db.scalar(select(func.count()).select_from(AIMessage).where(AIMessage.user_id == user.id, AIMessage.role == 'user',
+                                                                     AIMessage.created_at > now() - timedelta(minutes=1))) or 0
+    return n < per_minute
+
+
+@router.get('/assistant/widget')
+def widget(request: Request, path: str = '/', user=Depends(require_user), db: Session = Depends(get_db)):
+    from ..assist import guide
+    role = _role(request, user, db)
+    p = guide.panel(db, user, role, request.state.course_id, path[:200], user.has('admin'))
+    msgs = list(db.scalars(select(AIMessage).where(AIMessage.user_id == user.id).order_by(AIMessage.id.desc()).limit(12)))[::-1]
+    p['history'] = [{'role': m.role, 'text': m.text, 'links': m.links or [], 'source': m.source} for m in msgs]
+    p['suggestions'] = guide.suggestions(role)
+    p['ai_connected'] = bool(G.ready(db, user, 'chat')[0])
+    return JSONResponse(guide.to_json(p), headers={'Cache-Control': 'no-store'})
+
+
+@router.post('/assistant/widget/ask')
+async def widget_ask(request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
+    from ..assist import guide
+    form = await request.form()
+    if not _rate_ok(db, user):
+        return JSONResponse({'text': 'একটু থামুন: এক মিনিটে 20টির বেশি প্রশ্ন নয়।', 'source': 'builtin', 'links': []}, status_code=429)
+    lang = 'en' if form.get('lang') == 'en' else 'bn'
+    r = _ask(db, request, user, str(form.get('q') or ''), str(form.get('path') or '/')[:200], lang)
+    return JSONResponse(guide.to_json(r), headers={'Cache-Control': 'no-store'})
+
+
+@router.post('/assistant/widget/prefs')
+async def widget_prefs(request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
+    from .. import notify as N
+    from ..models import User
+    form = await request.form()
+    u = db.get(User, user.id)
+    keys = [k for k, _ in N.CATEGORIES if k not in N.ESSENTIAL] + ['reminders']
+    u.email_prefs = {k: form.get(k) == '1' for k in keys}
+    audit(db, request, user, 'email_prefs', f'user:{u.id}', via='guide', **u.email_prefs)
+    db.commit()
+    return JSONResponse({'ok': True, 'text': 'আপনার Email notification সেটিংস সংরক্ষণ হয়েছে।'})
+
+
+@router.post('/assistant/widget/verify')
+def widget_verify(request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
+    """Send the user's own verification link again (at most once in 10 minutes)."""
+    from datetime import timedelta
+    from .. import config, jobs, mailer
+    from ..models import EmailToken
+    from ..security import new_token
+    if not user.email or user.email_verified or not config.email_configured():
+        return JSONResponse({'ok': False, 'text': 'এই Account-এর Email ইতিমধ্যে নিশ্চিত, অথবা Email পাঠানো যাচ্ছে না।'})
+    recent = db.scalar(select(func.count()).select_from(EmailToken).where(EmailToken.user_id == user.id, EmailToken.purpose == 'verify',
+                                                                          EmailToken.created_at > now() - timedelta(minutes=10))) or 0
+    if recent:
+        return JSONResponse({'ok': False, 'text': 'একটি Link কিছুক্ষণ আগে পাঠানো হয়েছে। Inbox (ও Spam) দেখুন।'})
+    raw = new_token(db, user, 'verify', config.VERIFY_HOURS * 60)
+    audit(db, request, user, 'verification_resend', f'user:{user.id}', via='guide')
+    db.commit()
+    jobs.enqueue('app.tasks.send_email', user.email, 'Confirm your email for ' + mailer.site_name(), 'verify',
+                 {'name': user.full_name, 'link': f'{config.SITE_URL}/verify?token={raw}', 'hours': config.VERIFY_HOURS, 'pending': False})
+    return JSONResponse({'ok': True, 'text': f'{user.email}-এ Verification link পাঠানো হয়েছে।'})
 
 
 @router.post('/assistant/clear')

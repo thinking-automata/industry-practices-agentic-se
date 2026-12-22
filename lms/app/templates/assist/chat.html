@@ -4,7 +4,7 @@
 <p class="muted">Answers come from your own course records first. {% if ai_ready %}You can also ask your own AI provider ({{ 'Automatic free model' if conn.model == 'auto' else conn.model }}); it sees only what is needed and never your password, ID or e-mail.{% else %}Connecting your own AI is optional: <a href="/assistant/settings">AI settings</a>.{% endif %}</p>
 {% if quiz_active %}<p class="note">You have a graded quiz attempt open: AI help is paused until you submit it.</p>{% endif %}
 <section class="chat" aria-live="polite">
-{% for m in msgs %}<div class="msg {{ m.role }}{% if loop.last %}" id="last{% endif %}"><span class="who">{{ 'You' if m.role == 'user' else ('✨ Your AI' if m.source == 'ai' else 'Assistant') }}</span>
+{% for m in msgs %}<div class="msg {{ m.role }}{% if loop.last %}" id="last{% endif %}"><span class="who">{{ 'You' if m.role == 'user' else ('✨ Your AI' if m.source == 'ai' else 'LMS') }}</span>
 <div class="text">{{ m.text }}</div>
 {% if m.links %}<p class="small">{% for l in m.links %}<a href="{{ l.url }}">{{ l.title }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}</div>
 {% else %}<p class="muted">Try one of these:</p>{% endfor %}
@@ -13,6 +13,6 @@
 <form method="post" action="/assistant/ask" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="q" value="{{ q }}"><button class="btn small secondary">{{ q }}</button></form>{% endfor %}</div>
 <form method="post" action="/assistant/ask" class="askform"><input type="hidden" name="csrf" value="{{ csrf }}">
 <label for="q">Your question</label><textarea id="q" name="q" rows="2" maxlength="1000" required></textarea>
-<p class="row"><button class="btn secondary">Ask (built-in)</button>{% if ai_ready and not quiz_active %} <button class="btn ai" name="use_ai" value="1">✨ Ask my AI</button>{% endif %}</p></form>
+<p class="row"><button class="btn">জিজ্ঞেস করুন · Ask</button> <span class="small muted">LMS-এর তথ্য দিয়ে উত্তর দেওয়া গেলে তা-ই দেওয়া হয়; Course material-এর প্রশ্নে{% if ai_ready %} আপনার free AI{% else %} মিল পাওয়া অংশ{% endif %} ব্যবহার হয়। একই রকম প্রশ্নের উত্তর cache থেকে আসে।</span></p></form>
 {% if msgs %}<form method="post" action="/assistant/clear"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn">Delete this conversation</button></form>{% endif %}
 {% endblock %}

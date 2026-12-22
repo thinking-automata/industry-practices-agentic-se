@@ -43,8 +43,9 @@ FEATURE = {
 }
 
 LANG = {'en': 'Write in English.',
-        'bn': 'Write in Bengali (বাংলা). Keep course codes, titles, dates, numbers and marks exactly as given (do not translate or '
-              'convert digits in them).'}
+        'bn': 'Write in Bengali (বাংলা) mixed with English the way Bangladeshi students speak: keep in English, exactly as given, '
+              'course codes and titles, names, numbers (ASCII digits), dates, times, marks, and key terms such as Assignment, Quiz, Team, '
+              'Deadline, Gate, Submission, Grade, Feedback, Course, Week, Login, Email.'}
 
 
 def compose(feature, role, context, schema, request='', language='en'):

@@ -51,6 +51,7 @@ def test_graded_quizzes_default_to_after_release_and_resync_keeps_it(content):
 
 def normalise(html, aid=None):
     html = re.sub(r'name="csrf" value="[^"]+"', '', html)
+    html = re.sub(r'data-csrf="[^"]+"', '', html)                 # 2.9: the guide widget carries the session's token too
     html = re.sub(r'\d\d \w\w\w \d{4}, \d\d:\d\d', 'TIME', html)
     if aid:
         html = html.replace(f'/student/attempt/{aid}', '/student/attempt/N')

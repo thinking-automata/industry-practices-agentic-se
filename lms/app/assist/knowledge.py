@@ -28,7 +28,10 @@ def sections(db, course_id):
                 txt = '\n'.join(v) if isinstance(v, list) else str(v or '')
                 if txt.strip():
                     out.append({'title': f'Week {w}: {d.get("title", "")} ({field})', 'text': txt, 'url': f'/materials/week/{w}'})
-        return out
+        from ..models import Course
+        c = db.get(Course, course_id)
+        if not (c and (c.settings or {}).get('sync_repo')):       # 2.9: a repository course also searches its full week pages
+            return out
     base = os.path.join(config.CONTENT_DIR, 'weeks')
     if not os.path.isdir(base):
         return out

@@ -110,7 +110,8 @@ def _record(db, user, course_id, conn, feature, outcome, cost_status, t0, usage=
                    duration_ms=int((time.time() - t0) * 1000)))
 
 
-def run(db, user, feature, course_id, role, context, ids=(), request='', criteria=None, restricted=False, task=None, use_cache=True):
+def run(db, user, feature, course_id, role, context, ids=(), request='', criteria=None, restricted=False, task=None, use_cache=True,
+        language=None):
     """Returns {ok, data, reason, text, model, cost_status, cached}. Never raises for provider problems."""
     from .engine import data_version
     t0 = time.time()
@@ -123,7 +124,7 @@ def run(db, user, feature, course_id, role, context, ids=(), request='', criteri
         return {'ok': False, 'reason': 'quiz_active', 'text': FAIL_TEXT['quiz_active']}
     if restricted and not course_policy(db, course_id, 'rubric'):
         return {'ok': False, 'reason': 'privacy', 'text': FAIL_TEXT['privacy']}
-    version = data_version({'f': feature, 'ctx': context, 'req': request, 'lang': c.language, 'model': c.model, 'p': prompts.VERSION})
+    version = data_version({'f': feature, 'ctx': context, 'req': request, 'lang': language or c.language, 'model': c.model, 'p': prompts.VERSION})
     if use_cache:
         hit = db.scalar(select(AICache).where(AICache.user_id == user.id, AICache.course_id == course_id, AICache.feature == feature,
                                               AICache.version == version))
@@ -142,7 +143,7 @@ def run(db, user, feature, course_id, role, context, ids=(), request='', criteri
         except ProviderError:
             return {'ok': False, 'reason': 'blocked', 'text': FAIL_TEXT['blocked']}
         schema = schemas.BY_FEATURE[feature if feature in schemas.BY_FEATURE else 'chat']
-        system, prompt = prompts.compose(feature if feature in prompts.FEATURE else 'chat', role, context, schema, request, c.language)
+        system, prompt = prompts.compose(feature if feature in prompts.FEATURE else 'chat', role, context, schema, request, language or c.language)
         vfeature = feature if feature in schemas.BY_FEATURE else 'chat'
         from ..ai import parse_json
 

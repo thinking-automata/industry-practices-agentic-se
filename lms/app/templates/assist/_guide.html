@@ -1,0 +1,21 @@
+{#- 2.9: the floating guide. The markup is a shell; /static/guide.js fills it from /assistant/widget (no inline script or style). -#}
+<div id="guide" class="guide" data-csrf="{{ csrf }}" data-path="{{ request.url.path }}" hidden>
+  <button type="button" class="guide-launch" id="guide-launch" aria-expanded="false" aria-controls="guide-panel" aria-label="LMS সহায়ক খুলুন">
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path class="gl-a" d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z"/><circle class="gl-b" cx="19" cy="18" r="2.4"/></svg>
+    <span class="guide-launch-text">সহায়ক</span><span class="guide-dot" id="guide-dot" hidden></span>
+  </button>
+  <section class="guide-panel" id="guide-panel" role="dialog" aria-modal="false" aria-labelledby="guide-title" hidden>
+    <header class="guide-head">
+      <div class="gh-top"><div><h2 id="guide-title">LMS সহায়ক</h2><p class="gh-where" id="guide-where">আপনি এখন: …</p></div>
+        <div class="gh-tools"><div class="gh-lang" role="group" aria-label="ভাষা / Language"><button type="button" data-lang="bn" aria-pressed="true">বাংলা</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+        <button type="button" class="gh-close" id="guide-close" aria-label="বন্ধ করুন">×</button></div></div>
+    </header>
+    <div class="guide-body" id="guide-body" aria-live="polite"><p class="guide-loading">লোড হচ্ছে…</p></div>
+    <form class="guide-ask" id="guide-ask" autocomplete="off">
+      <label for="guide-q" class="sr-only">প্রশ্ন লিখুন</label>
+      <input id="guide-q" name="q" maxlength="1000" placeholder="যেকোনো প্রশ্ন লিখুন… (যেমন: আমার Deadline কবে?)">
+      <button type="submit" class="guide-send" aria-label="পাঠান"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg></button>
+    </form>
+  </section>
+</div>
+<script src="/static/guide.js" defer></script>

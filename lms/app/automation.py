@@ -23,7 +23,8 @@ def email_on():
 
 def _mailable(user):
     """2.4 (decision on reminders): reminder email goes only to a verified address; everyone still sees it in the LMS."""
-    return bool(user.email and user.email_verified and (policy.get('reminders') or {}).get('email', True))
+    return bool(user.email and user.email_verified and (policy.get('reminders') or {}).get('email', True)
+                and (user.email_prefs or {}).get('reminders', True) is not False)      # 2.9: the person can turn reminder email off
 
 
 def notify(db, user, kind, key, text, link=None, email=True, email_text=None, title=None):
