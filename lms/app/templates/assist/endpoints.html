@@ -1,5 +1,6 @@
 {% extends 'base.html' %}{% set title = 'Approved AI endpoints' %}
 {% block content %}
+<p class="small"><a href="/admin/system#ai">← System › AI</a></p>
 <h1>Approved AI endpoints</h1>
 <p class="muted">Users may connect an OpenAI-compatible endpoint only if it is listed here. https only; the address must resolve to public IP addresses (checked again on every request and every redirect); request timeouts and a response size limit apply. Only approve endpoints that cost users nothing, and say why.</p>
 <table><tr><th>Name</th><th>Address</th><th>Why it is free</th><th>State</th><th></th></tr>

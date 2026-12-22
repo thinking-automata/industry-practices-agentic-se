@@ -23,7 +23,7 @@
     </div></details>{% elif signed_in %}<a class="tb-pill" href="/courses">{{ _('My courses') }}</a>{% endif %}
   {% if signed_in %}<div class="tb-center">
     <button type="button" class="tb-search" id="searchbtn" data-tour="search" aria-keyshortcuts="Control+K Meta+K" title="{{ _('Search (Ctrl+K or Cmd+K)') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2a8 8 0 0 1 6.3 12.9l5.4 5.4-1.4 1.4-5.4-5.4A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg><span class="tb-lbl">{{ _('Search') }}</span> <kbd>⌘K</kbd></button>
-    <button type="button" class="tb-ask" data-guide-open aria-keyshortcuts="Control+I Meta+I" title="{{ _('LMS Assistant (Ctrl+I or Cmd+I)') }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z"/></svg><span class="tb-lbl">{{ _('Ask AI') }}</span> <kbd>⌘I</kbd></button>
+    {% if ai_for_me %}<button type="button" class="tb-ask" data-guide-open aria-keyshortcuts="Control+I Meta+I" title="{{ _('LMS Assistant (Ctrl+I or Cmd+I)') }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z"/></svg><span class="tb-lbl">{{ _('Ask AI') }}</span> <kbd>⌘I</kbd></button>{% endif %}
   </div>{% endif %}
   <div class="tb-right">
     {% if signed_in %}<a class="tb-icon bell" href="/notifications" data-tour="bell" title="{{ _('Notifications') }}" aria-label="{{ _('Notifications') }}{{ ', ' ~ notif_unread ~ ' ' ~ _('unread') if notif_unread }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11a6 6 0 0 0-5-5.9V4a1 1 0 0 0-2 0v1.1A6 6 0 0 0 6 11v5l-2 2v1h16v-1z"/></svg>{% if notif_unread %}<span class="tb-dot">{{ notif_unread }}</span>{% endif %}</a>{% endif %}
@@ -57,13 +57,13 @@
      + ([('/teacher/teams', _('Teams'), '/teacher/teams')] if feature('teams') else []) + ([('/teacher/quizzes', _('Quizzes'), '/teacher/quiz')] if feature('quizzes') else [])
      + ([('/teacher/tasks', _('Assignments'), '/teacher/task')] if feature('assignments') else []) + [('/teacher/grading', _('Grading'), '/teacher/gradi')]
      + ([('/teacher/forms', _('Reflections & forms'), '/teacher/f')] if feature('reflections') or feature('templates') or feature('peer_feedback') else []) %}
-  {% set more = ([('/discussions', _('Discussions'), '/discussions')] if feature('discussions') else []) + [('/teacher/announcements', _('Announcements'), '/teacher/announcements'), ('/teacher/analysis', _('Analytics'), '/teacher/analysis'), ('/teacher/messages', _('Messages'), '/teacher/messages'), ('/teacher/office-hours', _('Office hours'), '/teacher/office-hours'), ('/teacher/attendance', _('Attendance'), '/teacher/attendance'), ('/teacher/materials', _('Materials'), '/teacher/materials'), ('/teacher/course', _('Course setup'), '/teacher/course'), ('/assistant/summary', _('Summarise my day'), None)] %}
+  {% set more = ([('/discussions', _('Discussions'), '/discussions')] if feature('discussions') else []) + [('/teacher/announcements', _('Announcements'), '/teacher/announcements'), ('/teacher/analysis', _('Analytics'), '/teacher/analysis'), ('/teacher/messages', _('Messages'), '/teacher/messages'), ('/teacher/office-hours', _('Office hours'), '/teacher/office-hours'), ('/teacher/attendance', _('Attendance'), '/teacher/attendance'), ('/teacher/materials', _('Materials'), '/teacher/materials'), ('/teacher/course', _('Course setup'), '/teacher/course')] + ([('/assistant/summary', _('Summarise my day'), None)] if ai_for_me else []) %}
 {% elif (user.is_student or view_as) and course %}
   {% set tabs = [('/student', _('Home'), None)] + ([('/materials', _('Materials'), '/materials')] if feature('materials') else []) + ([('/student/tasks', _('Assignments'), '/student/task')] if feature('assignments') else [])
      + ([('/student/team', _('Team'), '/team')] if feature('teams') else []) + [('/student/feedback', _('Feedback'), '/student/feedback')] %}
   {% set more = [('/timeline', _('Timeline'), None)] + ([('/reflections', _('Reflections & forms'), '/forms')] if feature('reflections') else []) + ([('/discussions', _('Discussions'), '/discussions')] if feature('discussions') else [])
      + [('/messages', _('Ask your teacher'), '/messages'), ('/office-hours', _('Office hours'), '/office-hours'), ('/attendance', _('My attendance'), '/attendance'), ('/feedback', _('Peer feedback'), '/feedback'), ('/student/progress', _('My progress'), None), ('/student/course', _('Course info'), None),
-        ('/assistant/plan', _('Plan my week'), None), ('/assistant/summary', _('Summarise my day'), None)] %}
+        ] + ([('/assistant/plan', _('Plan my week'), None), ('/assistant/summary', _('Summarise my day'), None)] if ai_for_me else []) %}
 {% endif %}
 {% if tabs %}<nav class="maintabs" aria-label="{{ _('Main') }}">{% for h, l, m in tabs %}{{ tab(h, l, m) }}{% endfor %}
   {% if more %}<details class="tb-dd tabs-more"><summary{% if more|selectattr(0, 'equalto', path)|list %} class="active"{% endif %}>{{ _('More') }} <span aria-hidden="true">▾</span></summary><div class="tb-menu" role="menu">{% for h, l, m in more %}{{ tab(h, l, m) }}{% endfor %}</div></details>{% endif %}
@@ -93,6 +93,6 @@
 {% if user and not user.must_change_password %}<script src="{{ asset('search.js') }}" defer></script>{% endif %}
 <script src="{{ asset('topbar.js') }}" defer></script>
 {% if user and (user.is_grader or user.has('faculty') or user.has('ta')) %}<script src="{{ asset('bank.js') }}" defer></script>{% endif %}
-{% if user and not user.must_change_password and not hide_guide %}{% include 'assist/_guide.html' %}{% endif %}
+{% if user and not user.must_change_password and not hide_guide and ai_for_me %}{% include 'assist/_guide.html' %}{% endif %}
 <footer>{% block footer %}{% if course %}{{ course.name }} · {{ course.department }}{% if course.partner %}{{ _(', with') }} {{ course.partner }}{% endif %} · {% endif %}{{ site.name }} {{ version }}{% endblock %}</footer>
 </body></html>

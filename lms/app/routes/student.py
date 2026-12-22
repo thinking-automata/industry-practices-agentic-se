@@ -411,7 +411,7 @@ def attempt_page(attempt_id: int, request: Request, user=Depends(require_student
             if j:
                 explains[x.question_id] = j
     from .. import config as _c
-    return render(request, 'student/result.html', user=user, quiz=quiz, attempt=a, visible=visible, rules=logic.attempt_rules(), has_discussions=True, answers_ok=answers, qs=qs, explains=explains, ai_ok=policy.ai_on("explain"),
+    return render(request, 'student/result.html', user=user, quiz=quiz, attempt=a, visible=visible, rules=logic.attempt_rules(), has_discussions=True, answers_ok=answers, qs=qs, explains=explains, ai_ok=policy.ai_on("explain") and policy.ai_for(user),
                   public={q['id']: quizfmt.public_question(q, a.seed) for q in a.snapshot['questions']})
 
 
@@ -605,7 +605,7 @@ def progress_page(request: Request, view: str = '', period: str = '', course: in
 @router.post('/attempt/{attempt_id}/explain/{qid}')
 def explain(attempt_id: int, qid: str, request: Request, user=Depends(require_student), db: Session = Depends(get_db)):
     a = own_attempt(db, attempt_id, user)
-    if a.quiz.kind != 'practice' or a.status != 'submitted' or not policy.ai_on('explain'):
+    if a.quiz.kind != 'practice' or a.status != 'submitted' or not policy.ai_on('explain') or not policy.ai_for(user):
         raise HTTPException(400, 'Explanations are available for practice attempts only.')
     ans = next((x for x in a.answers if x.question_id == qid), None)
     if not ans or ans.status not in ('wrong', 'partial'):

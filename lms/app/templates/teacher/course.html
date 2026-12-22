@@ -39,8 +39,11 @@ Weighting is on <a href="/teacher/weights">Weighting</a>; quizzes on <a href="/t
 <label for="lp">Default late penalty for new assignments (%)</label><input type="number" id="lp" name="late_penalty" min="0" max="100" value="{{ d.late_penalty }}" class="input-narrow">
 <fieldset><legend>AI in this course (within the admin's limits)</legend>
 {% if not admin_ai.enabled %}<p class="muted small">The admin has turned AI off for the whole site.</p>{% endif %}
-<label class="plain"><input type="checkbox" name="ai_enabled" value="1" {{ 'checked' if ca.enabled }}> AI features on in this course</label><br>
-{% for k, label in features.items() %}{% set allowed = admin_ai.features.get(k, True) %}<label class="plain"><input type="checkbox" name="f_{{ k }}" value="1" {{ 'checked' if ca.features.get(k, True) and allowed }} {{ 'disabled' if not allowed }}> {{ label }}{% if not allowed %} <span class="muted">(off by the admin)</span>{% endif %}</label><br>{% endfor %}</fieldset>
+<p><b>AI help in this course</b></p>
+{% for k, label in ai_audiences %}<label class="plain"><input type="radio" name="ai_help" value="{{ k }}" {{ 'checked' if ai_audience == k }}> {{ label }}</label><br>{% endfor %}
+<p class="small muted">Off: no AI anywhere in this course. Teachers only: students see no assistant, no "Ask AI" and no ✨ buttons, and cannot reach any AI page. Teachers and students: as below.</p>
+<details><summary>Advanced: the detailed AI switches</summary>
+{% for k, label in features.items() %}{% set allowed = admin_ai.features.get(k, True) %}<label class="plain"><input type="checkbox" name="f_{{ k }}" value="1" {{ 'checked' if ca.features.get(k, True) and allowed }} {{ 'disabled' if not allowed }}> {{ label }}{% if not allowed %} <span class="muted">(off by the admin)</span>{% endif %}</label><br>{% endfor %}</details></fieldset>
 <p><button class="btn">Save defaults and AI</button></p></form>
 <h2 id="features">What this course uses</h2>
 <form method="post" action="/teacher/course/features" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">

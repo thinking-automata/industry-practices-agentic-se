@@ -60,7 +60,8 @@ def course_page(request: Request, user=Depends(require_staff), db: Session = Dep
     st = settings.get(db, 'structure')
     return render(request, 'teacher/course.html', user=user, st=st, cal=settings.get(db, 'calendar'), weeks=settings.get(db, 'weeks'),
                   sem=settings.get(db, 'semester'), ins=settings.get(db, 'insights'), insights=INSIGHTS, d=settings.get(db, 'defaults'),
-                  ca=settings.get(db, 'course_ai'), admin_ai=policy.get('ai'), features=policy.AI_FEATURES, dg=settings.get(db, 'digest'),
+                  ca=settings.get(db, 'course_ai'), admin_ai=policy.get('ai'), ai_audiences=policy.AI_AUDIENCES,
+                  ai_audience=policy.ai_audience(settings.get(db, 'course_ai') or {}), features=policy.AI_FEATURES, dg=settings.get(db, 'digest'),
                   teams=settings.get(db, 'teams'), pol=policy.get('policies'), ar=settings.get(db, 'attempt_rules'),
                   feats=settings.get(db, 'features'), feature_names=policy.FEATURES, feature_needs=policy.FEATURE_NEEDS,
                   rem=settings.get(db, 'reminders'), discs=settings.get(db, 'discussions'),
@@ -133,7 +134,8 @@ async def defaults_save(request: Request, user=Depends(require_staff), db: Sessi
     before = {'defaults': settings.get(db, 'defaults'), 'course_ai': settings.get(db, 'course_ai')}
     settings.put(db, 'defaults', {'graded_attempts': ga, 'late_penalty': lp}, user)
     admin_ai = policy.get('ai')
-    ca = {'enabled': bool(form.get('ai_enabled')),
+    aud = form.get('ai_help') if form.get('ai_help') in dict(policy.AI_AUDIENCES) else policy.ai_audience()
+    ca = {'enabled': aud != 'off', 'audience': aud,                  # 2.12.7 (Q-9): the one switch; details under Advanced
           'features': {k: bool(form.get(f'f_{k}')) and bool(admin_ai['features'].get(k, True)) for k in policy.AI_FEATURES}}
     settings.put(db, 'course_ai', ca, user)
     audit(db, request, user, 'course_defaults', 'defaults', before=before, after={'graded_attempts': ga, 'late_penalty': lp, 'course_ai': ca})

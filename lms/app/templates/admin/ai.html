@@ -1,5 +1,6 @@
 {% extends 'base.html' %}{% set title = 'AI' %}
 {% block content %}
+<p class="small"><a href="/admin/system#ai">← System › AI</a></p>
 <h1>AI settings</h1>
 <p class="note small">This page is the institution's own model (marking and staff tools on this server). Personal AI providers that users connect themselves are separate: <a href="/admin/ai-endpoints">approved AI endpoints</a>. Each user manages their own in <a href="/assistant/settings">My AI assistant</a>.</p>
 <table class="kv"><tr><td>Local model</td><td>{{ llm.state }}{% if llm.model %} · {{ llm.model }}{% endif %}</td></tr>

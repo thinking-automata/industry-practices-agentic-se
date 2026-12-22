@@ -12,7 +12,13 @@ from ..models import AICache, AIConnection, AIEndpoint, AIMessage, AIUsage, Stud
 from ..security import audit, csrf_protect, flash, require_admin, require_staff, require_user
 from ..web import render
 
-router = APIRouter(dependencies=[Depends(csrf_protect)])
+def ai_gate(request: Request, user=Depends(require_user)):
+    """2.12.7 (Q-9): the course's one AI switch. Off: no AI page for anyone in the course; Teachers only: none for students."""
+    if not policy.ai_for(user):
+        raise HTTPException(403, 'AI help is turned off for you in this course.')
+
+
+router = APIRouter(dependencies=[Depends(csrf_protect), Depends(ai_gate)])
 LANGS = [('en', 'English'), ('bn', 'বাংলা (Bengali)')]
 COST_TEXT = {'verified_zero': 'Verified $0 (free in the price list and $0 reported for the request)',
              'priced_zero': 'Free in the provider\'s price list; no charge reported',

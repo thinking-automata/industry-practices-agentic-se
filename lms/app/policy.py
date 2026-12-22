@@ -119,11 +119,43 @@ def ai_on(feature=None):
     from . import ctx
     if ctx.course_id():                      # a course may turn AI (or a feature) off, never on beyond the admin's limits
         ca = get('course_ai') or {}
-        if ca.get('enabled') is False:
+        if ca.get('enabled') is False or ai_audience(ca) == 'off':
             return False
         if feature is not None and (ca.get('features') or {}).get(feature) is False:
             return False
     return True
+
+
+AI_AUDIENCES = (('off', 'Off'), ('teachers', 'Teachers only'), ('all', 'Teachers and students'))
+
+
+def ai_audience(ca=None):
+    """2.12.7 (Q-9): the one AI switch of the current course: off | teachers | all. A course saved before 2.12.7 has no
+    'audience': AI off maps to off, AI on to all (with its detailed switches unchanged), so nothing changes for it."""
+    from . import ctx
+    if ca is None:
+        if not ctx.course_id():
+            return 'all'
+        ca = get('course_ai') or {}
+    a = ca.get('audience')
+    if a in dict(AI_AUDIENCES):
+        return a
+    return 'off' if ca.get('enabled') is False else 'all'
+
+
+def ai_for(user):
+    """May this person see and use AI help in the current course? Staff unless Off; students only with 'all'."""
+    if user is None:
+        return False
+    a = ai_audience()
+    if a == 'all':
+        return True
+    if a == 'off':
+        return False
+    from . import ctx
+    if user.has('admin'):
+        return True
+    return bool(user.course_roles(ctx.course_id()) & {'faculty', 'ta'})
 
 
 def n_units():

@@ -104,6 +104,11 @@ def render(request: Request, name, status_code=200, **ctx):
     from . import i18n                                      # 2.12.6 (Q-5): the person's interface language
     i18n.set_lang(i18n.for_user(ctx.get('user')))
     ctx['ui_lang'] = i18n.lang()
+    try:                                                    # 2.12.7 (Q-9): the course's one AI switch decides what this person sees
+        from . import policy as _p
+        ctx.setdefault('ai_for_me', _p.ai_for(ctx.get('user')))
+    except Exception:
+        ctx.setdefault('ai_for_me', False)
     from . import policy
     p = policy.get('policies')
     ctx.setdefault('allowed_ext', p['allowed_ext'])

@@ -387,7 +387,7 @@ def test_faculty_sets_up_own_course(db, login):
             'visible_2': '1', 'streams': 'Theory, Lab', 'sections': 'A, B', 'teams': 'Red, Blue'}
     p.post('/teacher/course/structure', form)
     p.post('/teacher/course/insights', {'description': 'A course about X', 'outcomes': 'CO1: do X', 'co_po': 'CO1-PO2'})
-    p.post('/teacher/course/defaults', {'graded_attempts': '2', 'late_penalty': '20', 'ai_enabled': ''})
+    p.post('/teacher/course/defaults', {'graded_attempts': '2', 'late_penalty': '20', 'ai_help': 'off'})
     p.post('/teacher/course/digest', {'time': '07:00', 'recipients': 'prof@example.edu', 'enabled': '1'})
     db.expire_all()
     s = db.get(Course, b.id).settings
