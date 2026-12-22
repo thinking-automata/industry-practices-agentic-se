@@ -756,6 +756,33 @@ class OfficeBooking(Base):
     student: Mapped[User] = relationship(foreign_keys=[student_id])
 
 
+class ClassSession(Base):
+    """2.12.5 (Q-7): one class meeting for attendance. code: an optional 4-digit code students type within 10 minutes."""
+    __tablename__ = 'class_sessions'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey('courses.id', ondelete='CASCADE'), index=True)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    title: Mapped[str] = mapped_column(String(120), default='Class')
+    code: Mapped[str | None] = mapped_column(String(4))
+    code_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    taken: Mapped[bool] = mapped_column(Boolean, default=False)          # attendance was saved at least once
+    created_by: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class AttendanceMark(Base):
+    """2.12.5 (Q-7): present | absent | late for one student in one session (one row each)."""
+    __tablename__ = 'attendance'
+    __table_args__ = (UniqueConstraint('session_id', 'student_id', name='uq_attendance_once'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey('class_sessions.id', ondelete='CASCADE'), index=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    status: Mapped[str] = mapped_column(String(8), default='present')
+    source: Mapped[str] = mapped_column(String(8), default='teacher')       # teacher | code
+    marked_by: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    marked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class ThreadMark(Base):
     """2.11.6 (QW-5): one student's "Same question" (+1) or Follow on a thread; one of each per user and thread."""
     __tablename__ = 'thread_marks'

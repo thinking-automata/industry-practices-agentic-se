@@ -320,9 +320,11 @@ def student_page(sid: int, request: Request, user=Depends(require_staff), db: Se
                            .order_by(Submission.submitted_at.desc())))
     fb = list(db.scalars(select(Feedback).where(Feedback.course_id == cid(), Feedback.student_id == s.id).order_by(Feedback.created_at.desc())))
     tasks = logic.tasks_for(db, s)
+    from .. import attendance as _attendance                # 2.12.5 (Q-7)
     return render(request, 'teacher/student.html', user=user, s=s, prog=logic.progress(db, [s])[s.id], atts=atts, subs=subs, fb=fb,
                   in_course=s.membership('student').active, can_account=account_control(db, user, s),
-                  tasks=tasks, submitted={x.task_id for x in subs}, effective_grade=logic.effective_grade)
+                  tasks=tasks, submitted={x.task_id for x in subs}, effective_grade=logic.effective_grade,
+                  att=_attendance.summary(db, cid(), [s.id]).get(s.id))
 
 
 @router.post('/student/{sid}/edit')

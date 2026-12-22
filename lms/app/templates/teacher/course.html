@@ -56,6 +56,10 @@ Weighting is on <a href="/teacher/weights">Weighting</a>; quizzes on <a href="/t
 <fieldset><legend>Office hours</legend>
 <label for="oh_cutoff">Students may book or cancel up to this many hours before the start</label>
 <input class="input-narrow" type="number" id="oh_cutoff" name="oh_cutoff" min="0" max="72" value="{{ oh.get('cutoff_hours', 2) }}"></fieldset>
+<fieldset><legend>Attendance</legend>
+<label for="att_min">Minimum attendance % (empty = no rule)</label>
+<input class="input-narrow" type="number" id="att_min" name="att_min" min="0" max="100" value="{{ att.get('min_percent') if att.get('min_percent') is not none else '' }}">
+<p class="small muted">Shown to students and on the attendance pages. It never blocks anything by itself.</p></fieldset>
 <fieldset><legend>Automatic reminders (when on): days before a deadline</legend>
 <label for="rt">Team formation</label><input class="input-narrow" type="number" id="rt" name="team_days" min="0" max="14" value="{{ rem.team_days }}">
 <label for="rr">Reflections and documents</label><input class="input-narrow" type="number" id="rr" name="reflection_days" min="0" max="14" value="{{ rem.reflection_days }}">

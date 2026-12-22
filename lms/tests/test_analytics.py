@@ -43,7 +43,11 @@ def add_everything(db, s):
     tpl = FormTemplate(course_id=1, kind='reflection', title='Weekly reflection', owner='individual', questions=[], weeks=[1, 2])
     pf = PeerForm(course_id=1, kind='peer', title='Mid-term peer review')
     m = Meeting(course_id=1, team='Alpha', title='Kick-off', status='held', minutes_status='draft', attendance={}, minutes={})
-    db.add_all([t, tpl, pf, m])
+    from app.models import AttendanceMark, ClassSession
+    cs = ClassSession(course_id=1, starts_at=now() - timedelta(days=1), title='Lecture', taken=True)       # 2.12.5 (Q-7)
+    db.add_all([t, tpl, pf, m, cs])
+    db.flush()
+    db.add(AttendanceMark(session_id=cs.id, student_id=s['ann'].id, status='present'))
     db.commit()
     return t, tpl, pf, m
 

@@ -634,3 +634,12 @@ nav.bottombar{display:none}
 .rublevel input{margin-top:3px;width:20px;height:20px;flex:none}.rublevel:has(input:checked){border-color:#1D6B40;background:#E3F4EA}
 .rubedit td{padding:4px}.rubedit input{max-width:none}.rubedit td:first-child{width:90px}.rubedit td:nth-child(2){width:160px}
 .rubview td{vertical-align:top}
+/* 2.12.5 (Q-7): attendance on a phone: one row per student, three large choices */
+.attlist li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.attopts{display:flex;gap:4px}.attopt{position:relative}.attopt input{position:absolute;opacity:0;width:1px;height:1px}
+.attopt span{display:inline-block;min-width:64px;min-height:40px;line-height:40px;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:14px;cursor:pointer}
+.attopt input:focus-visible+span{outline:3px solid #1F3A5F;outline-offset:2px}
+.att-present input:checked+span{background:#E3F4EA;border-color:#1D6B40;color:#1D6B40;font-weight:600}
+.att-late input:checked+span{background:#FFF4D6;border-color:#8E5A00;color:#7A5800;font-weight:600}
+.att-absent input:checked+span{background:#FBE3E0;border-color:#8E2418;color:#8E2418;font-weight:600}
+.stickysave{position:sticky;bottom:64px;background:var(--bg,#eef0f2);padding:8px 0}.bigcode{font:700 56px/1 'JetBrains Mono',monospace;letter-spacing:.3em}

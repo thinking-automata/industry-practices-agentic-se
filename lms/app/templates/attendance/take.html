@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% set title = 'Attendance: ' ~ s.title %}
+{% block content %}
+<p class="small"><a href="/teacher/attendance">← Attendance</a></p>
+<h1>{{ s.title }} · {{ s.starts_at|dt }}</h1>
+<section class="card" id="code">{% if code_live %}<p>Students type this code on their Attendance page (about {{ code_left }} more minute{{ 's' if code_left != 1 }}):</p><p class="bigcode" aria-label="Code {{ s.code|join(' ') }}">{{ s.code }}</p>
+{% else %}<form method="post" action="/teacher/attendance/{{ s.id }}/code"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn secondary small">Show a 4-digit code (valid 10 minutes)</button></form>{% endif %}</section>
+<form method="post" action="/teacher/attendance/{{ s.id }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+<p class="small muted">Everyone starts as Present; tap only the students who are absent or late, then Save. {{ studs|length }} students.</p>
+<ul class="plain attlist">{% for st in studs %}{% set m = marks.get(st.id) %}{% set cur = m.status if m else 'present' %}<li><span class="attname">{{ st.full_name }}{% if st.student_id %} <span class="small muted">{{ st.student_id }}</span>{% endif %}{% if m and m.source == 'code' %} <span class="small muted">(code)</span>{% endif %}</span>
+<span class="attopts" role="radiogroup" aria-label="{{ st.full_name }}">{% for k, label in statuses %}<label class="attopt att-{{ k }}"><input type="radio" name="st_{{ st.id }}" value="{{ k }}" {{ 'checked' if cur == k }}><span>{{ label }}</span></label>{% endfor %}</span></li>{% endfor %}</ul>
+<p class="stickysave"><button class="btn">Save attendance</button></p></form>
+{% endblock %}

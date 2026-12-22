@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% set title = 'Attendance' %}
+{% block content %}
+<h1>Attendance</h1>
+<p class="muted">Open a class session, then mark the few who are absent or late: everyone starts as present.{% if min_percent is not none %} The course minimum is {{ min_percent }}% (shown to students; nothing is blocked automatically).{% endif %}</p>
+<form method="post" action="/teacher/attendance" class="card row"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div><label for="a_when">Class starts</label><input type="datetime-local" id="a_when" name="starts_at" value="{{ default_start }}"></div>
+<div><label for="a_title">Title</label><input type="text" id="a_title" name="title" value="Class" maxlength="120"></div>
+<div><button class="btn">Take attendance</button></div></form>
+{% if below %}<p class="note">{{ below|length }} student{{ 's' if below|length != 1 }} below {{ min_percent }}%: {% for s in below %}<a href="/teacher/student/{{ s.id }}">{{ s.full_name }}</a> ({{ summ[s.id].percent }}%){{ ', ' if not loop.last }}{% endfor %}.</p>{% endif %}
+<h2>Sessions</h2>
+{% if rows %}<table><tr><th>When</th><th>Title</th><th>Recorded</th></tr>{% for s in rows %}<tr><td><a href="/teacher/attendance/{{ s.id }}">{{ s.starts_at|dt }}</a></td><td>{{ s.title }}</td><td>{{ 'yes' if s.taken else 'not yet' }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No sessions yet.</p>{% endif %}
+<h2>Per student</h2>
+<table><tr><th>Student</th><th>Present</th><th>Late</th><th>Absent</th><th>Attendance</th></tr>
+{% for s in studs %}{% set d = summ.get(s.id) %}<tr><td>{{ s.full_name }}</td><td>{{ d.present if d else 0 }}</td><td>{{ d.late if d else 0 }}</td><td>{{ d.absent if d else 0 }}</td>
+<td>{% if d and d.percent is not none %}{{ d.percent }}%{% if min_percent is not none and d.percent < min_percent %} <span class="badge late">below {{ min_percent }}%</span>{% endif %}{% else %}—{% endif %}</td></tr>{% endfor %}</table>
+{% endblock %}

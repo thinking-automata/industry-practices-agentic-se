@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>{{ student.full_name }} · record</title><style>{{ css }} main{max-width:900px}</style></head><body><main>
 <p class="muted">{{ course.name }} · {{ course.department }}{% if course.partner %}, with {{ course.partner }}{% endif %}</p>
 <h1>{{ student.full_name }}</h1>
-<p class="muted">Student ID {{ student.student_id or '–' }} · username {{ student.username }} · team {{ student.team or '–' }}</p>
+<p class="muted">Student ID {{ student.student_id or '–' }} · username {{ student.username }} · team {{ student.team or '–' }}{% if attendance %} · attendance {{ attendance.percent }}% ({{ attendance.present }} present, {{ attendance.late }} late, {{ attendance.absent }} absent){% endif %}</p>
 {% for a, items in attempts %}
 <h2>{{ a.quiz.title }} · attempt {{ a.number }}</h2>
 <p class="muted">Started {{ dt(a.started_at) }} · submitted {{ dt(a.submitted_at) or 'not submitted' }}{% if a.over_time %} · over time{% endif %} ·

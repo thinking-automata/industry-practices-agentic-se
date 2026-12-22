@@ -37,15 +37,16 @@ VIEWS = (           # key, label, the course feature it needs
     ('peer_feedback', 'Peer feedback', 'peer_feedback'),
     ('meetings', 'Team meetings', 'meetings'),
     ('support', 'Students who may need help', None),
+    ('attendance', 'Attendance', None),
 )
 LABELS = {k: lab for k, lab, _ in VIEWS}
 USES = {'overview': ('team',), 'progress': ('week', 'team'), 'quizzes': ('quiz', 'team'), 'assignments': ('week', 'team'),
         'grades': ('team',), 'teams': (), 'reflections': ('template', 'week', 'team'), 'peer_feedback': ('team',),
-        'meetings': ('team',), 'support': ('team',)}
+        'meetings': ('team',), 'support': ('team',), 'attendance': ('team',)}
 FILTER_KEYS = ('week', 'team', 'quiz', 'template')
 # 2.3: the explorer's first choice. Individual student is its own scope (any student, in a team or not; no team needed first).
 SCOPES = (('course', 'Course'), ('student', 'Individual student'), ('team', 'Team'), ('assessment', 'Assessment'))
-SCOPE_VIEWS = {'course': ('overview', 'progress', 'grades', 'reflections', 'peer_feedback', 'support'),
+SCOPE_VIEWS = {'course': ('overview', 'progress', 'grades', 'reflections', 'peer_feedback', 'support', 'attendance'),
                'team': ('teams', 'progress', 'grades', 'reflections', 'meetings', 'peer_feedback'),
                'assessment': ('quizzes', 'assignments')}
 
@@ -257,6 +258,8 @@ def available(db):
     has = {'quizzes': bool(graded_quizzes(db)), 'assignments': bool(active_tasks(db)), 'reflections': bool(reflection_templates(db)),
            'peer_feedback': bool(peer_forms(db)),
            'meetings': db.scalar(select(Meeting.id).where(Meeting.course_id == cid()).limit(1)) is not None}
+    from .models import ClassSession
+    has['attendance'] = db.scalar(select(ClassSession.id).where(ClassSession.course_id == cid(), ClassSession.taken.is_(True)).limit(1)) is not None
     has['grades'] = has['quizzes'] or has['assignments']
     has['progress'] = has['grades']
     out = []
@@ -697,6 +700,37 @@ RISK_KINDS = (('Low graded quiz (below 50%)', 'low graded quiz'), ('Two or more 
               ('No login for 7 days / never', 'login'))
 
 
+def v_attendance(db, f, ch):
+    """2.12.5 (Q-7): attendance per student over the recorded class sessions (late counts as attended)."""
+    from . import attendance as AT
+    S = class_students(db, f['team'])
+    summ = AT.summary(db, cid(), [s.id for s in S])
+    mp = AT.min_percent(db)
+    pcts = [summ[s.id]['percent'] for s in S if s.id in summ and summ[s.id]['percent'] is not None]
+    below = [s for s in S if mp is not None and s.id in summ and summ[s.id]['percent'] is not None and summ[s.id]['percent'] < mp]
+    per = sorted([x for x in AT.sessions(db, cid()) if x.taken], key=lambda x: x.starts_at)[-14:]
+    n_sessions = len(per)
+    from .models import AttendanceMark
+    ids = {s.id for s in S}
+    cls = {}
+    for x in per:
+        ms = [m for m in db.scalars(select(AttendanceMark).where(AttendanceMark.session_id == x.id)) if m.student_id in ids]
+        cls[x.id] = round(100 * sum(m.status != 'absent' for m in ms) / len(ms)) if ms else None
+    rows = [[s.full_name, summ.get(s.id, {}).get('present', 0), summ.get(s.id, {}).get('late', 0), summ.get(s.id, {}).get('absent', 0),
+             fmt(summ.get(s.id, {}).get('percent'), '%')] for s in S]
+    return {
+        'kpis': [kpi('Recorded classes', fmt(n_sessions)), kpi('Median attendance', fmt(median(pcts), '%')),
+                 kpi(f'Below {mp}%' if mp is not None else 'Minimum', fmt(len(below)) if mp is not None else 'no rule set',
+                     'the course minimum is shown, never enforced')],
+        'chart': ch.xy('bar', 'Attended per recorded class (% of students)', [f'{x.starts_at:%d %b}' for x in per],
+                       [{'name': 'Present or late %', 'values': [cls[x.id] for x in per]}], top=100, unit='%'),
+        'table': table('Attendance per student', ['Student', 'Present', 'Late', 'Absent', 'Attendance'], rows),
+        'drill': drill(f'Below {mp}%' if mp is not None else 'Below the minimum', ['Student', 'Attendance'],
+                       [(s.id, [s.full_name, fmt(summ[s.id]['percent'], '%')]) for s in below], 'No one is below the minimum.'),
+        'definition': 'Present and late out of the classes recorded for each student. A class counts once attendance was saved for it.',
+    }
+
+
 def v_support(db, f, ch):
     S = class_students(db, f['team'])
     risk = logic.at_risk(db, S)
@@ -715,7 +749,7 @@ def v_support(db, f, ch):
 
 
 FUNCS = {'overview': v_overview, 'progress': v_progress, 'quizzes': v_quizzes, 'assignments': v_assignments, 'grades': v_grades,
-         'teams': v_teams, 'reflections': v_reflections, 'peer_feedback': v_peer, 'meetings': v_meetings, 'support': v_support}
+         'teams': v_teams, 'reflections': v_reflections, 'peer_feedback': v_peer, 'meetings': v_meetings, 'support': v_support, 'attendance': v_attendance}
 
 
 def scope_of(params, view):

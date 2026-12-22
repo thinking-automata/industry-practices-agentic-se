@@ -2,7 +2,7 @@
 {% block content %}
 <h1>{{ s.full_name }}</h1>
 <p class="muted">Student ID {{ s.student_id or '–' }} · username {{ s.username }} · {{ s.email or 'no email' }} · team {{ s.team or '–' }} · last login {{ s.last_login_at|dt or 'never' }}
-{% if not s.active %} · <span class="badge bad">account deactivated</span>{% endif %}{% if not in_course %} · <span class="badge bad">removed from this course</span>{% endif %}</p>
+{% if att %} · attendance {{ att.percent }}% ({{ att.present + att.late }} of {{ att.recorded }}){% endif %}{% if not s.active %} · <span class="badge bad">account deactivated</span>{% endif %}{% if not in_course %} · <span class="badge bad">removed from this course</span>{% endif %}</p>
 <p class="row"><a class="btn small" href="/teacher/analysis?scope=student&amp;student={{ s.id }}">Analytics for this student</a> <a class="btn secondary small" href="/teacher/student/{{ s.id }}/record.pdf">Download record (PDF)</a> <a class="btn secondary small" href="/teacher/student/{{ s.id }}/record.html">Download record (HTML)</a>{% if in_course and user.is_staff %} <a class="btn secondary small" href="/teacher/messages/new?student={{ s.id }}">Message privately</a>{% endif %}</p>
 
 <h2>Semester progress</h2>

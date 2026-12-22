@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% set title = 'My attendance' %}
+{% block content %}
+<h1>My attendance</h1>
+<form method="post" action="/attendance/code" class="card row"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div><label for="a_code">Code from your teacher</label><input type="text" id="a_code" name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" class="input-narrow"></div>
+<div><button class="btn">I am here</button></div></form>
+{% if summ %}<p class="score">{{ summ.percent }}%</p><p class="muted">{{ summ.present }} present, {{ summ.late }} late, {{ summ.absent }} absent out of {{ summ.recorded }} recorded class{{ 'es' if summ.recorded != 1 }} (late counts as attended).{% if min_percent is not none %} The course asks for at least {{ min_percent }}%.{% endif %}</p>{% endif %}
+{% if rec %}<table><tr><th>Class</th><th>Your mark</th></tr>{% for s, m in rec %}<tr><td>{{ s.title }} · {{ s.starts_at|dt }}</td><td>{{ labels[m.status] if m else 'Not recorded' }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No attendance recorded yet.</p>{% endif %}
+{% endblock %}

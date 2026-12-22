@@ -65,8 +65,10 @@ def record_html(db: Session, student: User, attempts=None, submissions=None, sta
         submissions = list(db.scalars(select(Submission).join(Task, Task.id == Submission.task_id).where(Submission.user_id == student.id, Task.course_id == cid())
                                       .order_by(Submission.task_id)))
     tpl = templates.get_template('export/record.html')
+    from . import attendance as _att                       # 2.12.5 (Q-7)
     return tpl.render(student=student, attempts=[(a, script_items(a)) for a in attempts], submissions=submissions,
-                      dt=fmt_dt, effective_grade=logic.effective_grade, css=_css(), course=_course())
+                      dt=fmt_dt, effective_grade=logic.effective_grade, css=_css(), course=_course(),
+                      attendance=_att.summary(db, cid(), [student.id]).get(student.id))
 
 
 def _course():
@@ -111,7 +113,11 @@ def record_pdf(db: Session, student: User, attempts=None, submissions=None):
     from . import policy
     para(policy.get('course')['name'], 9, color=(92, 99, 107))
     para(f'Student record: {student.full_name}', 16, True)
-    para(f'Student ID {student.student_id or "-"} · username {student.username} · team {student.team or "-"}', 10, color=(92, 99, 107), gap=4)
+    from . import attendance as _att                       # 2.12.5 (Q-7)
+    _a = _att.summary(db, cid(), [student.id]).get(student.id)
+    para(f'Student ID {student.student_id or "-"} · username {student.username} · team {student.team or "-"}'
+         + (f' · attendance {_a["percent"]}% ({_a["present"]} present, {_a["late"]} late, {_a["absent"]} absent)' if _a else ''),
+         10, color=(92, 99, 107), gap=4)
     for a in attempts:
         q = a.quiz
         para(f'{q.title} · attempt {a.number}', 13, True)

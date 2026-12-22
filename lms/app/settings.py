@@ -50,6 +50,8 @@ DEFAULTS = {
     'messages': {'reply_days': 2},
     # 2.12.3 (Q-3): students book or cancel office hours up to this many hours before the start
     'office_hours': {'cutoff_hours': 2},
+    # 2.12.5 (Q-7): the minimum attendance % shown to students and teachers (None = no rule); never blocks anything
+    'attendance': {'min_percent': None},
     # 2.5 (Master Prompt 05): what personal AI may do in this course. Outside-provider grading is off by default (submissions are
     # restricted data); until a teacher turns it on, grading suggestions use the institution's own model.
     'ai_assistant': {'enabled': True, 'summaries': True, 'chat': True, 'planner': True, 'analytics_explain': True, 'external_grading': False},
@@ -57,7 +59,7 @@ DEFAULTS = {
 # settings that belong to a course (2.0): inside a course they live in courses.settings
 COURSE_KEYS = ('weights', 'weights_locked', 'digest', 'semester', 'weeks', 'calendar', 'teams', 'course', 'insights', 'defaults',
                'course_ai', 'structure', 'attempt_rules', 'team_rules', 'features', 'reminders', 'reflection_due', 'ai_assistant',
-               'discussions', 'messages', 'office_hours')
+               'discussions', 'messages', 'office_hours', 'attendance')
 
 
 def course_value(course, key):
