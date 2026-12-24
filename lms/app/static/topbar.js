@@ -35,4 +35,11 @@
   }
   scrollables();
   window.addEventListener('resize', scrollables);
+  // 2.12.12: filling a field selects its radio (Materials: typing a link selects "A link", choosing a file selects "A file")
+  document.querySelectorAll('[data-picks]').forEach(function (el) {
+    el.addEventListener(el.type === 'file' ? 'change' : 'input', function () {
+      var r = document.getElementById(el.getAttribute('data-picks'));
+      if (r && ((el.files && el.files.length) || (el.value && el.value.trim()))) r.checked = true;
+    });
+  });
 })();

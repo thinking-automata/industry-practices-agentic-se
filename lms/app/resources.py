@@ -51,7 +51,8 @@ def check_file(name, data):
     """None when the file may be kept, else the reason (shown to the teacher)."""
     ext = (name or '').rsplit('.', 1)[-1].lower() if '.' in (name or '') else ''
     if ext not in TYPES:
-        return 'Only PDF, PowerPoint (.pptx), Word (.docx), images (PNG, JPG, GIF, WebP) and ZIP files can be added.'
+        return ('Only PDF, PowerPoint (.pptx), Word (.docx), images (PNG, JPG, GIF, WebP) and ZIP files can be added. '
+                'For another kind of file, put it on Google Drive and add the link instead.')
     if not data:
         return 'The file is empty.'
     if len(data) > max_bytes():

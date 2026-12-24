@@ -845,7 +845,10 @@ def submission_page(sid: int, request: Request, user=Depends(require_staff), db:
     from datetime import timedelta as _td
     from .. import rubrics as _RB
     from ..web import local_input
+    from ..assist import grading as _GR
     return render(request, 'teacher/submission.html', user=user, s=s, effective_grade=logic.effective_grade, ai_ok=policy.ai_on(),
+                  ai_assess_ok=policy.ai_on('assess'), ai_feedback_ok=policy.ai_on('feedback'),          # 2.12.12: each button follows its switch
+                  ai_suggest_ok=_GR.available(db, user, s.task.course_id)[0],
                   rub_version=_RB.version(s.task.rubric_data) if s.task.rubric_data else None, rub_raw_max=_RB.max_raw(s.task.rubric_data),
                   versions=logic.versions(db, s), due_default=local_input(max(d for d in (logic.due_for(s.task, s), now()) if d) + _td(days=7)),
                   ai_job=ai_tasks.latest_job(db, 'assess_submission', f'submission:{s.id}'), fb_job=ai_tasks.latest_job(db, 'draft_feedback', f'submission:{s.id}'))

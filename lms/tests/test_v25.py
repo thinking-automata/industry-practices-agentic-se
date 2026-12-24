@@ -319,8 +319,9 @@ def test_uncalibrated_model_gives_no_grading_suggestion(db, demo, login, monkeyp
     monkeypatch.setattr(ai, 'chat', lambda *x, **k: called.append(1))
     monkeypatch.setattr(policy, 'ai_on', lambda feature=None: True)
     monkeypatch.setattr(ai, 'marker_alias', lambda: 'qwen2.5-1.5b-instruct')
-    page = a.post(f'/teacher/submission/{sub.id}/ai-rubric', follow_redirects=True).text
-    assert 'switched off for the institution' in page and 'Failed calibration' in page and not called
+    assert 'Generate AI rubric suggestion' not in a.get(f'/teacher/submission/{sub.id}').text     # 2.12.12: no button
+    r = a.post(f'/teacher/submission/{sub.id}/ai-rubric')                                          # and the endpoint refuses
+    assert r.status_code == 403 and 'Failed calibration' in r.text and not called
     assert not grading.calibrated('some/new-model:free')[0]
 
 

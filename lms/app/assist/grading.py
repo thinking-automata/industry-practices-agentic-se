@@ -28,6 +28,21 @@ def calibrated(model):
     return c['suitable'], c['note']
 
 
+def available(db, user, course_id):
+    """2.12.12: (on, why). Grading suggestions are offered only when the model that would run has passed calibration: the
+    teacher's own provider where the course allows outside-provider grading, else the institution's model with AI assessment
+    on for the portal and this course. The button is hidden and the endpoint refuses otherwise (the demo course and course 1
+    included, since no model has passed yet)."""
+    from .. import ctx, policy
+    from . import gateway
+    with ctx.using(course_id):
+        if gateway.course_policy(db, course_id, 'rubric') and gateway.ready(db, user, 'rubric')[0]:
+            return calibrated(gateway.connection(db, user).model)
+        if not policy.ai_on('assess'):
+            return False, 'AI grading suggestions are off for this course.'
+        return calibrated(ai.marker_alias())
+
+
 ROW = re.compile(r'^\|\s*([^|]+?)\s*\|\s*(\d+(?:\.\d+)?)\s*\|\s*([^|]*?)\s*\|?\s*$')
 
 

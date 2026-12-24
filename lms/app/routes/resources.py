@@ -39,6 +39,14 @@ async def add(request: Request, week: int = Form(1), title: str = Form(''), sour
         return RedirectResponse('/teacher/materials', status_code=303)
     title = title.strip()[:200]
     r = CourseResource(course_id=cid(), week=week, title=title, required=bool(required), created_by=user.id)
+    has_file = upload is not None and bool(upload.filename)
+    if source == 'file' and not has_file and url.strip():      # 2.12.12: a link typed in while "A file" stayed selected
+        source = 'link'
+    elif source == 'link' and not url.strip() and has_file:     # and the other way round
+        source = 'file'
+    if source == 'file' and not has_file:
+        flash(request, 'Nothing was added: choose a file, or paste a web address under "Link (if adding a link)".', 'error')
+        return RedirectResponse(f'/teacher/materials#w{week}', status_code=303)
     if source == 'file':
         data = await upload.read(RS.max_bytes() + 1) if upload is not None else b''
         name = (upload.filename if upload is not None else '') or ''

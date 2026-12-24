@@ -87,23 +87,39 @@ def create(request: Request, on: str = Form(''), at: str = Form(''), minutes: in
     try:
         first = datetime.combine(_date.fromisoformat(on), _time.fromisoformat(at), tzinfo=tz())
     except ValueError:
-        flash(request, 'Choose a date and a start time.', 'error')
+        flash(request, 'Nothing was published: choose a date and a start time.', 'error')
         return RedirectResponse('/teacher/office-hours', status_code=303)
-    if first <= now():
-        flash(request, 'Choose a time in the future.', 'error')
-        return RedirectResponse(f'/teacher/office-hours?day={on}', status_code=303)
     minutes, count, capacity = max(5, min(240, minutes)), max(1, min(16, count)), max(1, min(50, capacity))
     mode = mode if mode in OH.MODES else 'in_person'
     place = place.strip()[:300]
     if mode == 'online' and place and not place.startswith('https://'):
-        flash(request, 'An online meeting link must start with https://', 'error')
+        flash(request, 'Nothing was published: an online meeting link must start with https://', 'error')
         return RedirectResponse(f'/teacher/office-hours?day={on}', status_code=303)
-    for i in range(count):
-        db.add(OfficeSlot(course_id=cid(), staff_id=user.id, starts_at=first + timedelta(minutes=i * minutes), minutes=minutes, mode=mode,
+    # 2.12.12: always say what happened. Slots that have already started are skipped (with the reason); the rest are
+    # published, and slots inside the booking cut-off are named, since students can no longer book them online.
+    t, hm = now(), lambda d: d.astimezone(tz()).strftime('%H:%M')
+    starts = [first + timedelta(minutes=i * minutes) for i in range(count)]
+    future = [x for x in starts if x > t]
+    if not future:
+        flash(request, f'Nothing was published: {hm(starts[-1]) if count > 1 else hm(first)} on {first.strftime("%d %b")} has already passed '
+                       f'(it is {hm(t)} now, course time). Choose a later start time.', 'error')
+        return RedirectResponse(f'/teacher/office-hours?day={on}', status_code=303)
+    for x in future:
+        db.add(OfficeSlot(course_id=cid(), staff_id=user.id, starts_at=x, minutes=minutes, mode=mode,
                           place=place or None, capacity=capacity, note=note.strip()[:300] or None))
-    audit(db, request, user, 'office_slots_add', on, at=at, count=count, minutes=minutes, capacity=capacity, mode=mode)
+    audit(db, request, user, 'office_slots_add', on, at=at, count=len(future), skipped=count - len(future), minutes=minutes, capacity=capacity, mode=mode)
     db.commit()
-    flash(request, f'{count} slot{"s" if count != 1 else ""} published.')
+    n = len(future)
+    msg = (f'Published {n} slot{"s" if n != 1 else ""} on {first.strftime("%a %d %b")}: {", ".join(hm(x) for x in future)} '
+           f'({minutes} min each). They are listed under This day.')
+    if n < count:
+        msg += f' Skipped {count - n} that had already started ({", ".join(hm(x) for x in starts if x <= t)}).'
+    cut = OH.cutoff_hours(db)
+    late = [x for x in future if x - t < timedelta(hours=cut)]
+    if late and cut:
+        msg += (f' Students can book until {cut} hour{"s" if cut != 1 else ""} before a slot starts, so '
+                f'{", ".join(hm(x) for x in late)} can no longer be booked online.')
+    flash(request, msg)
     return RedirectResponse(f'/teacher/office-hours?day={on}', status_code=303)
 
 

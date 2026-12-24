@@ -366,6 +366,10 @@ def rubric(sid: int, request: Request, user=Depends(require_user), db: Session =
     from .. import jobs
     from ..models import AIJob
     sub, role = _grader_sub(db, request, user, sid)
+    from ..assist import grading as _GR
+    on, why = _GR.available(db, user, sub.task.course_id)
+    if not on:                                                # 2.12.12: off until a calibrated model is available
+        raise HTTPException(403, why)
     with ctx.using(sub.task.course_id):
         outside = G.course_policy(db, sub.task.course_id, 'rubric') and G.ready(db, user, 'rubric')[0]
         from datetime import timedelta as _td
