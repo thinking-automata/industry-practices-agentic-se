@@ -23,6 +23,7 @@
 <label for="f_category">Counts towards (course weighting)</label><select id="f_category" name="category">{% for k, label in categories %}<option value="{{ k }}" {{ 'selected' if k == 'other' }}>{{ label }}</option>{% endfor %}</select></div>
 </div>
 <label for="f_description">Instructions</label><textarea id="f_description" name="description"></textarea>
+<p class="small muted">Markdown works here and in the rubric: **bold**, lists with "- ", tables with | pipes |, links.</p>
 <label for="f_rubric">Rubric (students see it; tick to hide)</label><textarea id="f_rubric" name="rubric"></textarea>
 <label class="plain"><input type="checkbox" name="rubric_hidden" value="1"> Hide the rubric from students</label>
 <fieldset><legend>AI assessment (local model)</legend>

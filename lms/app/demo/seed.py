@@ -170,7 +170,8 @@ class Builder:
                     'Feedback is released when your teacher has reviewed the marks.')
             t = self.add(Task(course_id=self.course.id, category=key, title=title, description=desc, week=week, due_at=self.due(week),
                               late_policy='penalty', late_penalty=10, max_points=mx, allow_files=True, created_by=coord.id,
-                              created_at=self.at(max(1, week - 2), 0, 8), rubric=rows))
+                              created_at=self.at(max(1, week - 2), 0, 8),
+                              rubric=f'| Criterion | Marks | What earns full marks |\n|---|---|---|\n{rows}'))   # 2.12.11: a real Markdown table
             self.tasks[key] = t
         self.db.flush()
         for key, title, week, weight, mx, team, *_ in C.ASSIGNMENTS:

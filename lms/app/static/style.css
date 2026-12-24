@@ -682,3 +682,7 @@ label.plain{display:inline-flex;align-items:center;min-height:24px}
 .demostep .ds-btn:focus-visible,.demostep summary:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (max-width:600px){.demostep{bottom:124px;left:8px;width:calc(100vw - 16px)}}
 @media print{.demostep{display:none}}
+/* 2.12.11: teacher-written Markdown (assignment descriptions, text rubrics) */
+.card.md,.md.taskmd{max-width:none}.taskmd>:first-child{margin-top:0}.taskmd>:last-child{margin-bottom:0}
+.taskmd h1,.taskmd h2,.taskmd h3{font-size:1.1rem;margin:14px 0 6px;border:0}.taskmd table{margin:8px 0}.taskmd th,.taskmd td{vertical-align:top}
+.taskmd thead:not(:has(th:not(:empty))){display:none}

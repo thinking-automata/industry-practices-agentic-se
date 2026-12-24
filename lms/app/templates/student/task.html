@@ -3,11 +3,11 @@
 <h1>{{ task.title }}</h1>
 <p class="muted">{% if task.week %}{{ unit(task.week) }} · {% endif %}{% if task.due_at %}{{ _('due') }} {{ task.due_at|dt }}{% else %}{{ _('no deadline') }}{% endif %} {{ _('· out of') }} {{ task.max_points|num }} {{ _('marks') }}
 {% if task.due_at %} {{ _('· late work:') }} {% if task.late_policy == 'allow' %}{{ _('accepted, marked late') }}{% elif task.late_policy == 'penalty' %}{{ _('accepted with') }} {{ task.late_penalty }}{{ _('% off') }}{% else %}{{ _('not accepted') }}{% endif %}{% endif %}</p>
-<div class="card prewrap">{{ task.description or _('No description.') }}</div>
+<div class="card md taskmd">{% if task.description %}{{ task.description|md }}{% else %}<p>{{ _('No description.') }}</p>{% endif %}</div>
 {% if task.rubric_data and not task.rubric_hidden %}<details class="card rubric" open><summary><b>{{ _('How this is marked (rubric)') }}</b></summary>
 <table class="rubview"><tr><th scope="col">{{ _('Criterion') }}</th><th scope="col">{{ _('Levels') }}</th></tr>{% for c in task.rubric_data.criteria %}<tr><td><b>{{ c.name }}</b>{% if c.cos %}<br><span class="small muted">{{ c.cos|join(', ') }}</span>{% endif %}</td>
 <td>{% for lv in c.levels %}<div class="small"><b>{{ lv.label }} ({{ lv.points|num }})</b>: {{ lv.desc }}</div>{% endfor %}</td></tr>{% endfor %}</table></details>
-{% elif task.rubric and not task.rubric_hidden %}<details class="card rubric" open><summary><b>{{ _('How this is marked (rubric)') }}</b></summary><div class="prewrap">{{ task.rubric }}</div></details>{% endif %}
+{% elif task.rubric and not task.rubric_hidden %}<details class="card rubric" open><summary><b>{{ _('How this is marked (rubric)') }}</b></summary><div class="md taskmd">{{ task.rubric|md }}</div></details>{% endif %}
 
 {% if sub %}
 <h2>{{ _('My submission') }}</h2>

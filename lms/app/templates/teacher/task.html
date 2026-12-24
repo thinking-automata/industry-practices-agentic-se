@@ -4,7 +4,7 @@
 {% with target_kind='task', target_id=t.id %}{% include 'teacher/_ai_batch.html' %}{% endwith %}
 <p class="muted">{% if t.week %}{{ unit(t.week) }} · {% endif %}for {% if t.target == 'all' %}everyone{% elif t.target == 'team' %}team {{ t.target_team }}{% else %}{{ t.target_user.full_name if t.target_user else '?' }}{% endif %}
 · due {{ t.due_at|dt or 'none' }} · late: {{ {'allow': 'accepted, marked late', 'penalty': 'accepted, ' ~ t.late_penalty ~ '% off', 'block': 'not accepted'}[t.late_policy] }} · out of {{ t.max_points|num }}</p>
-<div class="card prewrap">{{ t.description or 'No instructions.' }}</div>
+<div class="card md taskmd">{% if t.description %}{{ t.description|md }}{% else %}<p>No instructions.</p>{% endif %}</div>
 <p class="row"><a class="btn secondary small" href="/teacher/task/{{ t.id }}/submissions.zip">Download all submissions (ZIP with CSV)</a></p>
 <h2>Students</h2>
 <p class="row msgrow"><a class="btn small secondary" href="/teacher/message?group=task:{{ t.id }}:missing">Message students who have not submitted</a> <a class="btn small secondary" href="/teacher/message?group=task:{{ t.id }}:ungraded">… submitted, not graded</a> <a class="btn small secondary" href="/teacher/message?group=task:{{ t.id }}:below:50">… below 50%</a></p>

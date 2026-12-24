@@ -29,6 +29,8 @@ templates.env.add_extension('jinja2.ext.i18n')
 templates.env.install_gettext_callables(_i18n.gettext, _i18n.ngettext, newstyle=False)
 templates.env.globals['en_s'] = _i18n.en_s
 templates.env.globals['pgettext'] = _i18n.pgettext
+from . import textmd as _textmd  # noqa: E402
+templates.env.filters['md'] = _textmd.render                # 2.12.11: teacher-written Markdown, rendered safely
 
 
 def fmt_dt(d, with_time=True):

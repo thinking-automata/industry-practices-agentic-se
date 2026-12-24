@@ -44,7 +44,7 @@
   {% if show_key %}
     {% if (q.type or 'single') != 'open' %}<div class="small"><b>Correct answer:</b> {{ answer_text(q) }}</div>{% endif %}
     <div class="small"><b>Marks:</b> {% if ans.status == 'manual' and ans.manual_points is none %}waiting for your teacher{% else %}{{ ans.points|num }} / {{ ans.max_points|num }}{% endif %}</div>
-    {% if q.explanation %}<div class="expl">{{ q.explanation }}</div>{% endif %}
+    {% if q.explanation %}<div class="expl md">{{ q.explanation|md }}</div>{% endif %}
     {% if ans.feedback %}<div class="expl"><b>Teacher:</b> {{ ans.feedback }}</div>{% endif %}
     {% if explain and explain.status == 'done' %}<div class="ai"><b>Why?</b> {{ explain.result.text }}<div class="muted small">AI explanation ({{ explain.model }}): it can be wrong; the teacher's explanation above is the reference.</div></div>
     {% elif explain and explain.status in ('queued', 'running') %}<p class="small" data-ai-pending>The AI is writing an explanation…</p>
