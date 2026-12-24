@@ -29,6 +29,6 @@
 <section><h2>{{ _('Recent feedback') }}</h2>
 {% if feedback %}<ul class="plain fblist">{% for f in feedback[:3] %}<li><span class="small muted">{{ f.created_at|date }}{% if f.week %} · {{ unit(f.week, False) }}{% endif %}{% if not f.read_at %} · <b>{{ _('new') }}</b>{% endif %}</span><br>{{ f.text|truncate(160) }} <a href="/replies/note/{{ f.id }}">{{ _('Reply') }}</a></li>{% endfor %}</ul>
 {% else %}<p class="muted">{{ _('No feedback yet.') }}</p>{% endif %}
-<p class="small"><a href="/student/feedback">{{ _('All feedback') }}</a> · <a href="/student/progress">{{ _('My grades and progress') }}</a> · <a href="/messages">{{ _('Ask your teacher') }}</a> · <a href="/office-hours">{{ _('Book a meeting with your teacher') }}</a>{% if unread_msgs %} <span class="badge ok">{{ unread_msgs }} {{ _('new') }}</span>{% endif %}</p></section>
+<p class="small"><a href="/student/feedback">{{ _('All feedback') }}</a> · <a href="/student/progress">{{ _('My grades and progress') }}</a> · <a href="/messages">{{ _('Ask your teacher') }}</a>{% if unread_msgs %} <span class="badge ok">{{ unread_msgs }} {{ _('new') }}</span>{% endif %} · <a href="/office-hours">{{ _('Book a meeting with your teacher') }}</a></p></section>
 
 {% endblock %}

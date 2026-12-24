@@ -97,7 +97,7 @@ def tour_save(tour: str, request: Request, action: str = Form('step'), step: int
 def help_page(request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
     from .. import tours
     mine = [(t, tours.TITLES[t], tours.progress(db, user, t)) for t in ('student', 'faculty', 'admin') if tours.eligible(user, t)]
-    return render(request, 'me/help.html', user=user, mine=mine, version=tours.VERSION)
+    return render(request, 'me/help.html', user=user, mine=mine)
 
 
 # ---------------- search and the command palette ----------------

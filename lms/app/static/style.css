@@ -22,8 +22,8 @@ table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px} th,td{bo
 th{font-weight:600;background:var(--card)} code,pre{background:var(--card);border:1px solid #E1E4E8} code{padding:0 4px} pre{padding:12px;overflow:auto;white-space:pre-wrap}
 img{max-width:100%} .card{background:var(--card);border:1px solid var(--line);padding:14px 16px;margin:12px 0}
 .card h3{margin:0 0 6px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
 .stat{border:1px solid var(--line);background:var(--card);padding:12px 14px} .stat b{display:block;font-family:var(--serif);font-size:26px;font-weight:normal}
 .muted{color:var(--muted)} .small{font-size:14px}
 .btn{display:inline-block;background:var(--accent);color:#fff;border:1px solid var(--accent);padding:8px 16px;cursor:pointer;text-decoration:none;font-size:15px;font-family:inherit}
@@ -35,7 +35,7 @@ img{max-width:100%} .card{background:var(--card);border:1px solid var(--line);pa
 .flash.error{border-color:var(--bad);background:#F7EDED}
 .error{color:var(--bad)}
 label{display:block;margin:10px 0 4px;font-weight:600;font-size:15px} label.plain{font-weight:normal;display:inline}
-input[type=text],input[type=password],input[type=email],input[type=url],input[type=number],input[type=datetime-local],input[type=date],input[type=time],select,textarea{padding:7px 9px;border:1px solid var(--line);background:var(--paper);color:var(--fg);font:inherit;width:100%;max-width:460px}
+input:not([type]),input[type=search],input[type=tel],input[type=text],input[type=password],input[type=email],input[type=url],input[type=number],input[type=datetime-local],input[type=date],input[type=time],select,textarea{padding:7px 9px;border:1px solid var(--line);background:var(--paper);color:var(--fg);font:inherit;width:100%;max-width:460px}
 textarea{max-width:100%;min-height:110px} input[type=number]{width:120px}
 .row label.plain{display:inline-flex;align-items:center;gap:6px}
 fieldset{border:1px solid var(--line);padding:10px 16px;margin:14px 0} legend{font-family:var(--serif);padding:0 6px}
@@ -88,7 +88,7 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 36px;color:var(--muted);fon
 .brandbar .site{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:18px;color:var(--fg);text-decoration:none}
 .brandbar select{font-size:14px}
 h3.term{margin-top:10px}
-.logo-thumb{height:36px;width:auto;vertical-align:middle;margin-right:6px} input.input-narrow,select.input-narrow{width:5em}
+.logo-thumb{height:36px;width:auto;vertical-align:middle;margin-right:6px} input.input-narrow,select.input-narrow{width:9em}
 .row-form{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0} .row-form input{margin:0}
 table.bulk tr.act-error td{background:#fdecec} table.bulk tr.act-create td:nth-child(4) .badge{background:#e6f4ea}
 table.bulk tr.act-link td:nth-child(4) .badge,table.bulk tr.act-update td:nth-child(4) .badge{background:#e8eef5}
@@ -302,7 +302,7 @@ kbd{font:12px/1 -apple-system,"Segoe UI",Arial,sans-serif;border:1px solid var(-
 .personas{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
 .persona{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);cursor:pointer;min-width:170px}
 .persona:hover{border-color:var(--accent)}.persona.scen{min-width:0;color:var(--accent)}
-ol.guide li{margin:3px 0}
+
 
 /* 2.4 graded quiz timer and autosave (LMS-019) */
 .quizbar{position:sticky;top:0;z-index:5;background:var(--card,#fff);border:1px solid var(--line,#d6d9de);border-radius:8px;padding:.4rem .7rem;font-size:.92rem}
@@ -642,7 +642,7 @@ nav.bottombar{display:none}
 .att-present input:checked+span{background:#E3F4EA;border-color:#1D6B40;color:#1D6B40;font-weight:600}
 .att-late input:checked+span{background:#FFF4D6;border-color:#8E5A00;color:#7A5800;font-weight:600}
 .att-absent input:checked+span{background:#FBE3E0;border-color:#8E2418;color:#8E2418;font-weight:600}
-.stickysave{position:sticky;bottom:64px;background:var(--bg,#eef0f2);padding:8px 0}.bigcode{font:700 56px/1 'JetBrains Mono',monospace;letter-spacing:.3em}
+.stickysave{position:sticky;bottom:0;background:var(--bg,#eef0f2);padding:8px 0}.bigcode{font:700 56px/1 'JetBrains Mono',monospace;letter-spacing:.3em}
 /* 2.12.6 (Q-5): language choice in the account menu */
 .tb-langform{display:flex;gap:4px;padding:4px 10px}.tb-langform button{flex:1;border:1px solid #3A4250;background:transparent;color:inherit;border-radius:6px;padding:6px 8px;cursor:pointer}
 .tb-langform button[aria-checked=true]{background:#F2F3F5;color:#11151C;font-weight:600}
@@ -661,3 +661,24 @@ button,.btn,.linkbtn,summary,select,input[type=submit]{min-height:24px}
 .linkbtn{min-width:24px;padding:2px 4px}
 input[type=checkbox],input[type=radio]{width:18px;height:18px;margin:3px 6px 3px 0;vertical-align:middle}
 label.plain{display:inline-flex;align-items:center;min-height:24px}
+/* 2.12.10: visual pass */
+.places{align-items:center} .places .seat,label.seat{display:inline-block;margin:0;font-weight:400}
+@media (max-width:600px){.stickysave{bottom:64px}}
+.row-form{gap:6px 10px}.row-form label{margin:0}.row-form label:not(:first-child){margin-left:8px}
+.row-form select,.row-form input:not([type=checkbox]):not([type=radio]):not(.input-narrow){width:auto;min-width:10em;flex:0 1 auto}
+@media (min-width:1100px){html.g-docked body{padding-right:var(--gw,460px)}html.g-docked .fbtab{display:none}}
+@media (max-width:700px){main{padding-right:30px}}  /* the Feedback tab on the right edge no longer covers text */
+.comingup li{padding:6px 0;border-bottom:1px solid var(--line)}.comingup li:last-child{border-bottom:0}
+/* 2.12.10: guided demo step overlay (local Demo Centre only), bottom-left so it never meets the assistant or the Feedback tab */
+.demostep{position:fixed;left:16px;bottom:16px;z-index:64;width:min(340px,calc(100vw - 32px));background:#1A202A;color:#fff;border-radius:10px;
+  box-shadow:0 10px 30px rgba(0,0,0,.28);font-size:13.5px;line-height:1.45}
+.demostep summary{cursor:pointer;padding:9px 14px;font-weight:600;list-style:none;display:flex;gap:8px;align-items:baseline}
+.demostep summary::-webkit-details-marker{display:none}.demostep summary::after{content:"▾";margin-left:auto;opacity:.7}.demostep:not([open]) summary::after{content:"▸"}
+.demostep .ds-n{font:600 12px 'JetBrains Mono',ui-monospace,monospace;background:rgba(255,255,255,.14);border-radius:4px;padding:1px 6px}
+.demostep .ds-body{padding:0 14px 12px}.demostep .ds-j{margin:0 0 4px;color:rgba(255,255,255,.6);font-size:12px}.demostep .ds-text{margin:0 0 10px;color:rgba(255,255,255,.88)}
+.demostep .ds-nav{display:flex;gap:6px;flex-wrap:wrap}.demostep form{margin:0}
+.demostep .ds-btn{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;min-height:28px}
+.demostep .ds-next{background:#fff;color:#1A202A;border-color:#fff;font-weight:600}.demostep .ds-quiet{border-color:transparent;text-decoration:underline;margin-left:auto}
+.demostep .ds-btn:focus-visible,.demostep summary:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-width:600px){.demostep{bottom:124px;left:8px;width:calc(100vw - 16px)}}
+@media print{.demostep{display:none}}

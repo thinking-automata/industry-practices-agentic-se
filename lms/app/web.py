@@ -99,6 +99,7 @@ templates.env.globals.update(asset=asset, version=__version__, course_site=confi
 def render(request: Request, name, status_code=200, **ctx):
     ctx.setdefault('user', getattr(request.state, 'user', None))
     ctx['csrf'] = csrf_token(request)
+    ctx['demo_centre'] = config.DEMO_CENTRE                       # 2.12.10: a local presenting tool, off on the live server
     ctx['flashes'] = pop_flash(request)
     ctx['request'] = request
     from . import i18n                                      # 2.12.6 (Q-5): the person's interface language
@@ -140,10 +141,13 @@ def render(request: Request, name, status_code=200, **ctx):
                 from .demo import guide as _G, service as _D
                 s_, e_ = _os(u), None
                 e_ = _D.env(s_)
-                n = request.session.get('demo_guide') or 0
                 ctx['demo_banner'] = {'role': {'faculty': 'faculty', 'ta': 'teaching assistant', 'demo_admin': 'administrator'}.get(u.role, 'student'),
-                                      'personas': [(g, p) for g, p in _D.personas(s_, e_) if g != 'All other students'] if e_ else [],
-                                      'step': {'n': n + 1, 'title': _G.STEPS[n][2]} if 0 < n < len(_G.STEPS) else None}
+                                      'personas': [(g, p) for g, p in _D.personas(s_, e_) if g != 'All other students'] if e_ else []}
+                g = request.session.get('demo_guide')               # 2.12.10: the journey step, shown in a corner overlay
+                if isinstance(g, list) and len(g) == 2 and _G.step(g[0], g[1]):
+                    title, steps = _G.JOURNEYS[g[0]]
+                    ctx['demo_step'] = {'journey': g[0], 'journey_title': title, 'n': g[1], 'total': len(steps), 'title': steps[g[1] - 1][2],
+                                        'text': steps[g[1] - 1][3]}
         except Exception:
             ctx.pop('demo_banner', None)
         try:                                                      # 2.3: the guided tour for this home page, when due

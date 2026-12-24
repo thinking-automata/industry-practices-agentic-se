@@ -9,7 +9,10 @@ kept apart from real courses and people. Work done in the demo persists until yo
 
 1. Sign in as an administrator.
 2. Open **Demo Centre** in the admin navigation (`/admin/demo`). The first time, press **Create the demo course** (about a second).
-3. Choose a persona under **Experience as**, a **featured scenario**, or a step of the **guided demonstration**.
+3. Choose a persona under **Experience as**, a **featured scenario**, or one of the two **recording journeys** (student, teacher).
+
+The Demo Centre is a local presenting tool (2.12.10): it is on only where the environment sets `DEMO_CENTRE=1` (the local
+`docker-compose.yml` does). The live server leaves it off, so its demo pages answer 404 and no link points at them.
 4. A dark **DEMO MODE** banner stays on every page: switch persona, go to the next guided step, open the **demo inbox**, or
    **Return to Demo Centre**.
 

@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% set title = 'System' %}
 {% block content %}
 <h1>System</h1>
-<p class="row">{# 2.11.6 (QW-6, S3): the showcase and operator tools live here, not in the main menu #}<a class="btn small secondary" href="/admin/jobs">Jobs</a> <a class="btn small secondary" href="/admin/system/grid">Live grid</a> <a class="btn small secondary" href="/admin/architecture">Architecture</a> <a class="btn small secondary" href="/admin/demo">Demo Centre</a></p>
+<p class="row">{# 2.11.6 (QW-6, S3): the showcase and operator tools live here, not in the main menu #}<a class="btn small secondary" href="/admin/jobs">Jobs</a> <a class="btn small secondary" href="/admin/system/grid">Live grid</a> <a class="btn small secondary" href="/admin/architecture">Architecture</a>{% if demo_centre %} <a class="btn small secondary" href="/admin/demo">Demo Centre</a>{% endif %}</p>
 <section class="card" id="ai"><h2>AI</h2>
 <p class="small">Everything about AI in one place. Each course then chooses "AI help in this course: Off / Teachers only / Teachers and students" in its Course setup.</p>
 <p class="row"><a class="btn small" href="/admin/ai">AI settings and the institution's model</a> <a class="btn small secondary" href="/admin/ai-endpoints">Approved AI endpoints</a> <a class="btn small secondary" href="/admin/jobs">AI jobs</a></p></section>

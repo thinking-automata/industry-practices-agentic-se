@@ -1,25 +1,51 @@
 """The presenter's guided walkthrough: each step switches to a persona and opens a real page (no slides)."""
-STEPS = [  # persona key, path, title, what to show
-    ('ava', '/student', 'Student sign-in and onboarding', 'Ava signs in for the first time: the welcome dialog offers the guided tour.'),
-    ('alex', '/student', 'Personalised student home', 'Alex sees the next activity, what is coming up and what changed since the last visit.'),
-    ('alex', '/student/week/6', 'Course week and learning', 'Week 6: objectives, materials, the week\'s quiz and what is still to do.'),
-    ('sofia', '/student/team#matrix', 'Team selection matrix', 'Sofia has no team: free, taken and locked places; choose one and confirm.'),
-    ('noah', '/student/team#invite', 'Team creation and invitation', 'Noah created Team 02 and invited Olivia; invite another classmate.'),
-    ('olivia', '/notifications', 'Accept the invitation', 'Olivia has the invitation in Notifications and in the demo inbox; review and accept it.'),
-    ('alex', '/team/meetings', 'Team workspace and meetings', 'Meetings with minutes, action items and the next sprint review.'),
-    ('alex', '/reflections', 'Reflection submission', 'Alex has a draft Week 6 reflection: finish and submit it.'),
-    ('emma', '/student/tasks', 'Assignment submission', 'Submit Assignment 03 early, or open a graded one with feedback.'),
-    ('ethan', '/student/week/6', 'Quiz attempt', 'Ethan\'s Quiz 03 attempt is submitted; the teacher can void it and he can try again.'),
-    ('ta1', '/teacher/grading', 'Teaching assistant review', 'Sarah sees her tutorial group\'s submissions and saves provisional marks.'),
-    ('coord', '/teacher/grading', 'Faculty grading and feedback', 'Dr Rahman reviews the provisional marks and releases them.'),
-    ('coord', '/teacher/analysis?scope=student', 'Individual student analytics', 'Choose any student, with or without a team.'),
-    ('coord', '/teacher/analysis?scope=team&view=teams', 'Team analytics', 'Team formation and progress per team.'),
-    ('coord', '/teacher/analysis?scope=course', 'Course analytics', 'The whole class, one view at a time.'),
-    ('admin', '/demo/admin', 'Administrator operations', 'Enrolments, staff, tutorial groups and course information (synthetic data).'),
-    ('alex', '/assistant/summary', 'Summarise my day (built-in)', 'Priorities, deadlines, estimates and reasons, calculated by the LMS without any AI.'),
-    ('alex', '/assistant', 'Assistant chat', 'Ask "What should I do first?" or in Bengali; connect a personal AI (optional) in AI settings.'),
-    ('coord', '/assistant/summary', 'Faculty summary', 'Marking queue, approvals, reflections without feedback, team exceptions, quizzes opening.'),
-]
+# 2.12.10: two journeys for recording, each told by one person from a blank start. The steps are not a list on an LMS page:
+# while a journey runs, a small overlay in the bottom-left corner shows the current step with Back and Next, so the recorded
+# page is the real LMS page. persona key, path, title, what to show
+JOURNEYS = {
+    'student': ('Student journey: from first sign-in to a working team', [
+        ('ava', '/student', 'First sign-in', 'Ava was enrolled by her teacher and signs in for the first time: the welcome dialog offers a short tour.'),
+        ('ava', '/student', 'Home: what to do now', 'One next activity, the to-do list by urgency, announcements and recent feedback.'),
+        ('ava', '/student/course', 'The course and its teachers', 'Course details and the teaching staff.'),
+        ('ava', '/student/week/1', 'Week 1 step by step', 'What you need to do this week, files and links, the practice sets and the assignment.'),
+        ('ava', '/materials', 'Learning materials', 'Every week\'s files and links; required items stay in To-do until marked done.'),
+        ('ava', '/student/team#matrix', 'Find a team', 'Free, taken and locked places: Ava picks a free place and confirms.'),
+        ('ava', '/student/team', 'Her team', 'Members, roles and what is coming up for the team.'),
+        ('ava', '/team/meetings', 'Team meetings', 'Meetings with an agenda, minutes and action items.'),
+        ('ava', '/team/tasks', 'Team tasks', 'Who does what, and by when.'),
+        ('ava', '/student/tasks', 'Assignments', 'Due dates and status; open one and submit work.'),
+        ('ava', '/reflections', 'Weekly reflection and check-in', 'The reflection, with the optional "How is the course going?" check-in.'),
+        ('ava', '/messages/new', 'Ask the teacher privately', 'A private question to the teaching team, with the expected reply time.'),
+        ('ava', '/office-hours', 'Book a meeting', 'Office-hour slots the teachers publish; book one in a click.'),
+        ('ava', '/attendance', 'Attendance', 'Type the 4-digit code the teacher shows in class.'),
+        ('ava', '/student/feedback', 'Feedback', 'Teacher feedback and the scored rubric, with a reply box.'),
+        ('ava', '/student/progress', 'My progress', 'Her own results week by week; nothing compares her with a named classmate.'),
+        ('ava', '/account', 'বাংলা or English', 'The language switch keeps the page; the course content stays as the teachers wrote it.'),
+    ]),
+    'teacher': ('Teacher journey: from course setup to feedback', [
+        ('coord', '/teacher', 'Teacher home', 'What needs the teacher now, this week, and quick ways to create.'),
+        ('coord', '/teacher/course/guided', 'Set up the course', 'Code and title, weeks, outcomes and assessment, step by step or from Excel.'),
+        ('coord', '/teacher/students', 'Students', 'The roster; add one student or import a CSV.'),
+        ('coord', '/teacher/materials', 'Files and links', 'Add a file or link to a week and mark it required.'),
+        ('coord', '/teacher/tasks', 'Assignments and rubrics', 'Create an assignment and give it a rubric.'),
+        ('coord', '/teacher/teams', 'Teams', 'Team rules, the formation matrix and students without a team.'),
+        ('coord', '/teacher/attendance', 'Attendance', 'Open a class session, show the code, correct a few marks.'),
+        ('coord', '/teacher/office-hours', 'Office hours', 'Publish slots and see who booked.'),
+        ('coord', '/teacher/messages', 'Messages from students', 'The queue, with what is waiting longest first.'),
+        ('ta1', '/teacher/grading', 'Teaching assistant marking', 'Sarah marks her tutorial group with the rubric; marks stay provisional.'),
+        ('coord', '/teacher/grading', 'Review and release', 'Dr Rahman checks the provisional marks and releases them with feedback.'),
+        ('coord', '/teacher/forms', 'Reflections and check-ins', 'Reflections waiting for feedback and the class check-in summary.'),
+        ('coord', '/teacher/analysis?scope=course', 'Analytics', 'The whole class, one team or one student, one view at a time.'),
+        ('coord', '/assistant/summary', 'Teaching summary', 'Marking queue, approvals and exceptions, calculated by the LMS without any AI.'),
+    ]),
+}
+
+
+def step(journey, n):
+    """(persona key, path, title, text) of step n (1-based), or None."""
+    j = JOURNEYS.get(journey)
+    return j[1][n - 1] if j and 1 <= n <= len(j[1]) else None
+
 
 SCENARIOS = [  # label, persona key, path
     ('New student onboarding', 'ava', '/student'), ('Student without a team', 'sofia', '/student/team#matrix'),

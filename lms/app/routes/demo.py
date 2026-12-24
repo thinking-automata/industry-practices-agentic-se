@@ -12,13 +12,19 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import config
 from ..db import get_db
 from ..demo import guide as G, seed as S, service as D
 from ..models import CourseMember, DemoMail, DemoSnapshot, User
 from ..security import audit, csrf_protect, current_user, flash, login_session, require_user
 from ..web import render
 
-router = APIRouter(dependencies=[Depends(csrf_protect)])
+def demo_enabled():
+    if not config.DEMO_CENTRE:
+        raise HTTPException(404)
+
+
+router = APIRouter(dependencies=[Depends(demo_enabled), Depends(csrf_protect)])
 PRESENTER_HOURS = 12
 
 
@@ -73,7 +79,7 @@ def centre(request: Request, user=Depends(require_user), db: Session = Depends(g
     st = D.stats(db, e) if e else None
     snaps = list(db.scalars(select(DemoSnapshot).where(DemoSnapshot.demo_env_id == e.id).order_by(DemoSnapshot.created_at.desc()))) if e else []
     return render(request, 'demo/centre.html', user=user, env=e, st=st, stages=S.STAGES, personas=D.personas(db, e) if st else [],
-                  scenarios=G.SCENARIOS, steps=G.STEPS, snaps=snaps, adate=D.academic_date(db, e) if st else None,
+                  scenarios=G.SCENARIOS, journeys=G.JOURNEYS, snaps=snaps, adate=D.academic_date(db, e) if st else None,
                   inbox=db.scalar(select(DemoMail.id).where(DemoMail.demo_env_id == e.id).limit(1)) if e else None)
 
 
@@ -197,18 +203,25 @@ def return_(request: Request, user=Depends(require_user), db: Session = Depends(
     return _return(request, db, user, p)
 
 
-@router.post('/demo/guide/{n}')
-def guide_step(n: int, request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
+@router.post('/demo/guide/{journey}/{n}')
+def guide_step(journey: str, n: int, request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
+    """2.12.10: open step n of a journey as its persona; the corner overlay then shows the step with Back and Next."""
     p = presenter_of(request, db, user)
-    if not p or not 1 <= n <= len(G.STEPS):
+    st = G.step(journey, n)
+    if not p or st is None:
         raise HTTPException(403 if not p else 404)
-    key, path, title, _ = G.STEPS[n - 1]
-    e = D.env(db)
-    if n == 8:                                             # the reflection step opens this week's reflection for the persona
-        path = '/reflections'
-    resp = _enter(request, db, p, D.persona_by_key(db, e, key), path)
-    request.session['demo_guide'] = n
+    key, path, _, _ = st
+    resp = _enter(request, db, p, D.persona_by_key(db, D.env(db), key), path)
+    request.session['demo_guide'] = [journey, n]
     return resp
+
+
+@router.post('/demo/guide-stop')
+def guide_stop(request: Request, next: str = Form('/'), user=Depends(require_user), db: Session = Depends(get_db)):
+    if not presenter_of(request, db, user):
+        raise HTTPException(403)
+    request.session.pop('demo_guide', None)
+    return RedirectResponse(_safe(next), status_code=303)
 
 
 # ---------------- inbox and the demo administrator ----------------

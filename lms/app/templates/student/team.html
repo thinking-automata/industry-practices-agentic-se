@@ -11,10 +11,13 @@
 {% if members|length < rules.min_size %}<p class="note">{{ _('Your team needs at least') }} {{ rules.min_size }} {{ _('members') }}{% if state == 'open' %}{{ _(': invite classmates below, or they can take a free place themselves') }}{% endif %}.</p>{% endif %}
 <p class="row">{% if state == 'open' and rules.allow_invite %}<a class="btn small" href="#invite">{{ _('Invite classmates') }}</a> {% endif %}<a class="btn small secondary" href="#allteams">{{ _('See all teams') }}</a>{% if feature('workspace') %} <a class="btn small secondary" href="/team/members">{{ _('Members and roles') }}</a>{% endif %}</p></div>
 {% if ws %}<div class="card"><h2>{{ _('Coming up') }}</h2>
-{% if feature('meetings') %}<p>{% if ws.next_meeting %}{{ _('Next meeting:') }} <a href="/team/meetings/{{ ws.next_meeting.id }}">{{ ws.next_meeting.title }}</a>, {{ ws.next_meeting.starts_at|dt }}{% else %}{{ _('No meeting scheduled.') }} <a href="/team/meetings">{{ _('Schedule one') }}</a>{% endif %}</p>{% endif %}
-{% if feature('workspace') %}<p class="small">{% if ws.open_tasks %}{{ _('Open tasks:') }} {% for t in ws.open_tasks %}{{ t.title }}{% if t.assignee %} ({{ t.assignee.full_name }}){% endif %}{{ ', ' if not loop.last }}{% endfor %} · {% endif %}<a href="/team/tasks">{{ _('All tasks') }}</a></p>{% endif %}
-{% for d in ws.docs %}<p class="small">{{ d.title }}: <b>{{ d.status_text }}</b> · <a href="{{ d.url }}">{{ _('Open') if d.status != 'none' else _('Start') }}</a></p>{% endfor %}
-{% if team_tasks %}<p class="small">{{ _('Team assignments:') }} {% for t in team_tasks %}<a href="/student/task/{{ t.id }}">{{ t.title }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+<ul class="plain comingup">
+{% if feature('meetings') %}<li>{% if ws.next_meeting %}{{ _('Next meeting:') }} <a href="/team/meetings/{{ ws.next_meeting.id }}">{{ ws.next_meeting.title }}</a>, {{ ws.next_meeting.starts_at|dt }}{% else %}{{ _('No meeting scheduled.') }} <a href="/team/meetings">{{ _('Schedule one') }}</a>{% endif %}</li>{% endif %}
+{% if feature('workspace') %}{% for t in ws.open_tasks %}<li><span class="badge">{{ _('Team task') }}</span> {{ t.title }}{% if t.assignee %} <span class="muted small">· {{ t.assignee.full_name }}</span>{% endif %}{% if t.due_at %} <span class="muted small">· {{ t.due_at|dt }}</span>{% endif %}</li>{% endfor %}{% endif %}
+{% for d in ws.docs %}<li><span class="badge">{{ _('Document') }}</span> {{ d.title }}: <b>{{ d.status_text }}</b> · <a href="{{ d.url }}">{{ _('Open') if d.status != 'none' else _('Start') }}</a></li>{% endfor %}
+{% for t in team_tasks %}<li><span class="badge">{{ _('Assignment') }}</span> <a href="/student/task/{{ t.id }}">{{ t.title }}</a></li>{% endfor %}
+</ul>
+{% if feature('workspace') %}<p class="small"><a href="/team/tasks">{{ _('All tasks') }}</a></p>{% endif %}
 </div>{% endif %}
 </div>
 

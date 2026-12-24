@@ -406,6 +406,7 @@ class Builder:
             if len(ms) < 2:
                 continue
             busy = n % 5 != 0                                   # some teams are quieter than others
+            used_titles = set()
             first = 2
             for w in range(first, self.cw):
                 if not busy and w % 2:
@@ -426,6 +427,9 @@ class Builder:
                 self.db.flush()
                 if w >= self.cw - 2:
                     for i, title in enumerate(rng.sample(C.TASKS, 2)):
+                        if title in used_titles:              # 2.12.10: never two open tasks with one title in a team (same random draws)
+                            title = next(t for t in C.TASKS if t not in used_titles)
+                        used_titles.add(title)
                         due = st + timedelta(days=rng.randint(2, 9))
                         status = 'done' if due < self.now and rng.random() < .7 else rng.choice(['todo', 'in_progress', 'review'])
                         self.add(TeamTask(course_id=self.course.id, team=team, title=title, assignee_id=ms[(i + w) % len(ms)].id, due_at=due,

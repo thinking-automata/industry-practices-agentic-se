@@ -40,7 +40,7 @@
   function link(l, cls) { var a = el('a', cls || '', l.title); a.href = l.url; if (l.bn) a.title = l.bn; return a; }
 
   // ---------- width: remembered, resizable from the left edge (mouse or keyboard)
-  function setWidth(w) { w = Math.max(360, Math.min(640, Math.round(w))); root.style.setProperty('--gw', w + 'px'); localStorage.setItem('guide_w', w); }
+  function setWidth(w) { w = Math.max(360, Math.min(640, Math.round(w))); root.style.setProperty('--gw', w + 'px'); document.documentElement.style.setProperty('--gw', w + 'px'); localStorage.setItem('guide_w', w); }
   if (localStorage.getItem('guide_w')) setWidth(+localStorage.getItem('guide_w'));
   var grip = $('guide-resize');
   grip.addEventListener('pointerdown', function (e) {
@@ -231,7 +231,7 @@
   function focusables() { return Array.prototype.filter.call(panel.querySelectorAll('button,a[href],textarea,input,select,summary,[tabindex="0"]'), function (x) { return !x.disabled && x.offsetParent !== null; }); }
   function setOpen(o) {
     if (o) lastFocus = document.activeElement;
-    panel.hidden = !o; launch.setAttribute('aria-expanded', o ? 'true' : 'false'); root.classList.toggle('g-open', o);
+    panel.hidden = !o; launch.setAttribute('aria-expanded', o ? 'true' : 'false'); root.classList.toggle('g-open', o); document.documentElement.classList.toggle('g-docked', o);   // 2.12.10: wide screens make room for it
     sessionStorage.setItem('guide_open', o ? '1' : '0');
     if (o) { (loaded ? Promise.resolve() : load()).then(function () { input.focus(); }); } else if (lastFocus && lastFocus.focus) { lastFocus.focus(); }
   }

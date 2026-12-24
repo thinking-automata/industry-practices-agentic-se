@@ -3,7 +3,7 @@ open: their own courses, the current course's pages for their role there, and (a
 never gets another student's name, a hidden quiz or a staff page from here."""
 from sqlalchemy import or_, select
 
-from . import ctx, policy
+from . import config, ctx, policy
 from .models import Course, Term, User
 
 ACTIONS = {
@@ -42,6 +42,8 @@ def run(db, user, q, limit=24):
     kinds = ['all'] + (['student'] if 'student' in roles else []) + (['staff'] if cid and is_staff_here else []) + (['admin'] if user.has('admin') else [])
     for k in kinds:
         for label, url, words in ACTIONS[k]:
+            if url.startswith('/admin/demo') and not config.DEMO_CENTRE:      # 2.12.10: the Demo Centre is local only
+                continue
             if not q or _hit(q, label, words):
                 add('Actions', label, url)
     if not q:

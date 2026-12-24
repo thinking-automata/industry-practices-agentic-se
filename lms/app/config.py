@@ -15,6 +15,9 @@ CONTENT_DIR = os.environ.get('CONTENT_DIR', os.path.abspath(os.path.join(os.path
 ASSESSMENTS_DIR = os.environ.get('ASSESSMENTS_DIR', '/assessments')
 UPLOAD_DIR = os.environ.get('UPLOAD_DIR', '/data/uploads')
 TIMEZONE = os.environ.get('TIMEZONE', 'Asia/Dhaka')
+# 2.12.10: the Demo Experience Centre (synthetic course, personas, guided steps) is a local presenting tool. Off unless the
+# environment turns it on: the live server's .env does not, so its demo pages answer 404 and no link to them is shown.
+DEMO_CENTRE = _bool('DEMO_CENTRE', False)
 SITE_URL = os.environ.get('SITE_URL', 'https://orange-lms.62-171-148-12.sslip.io')
 COURSE_SITE = 'https://thinking-automata.github.io/industry-practices-agentic-se/'
 

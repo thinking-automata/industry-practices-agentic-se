@@ -80,11 +80,16 @@
 <form method="post" action="/demo/switch" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><label for="demo-p" class="sr-only">{{ _('Switch persona') }}</label>
 <select id="demo-p" name="uid">{% for group, people in demo_banner.personas %}<optgroup label="{{ group }}">{% for u, note in people %}<option value="{{ u.id }}"{% if u.id == user.id %} selected{% endif %}>{{ u.full_name }}</option>{% endfor %}</optgroup>{% endfor %}</select>
 <button class="btn small">{{ _('Switch persona') }}</button></form>
-{% if demo_banner.step %}<form method="post" action="/demo/guide/{{ demo_banner.step.n }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">{{ _('Next:') }} {{ demo_banner.step.title }} ›</button></form>{% endif %}
 <a href="/demo/inbox">{{ _('Demo inbox') }}</a>
 <form method="post" action="/demo/return" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn">{{ _('Return to Demo Centre') }}</button></form></div>{% endif %}
 {% if view_as %}<div class="viewas">{{ _('Read-only view as') }} <b>{{ user.full_name if path.startswith('/student') else _('a student') }}</b>{{ _(': you see exactly what this student sees; nothing can be submitted or changed.') }}
 <form class="inline" method="post" action="/admin/view-as-stop"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small">{{ _('Stop viewing') }}</button></form></div>{% endif %}
+{% if demo_step %}{# 2.12.10: the journey step for recording, in a corner and collapsible; it is never part of the LMS page itself #}
+<details class="demostep" open aria-label="{{ _('Guided demo step') }}"><summary><span class="ds-n">{{ demo_step.n }}/{{ demo_step.total }}</span> {{ demo_step.title }}</summary>
+<div class="ds-body"><p class="ds-j">{{ demo_step.journey_title }}</p><p class="ds-text">{{ demo_step.text }}</p>
+<div class="ds-nav">{% if demo_step.n > 1 %}<form method="post" action="/demo/guide/{{ demo_step.journey }}/{{ demo_step.n - 1 }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ds-btn">‹ {{ _('Back') }}</button></form>{% endif %}
+{% if demo_step.n < demo_step.total %}<form method="post" action="/demo/guide/{{ demo_step.journey }}/{{ demo_step.n + 1 }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ds-btn ds-next">{{ _('Next') }} ›</button></form>{% endif %}
+<form method="post" action="/demo/guide-stop"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="next" value="{{ request.url.path }}"><button class="ds-btn ds-quiet">{{ _('Finish') if demo_step.n == demo_step.total else _('End the journey') }}</button></form></div></div></details>{% endif %}
 <main id="main" class="{% block mainclass %}{% endblock %}">
 {% for kind, text in flashes %}<div role="{{ 'alert' if kind == 'error' else 'status' }}" class="flash {{ kind }}">{{ text }}</div>{% endfor %}
 {% block content %}{% endblock %}
