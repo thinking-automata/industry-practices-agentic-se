@@ -297,3 +297,13 @@ QUIZZES = [  # week, title, questions
         q('q10', 'Describe one thing you would do differently in your next team project and why.', 'open', points=2, rubric='1 point: a concrete change; 1 point: a reason grounded in this project.', explanation='Reflection on practice.', co='CO7'),
     ]),
 ]
+
+
+# 2.12.13: one practice set for the recording journeys (Week 6: architecture and design); unlimited tries, answers shown at once
+PRACTICE = (6, 'Practice set: Architecture and Design', [
+    q('p1', 'Which diagram shows the main parts of a system and how they talk to each other?', options=['A component diagram', 'A Gantt chart', 'A burndown chart', 'A use-case narrative'], answer=0, explanation='A component (or container) diagram shows the building blocks and their interfaces.', co='CO3'),
+    q('p2', 'What does an architecture decision record (ADR) capture?', options=['The decision, its context and its consequences', 'The meeting attendance', 'The list of open defects', 'The final grade of the project'], answer=0, explanation='An ADR records one decision with the context that led to it and what follows from it, so later readers understand why.', co='CO3'),
+    q('p3', 'A layered architecture lets the presentation layer call the database directly.', 'true_false', answer=False, explanation='Each layer talks only to the layer below it; skipping layers couples the user interface to storage details.', co='CO3'),
+    q('p4', 'Which are quality attributes an architecture should address?', 'multiple', options=['Availability', 'Performance', 'Team name', 'Security'], answer=[0, 1, 3], explanation='Quality attributes describe how well the system works; the team name is not one.', co='CO3'),
+    q('p5', 'Which pattern decouples a sender from the objects that react to an event?', options=['Observer', 'Singleton', 'Big ball of mud', 'God object'], answer=0, explanation='In Observer, subscribers register for events, so the sender does not need to know them.', co='CO4'),
+])

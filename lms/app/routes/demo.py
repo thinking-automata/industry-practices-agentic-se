@@ -211,7 +211,8 @@ def guide_step(journey: str, n: int, request: Request, user=Depends(require_user
     if not p or st is None:
         raise HTTPException(403 if not p else 404)
     key, path, _, _ = st
-    resp = _enter(request, db, p, D.persona_by_key(db, D.env(db), key), path)
+    e = D.env(db)
+    resp = _enter(request, db, p, D.persona_by_key(db, e, key), G.resolve(db, e, path))
     request.session['demo_guide'] = [journey, n]
     return resp
 

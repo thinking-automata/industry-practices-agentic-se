@@ -18,3 +18,6 @@ quiz.json
 !lms/tests/fixtures/**/quiz.json
 weeks/*/practice/set-2.json
 weeks/*/practice/set-3.json
+
+# local-only secrets for the LMS compose stack (AI_KEY_KEK); never commit
+lms/.env

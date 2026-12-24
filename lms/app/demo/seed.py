@@ -14,9 +14,10 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 
-from .. import logic, quizfmt
-from ..models import (Announcement, Attempt, AttemptGrant, Answer, Course, CourseMember, DemoMail, Feedback, FormResponse, FormTemplate, Meeting,
-                      Notification, PeerForm, PeerResponse, Post, Quiz, Submission, Task, TeamInvite, TeamTask, Term, Thread, TourProgress, User, now)
+from .. import logic, quizfmt, resources, rubrics
+from ..models import (Announcement, Attempt, AttemptGrant, Answer, AttendanceMark, BankComment, ClassSession, Conversation, ConversationMessage,
+                      Course, CourseMember, CourseResource, DemoMail, Feedback, FormResponse, FormTemplate, Meeting, Notification, OfficeBooking,
+                      OfficeSlot, PeerForm, PeerResponse, Post, Quiz, Submission, Task, TeamInvite, TeamTask, Term, Thread, TourProgress, User, now)
 from . import content as C
 
 STAGES = [('w01', 'Week 1: beginning of semester', 1), ('w03', 'Week 3: early semester', 3), ('w06', 'Week 6: mid-semester', 6),
@@ -271,13 +272,13 @@ class Builder:
                                 'builds a shared understanding of what "done" means.') if ok else 'So that they agree.'
         return out
 
-    def make_attempt(self, q, s, number, started, submitted=True, graded=True):
+    def make_attempt(self, q, s, number, started, submitted=True, graded=True, resp=None):
         a = self.add(Attempt(quiz_id=q.id, user_id=s['u'].id, number=number, snapshot=q.content, seed=self.rng.randint(0, 10 ** 6),
                              started_at=started))
         self.db.flush()
         if not submitted:
             return a
-        resp = self.responses(q, s['ability'])
+        resp = resp if resp is not None else self.responses(q, s['ability'])
         result = quizfmt.grade(q.content, resp)
         for i, x in enumerate(q.content['questions']):
             r = result['results'][x['id']]
@@ -546,6 +547,211 @@ class Builder:
             self.add(TourProgress(user_id=self.staff[key][0].id, tour='faculty', version=1, step=11, status='completed', started_at=self.at(1, -7),
                                   updated_at=self.at(1, -7), completed_at=self.at(1, -7)))
 
+    # ---------- 2.12.13: what the recording journeys show (own random generator: every row above is unchanged) ----------
+    def journeys(self):
+        self.jr = random.Random(f'demo-se301-journeys-v{C.DATASET_VERSION}-{self.stage}')
+        s = dict(self.course.settings)
+        s['course_ai'] = {'enabled': True, 'audience': 'all', 'features': {}}   # the one AI switch: Teachers and students
+        self.course.settings = s
+        self.rubrics()
+        self.alex_work()
+        self.practice()
+        self.attendance()
+        self.office_hours()
+        self.materials()
+        self.messages()
+        self.team_thread()
+        self.comment_bank()
+        self.peer_open_for_alex()
+
+    def peer_open_for_alex(self):
+        """Alex fills the open peer-feedback form during the recording, so he has not answered it yet."""
+        from sqlalchemy import delete
+        open_ids = [f.id for f in self.db.scalars(select(PeerForm).where(PeerForm.course_id == self.course.id))
+                    if f.opens_at <= self.now < f.closes_at]
+        if open_ids:
+            self.db.execute(delete(PeerResponse).where(PeerResponse.form_id.in_(open_ids), PeerResponse.from_user_id == self.by['alex']['u'].id))
+
+    @staticmethod
+    def rubric_of(rows, outcomes):
+        nums = re.findall(r'LO(\d)', outcomes)
+        if '-' in outcomes and len(nums) == 2:
+            nums = [str(n) for n in range(int(nums[0]), int(nums[1]) + 1)]
+        cos = [f'CO{n}' for n in nums]
+        return {'criteria': [{'id': f'c{i + 1}', 'name': name, 'cos': cos, 'levels': [
+            {'points': float(pts), 'label': 'Excellent', 'desc': desc},
+            {'points': round(pts * .75, 2), 'label': 'Good', 'desc': 'Mostly meets it; one or two gaps.'},
+            {'points': round(pts * .5, 2), 'label': 'Developing', 'desc': 'Meets it in part.'},
+            {'points': 0.0, 'label': 'Missing', 'desc': 'Missing or not met.'}]} for i, (name, pts, desc) in enumerate(rows)]}
+
+    def rubrics(self):
+        for key, _t, _w, _wt, _mx, _team, outcomes, *_x, rows in C.ASSIGNMENTS:
+            self.tasks[key].rubric_data = self.rubric_of(rows, outcomes)
+
+    def mark(self, sub, picks, feedback, by, at):
+        task = self.tasks_by_id[sub.task_id]
+        rub = task.rubric_data
+        raw, full, mark, _ = rubrics.score(rub, picks, task.max_points)
+        sub.rubric_marks = {'rubric': rub, 'version': rubrics.version(rub), 'picks': picks, 'raw': raw, 'max': full}
+        sub.grade, sub.feedback, sub.graded_by, sub.graded_at = mark, feedback, by.id, at
+        sub.prov_grade = sub.prov_feedback = sub.prov_by = sub.prov_at = None
+
+    def own_submission(self, key, text, when):
+        t, alex = self.tasks[key], self.by['alex']['u']
+        sub = self.db.scalar(select(Submission).where(Submission.task_id == t.id, Submission.user_id == alex.id))
+        if sub is None:
+            sub = self.add(Submission(task_id=t.id, user_id=alex.id, text=text, submitted_at=when, is_late=False))
+            self.db.flush()
+        return sub
+
+    def alex_work(self):
+        """Alex: Assignment 01 marked with the structured rubric and feedback; Assignment 02 returned for revision."""
+        coord, alex = self.staff['coord'][0], self.by['alex']['u']
+        self.tasks_by_id = {t.id: t for t in self.tasks.values()}
+        a1, a2 = self.tasks['a1'], self.tasks['a2']
+        if a1.week < self.cw - 1:
+            sub = self.own_submission('a1', 'Requirements specification for Smart Campus Navigation: 9 user stories with acceptance criteria, '
+                                            '4 non-functional requirements and the assumptions we made.', a1.due_at - timedelta(hours=20))
+            self.mark(sub, {'c1': 0, 'c2': 1, 'c3': 0, 'c4': 1},
+                      'Strong user stories: each has a clear role, goal and benefit. Two acceptance criteria are not yet measurable '
+                      '("loads quickly"): give a number and the conditions. The non-functional requirements are well chosen.',
+                      coord, a1.due_at + timedelta(days=4))
+        if a2.week < self.cw:
+            sub = self.own_submission('a2', 'Architecture summary for Smart Campus Navigation: layered web application, component diagram, '
+                                            'ADR-1 map provider, ADR-2 offline cache.', a2.due_at - timedelta(hours=30))
+            sub.version, sub.revision_state = sub.version or 1, None
+            self.mark(sub, {'c1': 1, 'c2': 2, 'c3': 2, 'c4': 1},
+                      'The component diagram is clear. The decisions are listed but not argued: for each ADR give the options you '
+                      'considered and why you chose one.', coord, self.now - timedelta(days=2))
+            self.db.flush()
+            due = datetime.combine((self.now + timedelta(days=5)).astimezone(TZ).date(), time(23, 59), tzinfo=TZ)
+            v = logic.return_for_revision(self.db, coord, sub, 'Please add the options you considered and the reasons to ADR-1 and ADR-2, '
+                                                               'then submit again. Your diagram does not need to change.', due)
+            v.returned_at = self.now - timedelta(days=1, hours=20)
+            self.add(Notification(course_id=self.course.id, user_id=alex.id, kind='notice', key=f'revision:{sub.id}',
+                                  text='Assignment 02 was returned for revision: see the note and your new due date.',
+                                  link=f'/student/task/{a2.id}', created_at=v.returned_at))
+
+    def practice(self):
+        week, title, questions = C.PRACTICE
+        if week > self.cw:
+            return
+        content = {'format': 2, 'week': week, 'kind': 'practice', 'set': 1, 'title': title, 'questions': questions}
+        errors, _ = quizfmt.validate(content, 'practice')
+        assert not errors, (title, errors)
+        q = self.add(Quiz(course_id=self.course.id, source='portal', key='demo/practice-06', week=week, kind='practice', set_no=1, title=title,
+                          content=content, content_hash=hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest(),
+                          source_path='demo', present=True, locked=False, opens_at=self.at(week, 0, 8), closes_at=None, max_attempts=20,
+                          show_results='immediate', results_released=True, release_level='full', synced_at=self.at(1, -14),
+                          updated_at=self.at(week, 0, 8)))
+        self.db.flush()
+        right = {'p1': 0, 'p2': 0, 'p3': False, 'p4': [0, 1, 3], 'p5': 0}
+        alex = self.by['alex']
+        self.make_attempt(q, alex, 1, self.now - timedelta(hours=26), resp=dict(right, p2=2, p4=[0, 1]))   # one wrong, one partly right
+        for st in self.jr.sample([x for x in self.students if x['key'] not in ('alex', 'ava')], 14):
+            self.make_attempt(q, st, 1, self.now - timedelta(hours=self.jr.randint(5, 60)))
+
+    def attendance(self):
+        coord, marks = self.staff['coord'][0], {}
+        for w in range(1, min(self.cw, 13)):
+            st = self.at(w, 0, 10)
+            sess = self.add(ClassSession(course_id=self.course.id, starts_at=st, title=f'Lecture, week {w}', code=None, taken=True,
+                                         created_by=coord.id, created_at=st))
+            self.db.flush()
+            for s in self.students:
+                if s['joined'] > st:
+                    continue
+                r = self.jr.random()
+                miss = .25 if s['key'] == 'liam' else .06
+                status = 'absent' if r < miss else 'late' if r < miss + .07 else 'present'
+                if s['key'] == 'alex':
+                    status = 'late' if w == 3 else 'present'
+                if s['key'] == 'ava':
+                    status = 'absent'
+                marks[(sess.id, s['u'].id)] = self.add(AttendanceMark(session_id=sess.id, student_id=s['u'].id, status=status,
+                                                                      source='code' if status != 'absent' and r > .5 else 'teacher',
+                                                                      marked_by=coord.id, marked_at=st + timedelta(minutes=12)))
+
+    def office_hours(self):
+        coord, ta1 = self.staff['coord'][0], self.staff['ta1'][0]
+        base = (self.now + timedelta(days=1)).astimezone(TZ).date()
+        slots = []
+        for i in range(4):
+            slots.append(self.add(OfficeSlot(course_id=self.course.id, staff_id=coord.id, starts_at=datetime.combine(base, time(10, 15 * i), tzinfo=TZ),
+                                             minutes=15, mode='in_person', place='Room 3.12', capacity=1, note='Questions on the project or the assignments.',
+                                             created_at=self.now - timedelta(days=2))))
+        d2 = base + timedelta(days=1)
+        for i in range(3):
+            slots.append(self.add(OfficeSlot(course_id=self.course.id, staff_id=ta1.id, starts_at=datetime.combine(d2, time(14, 20 * i), tzinfo=TZ),
+                                             minutes=20, mode='online', place='https://meet.demo.example/ta01', capacity=2,
+                                             note='Tutorial A: help with Assignment 02.', created_at=self.now - timedelta(days=1))))
+        self.db.flush()
+        self.add(OfficeBooking(slot_id=slots[1].id, student_id=self.by['emma']['u'].id, note='Feedback on our test plan idea.',
+                               created_at=self.now - timedelta(hours=20)))
+        self.add(OfficeBooking(slot_id=slots[4].id, student_id=self.by['liam']['u'].id, note='How to catch up on the missing work.',
+                               created_at=self.now - timedelta(hours=8)))
+
+    PDF = (b'%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n'
+           b'3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n'
+           b'4 0 obj<</Length 88>>stream\nBT /F1 24 Tf 72 760 Td (Week 6: Software design) Tj 0 -40 Td /F1 14 Tf (Lecture slides, DEMO-SE301) Tj ET\n'
+           b'endstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n')
+
+    def materials(self):
+        coord, week = self.staff['coord'][0], min(self.cw, 12)
+        try:
+            rel, sha = resources.store(self.course.id, 'week-slides.pdf', self.PDF)
+        except OSError:
+            rel, sha = None, None
+        if rel:
+            self.add(CourseResource(course_id=self.course.id, week=week, kind='file', title=f'Week {week} lecture slides',
+                                    original_name=f'week-{week:02d}-slides.pdf', stored_name=rel, size=len(self.PDF), sha256=sha, required=True,
+                                    position=1, created_by=coord.id, created_at=self.at(week, 0, 8)))
+        self.add(CourseResource(course_id=self.course.id, week=week, kind='link', title='The C4 model for visualising software architecture',
+                                url='https://c4model.com/', required=False, position=2, created_by=coord.id, created_at=self.at(week, 0, 8)))
+
+    def messages(self):
+        coord = self.staff['coord'][0]
+        alex, liam = self.by['alex']['u'], self.by['liam']['u']
+        t0 = self.now - timedelta(days=3, hours=4)
+        c1 = self.add(Conversation(course_id=self.course.id, student_id=alex.id, subject='Contribution statement for Assignment 02',
+                                   about_kind='task', about_id=self.tasks['a2'].id, about_label=self.tasks['a2'].title, state='answered',
+                                   started_by=alex.id, created_at=t0, last_at=t0 + timedelta(hours=5), waiting_since=None))
+        self.db.flush()
+        self.add(ConversationMessage(conversation_id=c1.id, author_id=alex.id, created_at=t0, seen_at=t0 + timedelta(hours=4),
+                                     body='Should each of us write our own contribution statement, or one for the team?'))
+        self.add(ConversationMessage(conversation_id=c1.id, author_id=coord.id, created_at=t0 + timedelta(hours=5), seen_at=t0 + timedelta(hours=7),
+                                     body='One per person, a short paragraph: what you did and what you reviewed. Put it at the end of the team document.'))
+        t1 = self.now - timedelta(hours=20)
+        c2 = self.add(Conversation(course_id=self.course.id, student_id=liam.id, subject='Can I still submit Assignment 02?',
+                                   about_kind='task', about_id=self.tasks['a2'].id, about_label=self.tasks['a2'].title, state='open',
+                                   started_by=liam.id, created_at=t1, last_at=t1, waiting_since=t1))
+        self.db.flush()
+        self.add(ConversationMessage(conversation_id=c2.id, author_id=liam.id, created_at=t1,
+                                     body='I was ill last week and missed the deadline for Assignment 02. Can I still submit it this week?'))
+
+    def team_thread(self):
+        team = self.team_of.get('alex')
+        if not team or self.cw < 3:
+            return
+        noah, alex = self.by['noah']['u'], self.by['alex']['u']
+        t0 = self.now - timedelta(days=1, hours=6)
+        th = self.add(Thread(course_id=self.course.id, author_id=noah.id, kind='discussion', title='Who presents the demo on Friday?',
+                             week=self.cw, team=team, created_at=t0, last_post_at=t0 + timedelta(hours=2)))
+        self.db.flush()
+        self.add(Post(thread_id=th.id, author_id=noah.id, body='Only our team sees this thread. Who wants to present the demo at the sprint review?',
+                      created_at=t0))
+        self.add(Post(thread_id=th.id, author_id=alex.id, body='I can do it; I will prepare the route-search part tonight.',
+                      created_at=t0 + timedelta(hours=2)))
+
+    def comment_bank(self):
+        texts = ['Clear structure: headings and short paragraphs make this easy to follow.',
+                 'Make the acceptance criteria measurable: give a number and the conditions.',
+                 'For each decision, say which options you considered and why you chose this one.',
+                 'Good use of evidence; link each claim to its source.']
+        for key in ('coord', 'ta1'):
+            for i, t in enumerate(texts):
+                self.add(BankComment(user_id=self.staff[key][0].id, text=t, used=3 - i if i < 3 else 0, created_at=self.at(1, -7)))
+
     def run(self):
         self.people()
         self.teams()
@@ -557,5 +763,7 @@ class Builder:
         self.invitations()
         self.communication()
         self.tours()
+        self.db.flush()
+        self.journeys()
         self.db.flush()
         return self.course

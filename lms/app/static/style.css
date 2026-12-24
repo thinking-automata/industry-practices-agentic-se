@@ -670,16 +670,24 @@ label.plain{display:inline-flex;align-items:center;min-height:24px}
 @media (max-width:700px){main{padding-right:30px}}  /* the Feedback tab on the right edge no longer covers text */
 .comingup li{padding:6px 0;border-bottom:1px solid var(--line)}.comingup li:last-child{border-bottom:0}
 /* 2.12.10: guided demo step overlay (local Demo Centre only), bottom-left so it never meets the assistant or the Feedback tab */
-.demostep{position:fixed;left:16px;bottom:16px;z-index:64;width:min(340px,calc(100vw - 32px));background:#1A202A;color:#fff;border-radius:10px;
-  box-shadow:0 10px 30px rgba(0,0,0,.28);font-size:13.5px;line-height:1.45}
-.demostep summary{cursor:pointer;padding:9px 14px;font-weight:600;list-style:none;display:flex;gap:8px;align-items:baseline}
+/* 2.12.13: the journey step for recording is twice the size of 2.12.10's (font, padding, width), readable in a 1920 px video;
+   the page gets room below its content so nothing stays hidden under the box. Small screens keep the compact size. */
+.demostep{position:fixed;left:16px;bottom:16px;z-index:64;width:min(680px,calc(100vw - 32px));background:#1A202A;color:#fff;border-radius:16px;
+  box-shadow:0 14px 40px rgba(0,0,0,.32);font-size:27px;line-height:1.4}
+.demostep summary{cursor:pointer;padding:18px 28px;font-weight:600;list-style:none;display:flex;gap:16px;align-items:baseline}
 .demostep summary::-webkit-details-marker{display:none}.demostep summary::after{content:"▾";margin-left:auto;opacity:.7}.demostep:not([open]) summary::after{content:"▸"}
-.demostep .ds-n{font:600 12px 'JetBrains Mono',ui-monospace,monospace;background:rgba(255,255,255,.14);border-radius:4px;padding:1px 6px}
-.demostep .ds-body{padding:0 14px 12px}.demostep .ds-j{margin:0 0 4px;color:rgba(255,255,255,.6);font-size:12px}.demostep .ds-text{margin:0 0 10px;color:rgba(255,255,255,.88)}
-.demostep .ds-nav{display:flex;gap:6px;flex-wrap:wrap}.demostep form{margin:0}
-.demostep .ds-btn{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;min-height:28px}
+.demostep .ds-n{font:600 22px 'JetBrains Mono',ui-monospace,monospace;background:rgba(255,255,255,.14);border-radius:8px;padding:2px 12px;white-space:nowrap}
+.demostep .ds-body{padding:0 28px 24px}.demostep .ds-j{margin:0 0 8px;color:rgba(255,255,255,.62);font-size:22px}.demostep .ds-text{margin:0 0 20px;color:rgba(255,255,255,.92)}
+.demostep .ds-nav{display:flex;gap:12px;flex-wrap:wrap}.demostep form{margin:0}
+.demostep .ds-btn{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:10px;padding:8px 20px;font:inherit;font-size:24px;cursor:pointer;min-height:52px}
 .demostep .ds-next{background:#fff;color:#1A202A;border-color:#fff;font-weight:600}.demostep .ds-quiet{border-color:transparent;text-decoration:underline;margin-left:auto}
-.demostep .ds-btn:focus-visible,.demostep summary:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.demostep .ds-btn:focus-visible,.demostep summary:focus-visible{outline:3px solid #fff;outline-offset:3px}
+body:has(.demostep[open]) main{padding-bottom:420px}
+body:has(.demostep:not([open])) main{padding-bottom:110px}
+@media (max-width:900px){.demostep{width:min(360px,calc(100vw - 32px));font-size:14px;border-radius:10px}.demostep summary{padding:9px 14px;gap:8px}
+  .demostep .ds-n{font-size:12px;padding:1px 6px}.demostep .ds-body{padding:0 14px 12px}.demostep .ds-j{font-size:12px;margin-bottom:4px}
+  .demostep .ds-text{margin-bottom:10px}.demostep .ds-btn{font-size:13px;padding:4px 10px;min-height:32px;border-width:1px}
+  body:has(.demostep[open]) main{padding-bottom:220px}}
 @media (max-width:600px){.demostep{bottom:124px;left:8px;width:calc(100vw - 16px)}}
 @media print{.demostep{display:none}}
 /* 2.12.11: teacher-written Markdown (assignment descriptions, text rubrics) */

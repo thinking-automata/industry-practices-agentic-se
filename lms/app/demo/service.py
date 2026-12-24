@@ -24,14 +24,61 @@ def course(db, e):
     return db.scalar(select(Course).where(Course.demo_env_id == e.id)) if e else None
 
 
+# 2.12.13: the personas' own AI connections (a key copied in for recording) survive a stage load or a snapshot restore. The
+# rows are matched by e-mail, because the persona users are created again with new ids; each key is opened for the old id and
+# sealed again for the new one (vault binds the owner's id into the ciphertext). The key is never logged or returned.
+_AI_COLS = ('provider', 'model', 'key_hint', 'language', 'features', 'enabled', 'strict', 'consent_at', 'status', 'last_error', 'price',
+            'price_checked_at', 'created_at', 'updated_at')
+
+
+def keep_ai(db, e):
+    from ..assist import vault
+    from ..models import AIConnection
+    kept = []
+    for conn, mail in db.execute(select(AIConnection, User.email).join(User, User.id == AIConnection.user_id).where(User.demo_env_id == e.id)):
+        secret = None
+        if conn.key_enc:
+            try:
+                secret = vault.open_(conn.key_enc, conn.user_id)
+            except vault.VaultUnavailable:
+                continue                                         # unreadable (another key-encryption key): nothing to carry
+        kept.append((mail, {k: getattr(conn, k) for k in _AI_COLS}, conn.endpoint_id, secret))
+    return kept
+
+
+def restore_ai(db, e, kept):
+    from ..assist import vault
+    from ..models import AIConnection, AIEndpoint
+    users = {u.email: u for u in db.scalars(select(User).where(User.demo_env_id == e.id))}
+    n = 0
+    for mail, cols, endpoint_id, secret in kept:
+        u = users.get(mail)
+        if u is None:
+            continue
+        conn = db.scalar(select(AIConnection).where(AIConnection.user_id == u.id))
+        if conn is None:
+            conn = AIConnection(user_id=u.id)
+            db.add(conn)
+        for k, v in cols.items():
+            setattr(conn, k, v)
+        conn.endpoint_id = endpoint_id if endpoint_id and db.get(AIEndpoint, endpoint_id) else None
+        conn.key_enc = vault.seal(secret, u.id) if secret else None
+        n += 1
+    db.flush()
+    return n
+
+
 def build(db, stage='w06'):
     """Reset (if anything exists) and build the stage. Returns (counts, deleted)."""
     if stage not in STAGE_WEEK:
         raise ValueError('unknown stage')
     e = env(db, create=True)
+    kept = keep_ai(db, e)
     deleted = O.delete_owned(db, O.owned(db, e.id))
     db.flush()
     Builder(db, e, stage).run()
+    db.flush()
+    restore_ai(db, e, kept)
     e.stage, e.version, e.status = stage, C.DATASET_VERSION, 'active'
     e.anchor_at = e.generated_at = e.updated_at = now()
     db.flush()
@@ -95,9 +142,12 @@ def save_snapshot(db, e, name, user):
 
 
 def restore_snapshot(db, e, snap):
+    kept = keep_ai(db, e)
     O.delete_owned(db, O.owned(db, e.id))
     db.flush()
     n = O.load(db, snap.data)
+    db.flush()
+    restore_ai(db, e, kept)
     e.stage, e.updated_at = snap.stage or e.stage, now()
     return n
 
@@ -116,7 +166,8 @@ def stats(db, e):
             'admins': db.scalar(select(func.count()).select_from(User).where(User.demo_env_id == e.id, User.roles.any('demo_admin'))) or 0,
             'teams': n_teams, 'placed': placed, 'unplaced': roles.get('student', 0) - placed,
             'assignments': db.scalar(select(func.count()).select_from(Task).where(Task.course_id == c.id)) or 0,
-            'quizzes': db.scalar(select(func.count()).select_from(Quiz).where(Quiz.course_id == c.id)) or 0,
+            'quizzes': db.scalar(select(func.count()).select_from(Quiz).where(Quiz.course_id == c.id, Quiz.kind == 'graded')) or 0,
+            'practice': db.scalar(select(func.count()).select_from(Quiz).where(Quiz.course_id == c.id, Quiz.kind == 'practice')) or 0,
             'weeks': len((c.settings or {}).get('week_content') or {}), 'course': c}
 
 
@@ -161,7 +212,7 @@ def validate(db, e):
     def cnt(model, *where):
         return db.scalar(select(func.count()).select_from(model).where(*where)) or 0
     qids = list(db.scalars(select(Quiz.id).where(Quiz.course_id == cid)))
-    questions = sum(len((q.content or {}).get('questions') or []) for q in db.scalars(select(Quiz).where(Quiz.course_id == cid)))
+    questions = sum(len((q.content or {}).get('questions') or []) for q in db.scalars(select(Quiz).where(Quiz.course_id == cid, Quiz.kind == 'graded')))
     ref = db.scalar(select(FormTemplate).where(FormTemplate.course_id == cid, FormTemplate.kind == 'reflection'))
     sizes = dict(db.execute(select(CourseMember.team, func.count()).where(CourseMember.course_id == cid, CourseMember.role == 'student',
                                                                          CourseMember.team.is_not(None)).group_by(CourseMember.team)).all())
@@ -171,7 +222,7 @@ def validate(db, e):
             ('Tutorial groups', 3, len(set(db.scalars(select(CourseMember.section).where(CourseMember.course_id == cid, CourseMember.role == 'student'))))),
             ('Teaching weeks', 12, st['weeks']), ('Project teams', 15, st['teams']), ('Assigned students', 54, st['placed']),
             ('Unassigned students', 6, st['unplaced']), ('Assignments', 5, st['assignments']), ('Quizzes', 6, st['quizzes']),
-            ('Quiz questions', 60, questions), ('Scheduled weekly reflections', 12, len(ref.weeks or []) if ref else 0),
+            ('Quiz questions', 60, questions), ('Practice sets', None, st['practice']), ('Scheduled weekly reflections', 12, len(ref.weeks or []) if ref else 0),
             ('Reflection responses', None, cnt(FormResponse, FormResponse.course_id == cid)),
             ('Quiz attempts', None, cnt(Attempt, Attempt.quiz_id.in_(qids or [-1]))),
             ('Assignment submissions', None, cnt(Submission, Submission.task_id.in_(select(Task.id).where(Task.course_id == cid)))),
