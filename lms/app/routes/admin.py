@@ -966,8 +966,10 @@ def system_page(request: Request, user=Depends(require_admin), db: Session = Dep
         pass
     backups = backup_list()
     requested = os.path.exists(os.path.join(config.HOST_BACKUPS_DIR, '.backup-requested'))
+    from .. import depcheck
     return render(request, 'admin/system.html', user=user, health=health(db), mem=meminfo(), disk=disk, dbsize=dbsize,
-                  uploads=dir_size(config.UPLOAD_DIR), archives=dir_size(config.ARCHIVE_DIR), host=host, backups=backups, requested=requested)
+                  uploads=dir_size(config.UPLOAD_DIR), archives=dir_size(config.ARCHIVE_DIR), host=host, backups=backups, requested=requested,
+                  deps=depcheck.summary(depcheck.load()))
 
 
 @router.post('/system/backup')

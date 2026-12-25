@@ -1,0 +1,11 @@
+Dependency check
+
+The weekly check of the LMS's Python packages ({{ version }}, {{ checked_at }}) found a change:
+{% for l in lines %}
+- {{ l }}{% endfor %}
+
+For a fixed release: bump requirements.lock (with hashes), run the tests, back up, deploy.
+Admin › System: {{ site_url }}{{ path }}
+
+Sent only when the result changes (a new vulnerability or a newly released fix).
+{{ site_name }} · {{ site_url }}

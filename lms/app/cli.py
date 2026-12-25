@@ -8,6 +8,8 @@
   python -m app.cli list-staff
   python -m app.cli mfa-reset --username NAME      2.12.15 break-glass: removes the account's second factor and recovery
         codes and ends its sessions (for the owner admin locked out of their authenticator); audited as mfa_reset_cli
+  python -m app.cli depcheck-notify                 2.12.16: after deploy/depcheck.sh wrote status/depcheck.json, email the
+        owner admin if a new vulnerability or a newly released fix appeared (nothing when the result is unchanged)
 """
 import argparse
 import sys
@@ -38,6 +40,7 @@ def main(argv=None):
     sub.add_parser('list-staff')
     m = sub.add_parser('mfa-reset')
     m.add_argument('--username', required=True)
+    sub.add_parser('depcheck-notify')
     args = p.parse_args(argv)
     db = SessionLocal()
     try:
@@ -93,6 +96,10 @@ def main(argv=None):
             audit(db, None, None, 'mfa_reset_cli', f'user:{u.id}', username=u.username)
             db.commit()
             print(f'{u.username}\ttwo-step sign-in removed; set it up again at the next sign-in')
+            return 0
+        if args.cmd == 'depcheck-notify':
+            from . import depcheck
+            print(depcheck.notify(db))
             return 0
         if args.cmd == 'list-staff':
             for u in db.scalars(select(User).where(User.staff_expr()).order_by(User.username)):
