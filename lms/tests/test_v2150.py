@@ -165,3 +165,49 @@ def test_phase_colours_pass_aa_in_both_themes():
         t = toks(b)
         low = [(f'--ph{i}', round(ratio(t[f'--ph{i}'], t['--on-phase']), 2)) for i in range(1, 10) if ratio(t[f'--ph{i}'], t['--on-phase']) < 4.5]
         assert low == [] and ratio(t['--ph-exam'], t['--on-phase']) >= 4.5
+
+
+# ---------------- 2.15.1 ----------------
+
+def test_teacher_card_lists_every_milestone_with_class_totals(content):
+    from app.models import FormResponse, FormTemplate, Meeting, PeerForm, PeerResponse
+    c, start = _term(content)
+    a, b = make_user(content, 'stua', team='Team 01'), make_user(content, 'stub', team='Team 01')
+    make_user(content, 'stuc')
+    when = now() + timedelta(days=1)
+    tpl = FormTemplate(course_id=1, kind='reflection', owner='individual', title='Weekly reflection', due_at=when, active=True, questions=[])
+    pf = PeerForm(course_id=1, title='Mid-semester peer feedback', kind='peer', closes_at=when)
+    content.add_all([tpl, pf, Meeting(course_id=1, team='Team 01', title='Sprint review', starts_at=when, status='scheduled')])
+    content.commit()
+    content.add_all([FormResponse(course_id=1, template_id=tpl.id, week=0, owner_key=f'u:{a.id}', status='submitted', answers={}),
+                     PeerResponse(form_id=pf.id, course_id=1, from_user_id=a.id, to_key=f'u:{b.id}', status='submitted')])
+    content.commit()
+    with ctx.using(1):
+        d = coursetl.teacher(content, c)
+    pts = {p['text']: p['label'] for ph in d['phases'] for p in ph['points']}
+    assert pts['Weekly reflection'] == '1 of 3 submitted'
+    assert pts['Mid-semester peer feedback'] == '1 of 2 completed'                     # two teammates, one each
+    assert pts['Sprint review'] == 'Team 01'                                           # no "Team Team 01"
+    names = {m['name'] for m in d['milestones']}
+    assert {'Weekly reflection', 'Mid-semester peer feedback', 'Sprint review'} <= names
+    assert 'stua' not in json.dumps(d) and 'stub' not in json.dumps(d)                 # class totals only
+
+
+def test_labels_placed_from_real_boxes_and_readable_over_the_needle():
+    js = open(os.path.join(ROOT, 'static', 'coursetl.js'), encoding='utf-8').read()
+    assert 'document.fonts.ready' in js and "k.lb.getBoundingClientRect()" in js and 'hmax' in js
+    css = open(os.path.join(ROOT, 'static', 'style.css'), encoding='utf-8').read()
+    lab = css.split('.ctl-mslabel{', 1)[1].split('}', 1)[0]
+    assert 'z-index:6' in lab and 'background:var(--paper)' in lab
+
+
+def test_meetings_at_the_same_time_are_one_line(content):
+    from app.models import Meeting
+    c, _ = _term(content)
+    when = now() + timedelta(days=1)
+    content.add_all([Meeting(course_id=1, team=f'Team 0{i}', title=f'Team 0{i}: Sprint review', starts_at=when, status='scheduled') for i in range(1, 4)])
+    content.commit()
+    with ctx.using(1):
+        d = coursetl.teacher(content, c)
+    pts = [p for ph in d['phases'] for p in ph['points'] if 'meeting' in p['text']]
+    assert len(pts) == 1 and pts[0]['text'] == '3 team meetings' and pts[0]['label'] == 'Team 01, Team 02, Team 03'

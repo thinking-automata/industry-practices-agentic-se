@@ -7,7 +7,7 @@ disagree. Everything is built server-side, translated with _(), and handed to st
 
 No per-week query loop: one query set per page (items, materials, and for teachers grouped counts).
 """
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import func, select
 
@@ -210,26 +210,50 @@ def teacher(db, course, today=None):
                 data['phases'][k]['points'].append({'text': q.title, 'url': '/teacher/quizzes', 'state': 'stat',
                                                     'label': _t('{a} of {b} attempted').format(a=tried.get(q.id, 0), b=n_class),
                                                     'when': _short_time(q.closes_at)})
+    # 2.15.1: every milestone of the week is also a point in the card, with its class total (no student is named)
+    from collections import Counter
+    from .models import FormResponse, Meeting, PeerForm, PeerResponse
+    size = Counter(v for v in team_of.values() if v)
+
+    def milestone(when, name, url, label):
+        k, a = _place(data, start, when)
+        data['milestones'].append({'at': round(a, 3), 'name': name, 'date': _short_time(when), 'url': url, 'state': 'due' if when >= t else 'done'})
+        if k is not None:
+            data['phases'][k]['points'].append({'text': name, 'url': url, 'state': 'stat', 'label': label, 'when': _short_time(when)})
     if policy.feature('teams'):
         d = teams.deadline(teams.rules(db))
         if d:
-            k, a = _place(data, start, d)
-            data['milestones'].append({'at': round(a, 3), 'name': _t('Team formation closes'), 'date': _short_time(d), 'url': '/teacher/teams',
-                                       'state': 'due' if d >= t else 'done'})
+            no_team = sum(1 for v in team_of.values() if not v)
+            milestone(d, _t('Team formation closes'), '/teacher/teams',
+                      _t('{a} teams formed · {b} students without a team').format(a=len(size), b=no_team))
     if policy.feature('peer_feedback'):
-        from .models import PeerForm
+        done_pf = dict(db.execute(select(PeerResponse.form_id, func.count()).join(PeerForm, PeerForm.id == PeerResponse.form_id).where(
+            PeerForm.course_id == course.id, PeerResponse.status == 'submitted').group_by(PeerResponse.form_id)).all())
         for pf in db.scalars(select(PeerForm).where(PeerForm.course_id == course.id, PeerForm.closes_at.is_not(None))):
-            k, a = _place(data, start, pf.closes_at)
-            data['milestones'].append({'at': round(a, 3), 'name': pf.title, 'date': _short_time(pf.closes_at), 'url': '/teacher/forms',
-                                       'state': 'due' if pf.closes_at >= t else 'done'})
+            exp = {'peer': sum(n * (n - 1) for n in size.values()), 'team': sum(size.values())}.get(pf.kind, n_class)
+            milestone(pf.closes_at, pf.title, '/teacher/forms', _t('{a} of {b} completed').format(a=done_pf.get(pf.id, 0), b=exp))
     if policy.feature('reflections') or policy.feature('templates'):
+        done_fr = {(a, b): c for a, b, c in db.execute(select(FormResponse.template_id, FormResponse.week, func.count()).where(
+            FormResponse.course_id == course.id, FormResponse.status == 'submitted').group_by(FormResponse.template_id, FormResponse.week))}
         for tpl in F.templates_for(db):
+            exp = len(size) if tpl.owner == 'team' else n_class
             for w in (tpl.weeks or [0]):
                 d = F.due_of(tpl, w) if w else tpl.due_at
                 if d:
-                    k, a = _place(data, start, d)
-                    data['milestones'].append({'at': round(a, 3), 'name': tpl.title + (f' · {_t("week {n}").format(n=w)}' if w else ''),
-                                               'date': _short_time(d), 'url': '/teacher/forms', 'state': 'due' if d >= t else 'done'})
+                    milestone(d, tpl.title + (f' · {_t("week {n}").format(n=w)}' if w else ''), '/teacher/forms',
+                              _t('{a} of {b} submitted').format(a=done_fr.get((tpl.id, w), 0), b=exp))
+    if policy.feature('meetings'):
+        lo = datetime.combine(start, time(0), tzinfo=tz()); hi = datetime.combine(end, time(0), tzinfo=tz())
+        slots = {}
+        for m in db.scalars(select(Meeting).where(Meeting.course_id == course.id, Meeting.status.in_(('scheduled', 'held')),
+                                                  Meeting.starts_at >= lo, Meeting.starts_at < hi).order_by(Meeting.starts_at, Meeting.team)):
+            slots.setdefault(m.starts_at, []).append(m)
+        for when, ms in slots.items():                     # meetings at the same time are one line and one dot ("15 team meetings")
+            names = sorted(i18n.team_label(m.team or '–', _t('Team')) for m in ms)
+            if len(ms) == 1:
+                milestone(when, ms[0].title, '/teacher/teams', names[0])
+            else:
+                milestone(when, _t('{n} team meetings').format(n=len(ms)), '/teacher/teams', ', '.join(names[:6]) + (' …' if len(names) > 6 else ''))
     ck = dict(db.execute(select(CheckIn.week, func.count()).where(CheckIn.course_id == course.id).group_by(CheckIn.week)).all())
     questions = discussions.unanswered_count(db) if policy.feature('discussions') else 0
     if policy.feature('materials'):

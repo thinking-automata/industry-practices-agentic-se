@@ -41,26 +41,51 @@
   if (D.today > 0 && D.today < TOTAL) {
     var td = el('div', 'ctl-today', null, track); td.style.left = pct(D.today); el('span', null, X.today, td);
   }
-  var marks = D.milestones.map(function (m) {
-    var line = el('div', 'ctl-ms', null, track); line.style.left = pct(m.at);
-    var dot = el('button', 'ctl-msdot ctl-st-' + m.state, null, track); dot.type = 'button'; dot.style.left = pct(m.at);
-    dot.setAttribute('aria-label', m.name + ', ' + m.date); dot.title = m.name + ' · ' + m.date;
-    dot.addEventListener('click', function () { setPos(Math.min(TOTAL - 0.01, m.at)); });
-    var lb = el('div', 'ctl-mslabel', null, track); lb.style.left = pct(m.at);
-    el('strong', null, m.name, lb); lb.appendChild(document.createTextNode(m.date));
-    return { m: m, line: line, lb: lb };
-  });
-  // labels on three staggered levels: each takes the first level with room; when none has room the label is left out (the dot
-  // keeps its name for screen readers and as a tooltip, and the card lists the item)
-  function layoutLabels() {
-    var tw = track.getBoundingClientRect().width, ends = [-1e9, -1e9, -1e9];
-    marks.forEach(function (k) {
-      k.lb.hidden = false; k.lb.className = 'ctl-mslabel'; k.line.className = 'ctl-ms';
-      var w = k.lb.offsetWidth, x = tw * k.m.at / TOTAL, left = x - w / 2, lv = -1;
-      for (var i = 0; i < 3; i++) if (ends[i] + 10 <= left) { lv = i; break; }
-      if (lv < 0) { k.lb.hidden = true; return; }
-      ends[lv] = left + w; k.lb.className = 'ctl-mslabel l' + (lv + 1); k.line.className = 'ctl-ms l' + (lv + 1);
+  // 2.15.1: dots closer than 24 px (WCAG 2.5.8) share one dot; its name lists every item and its label shows the first with "+N"
+  var marks = [];
+  function buildMarks() {
+    marks.forEach(function (k) { k.line.remove(); k.dot.remove(); k.lb.remove(); });
+    marks = [];
+    var tw = track.getBoundingClientRect().width, groups = [];
+    D.milestones.forEach(function (m) {
+      var x = tw * m.at / TOTAL, g = groups[groups.length - 1];
+      if (g && x - g.x < 24) g.items.push(m); else groups.push({ x: x, items: [m] });
     });
+    groups.forEach(function (g) {
+      var m = g.items[0], n = g.items.length;
+      var line = el('div', 'ctl-ms', null, track); line.style.left = pct(m.at);
+      var st = g.items.some(function (i) { return i.state === 'overdue' || i.state === 'revise'; }) ? 'overdue' : m.state;
+      var dot = el('button', 'ctl-msdot ctl-st-' + st, null, track); dot.type = 'button'; dot.style.left = pct(m.at);
+      var name = g.items.map(function (i) { return i.name + ', ' + i.date; }).join('; ');
+      dot.setAttribute('aria-label', name); dot.title = name;
+      dot.addEventListener('click', function () { setPos(Math.min(TOTAL - 0.01, m.at)); });
+      var lb = el('div', 'ctl-mslabel', null, track); lb.style.left = pct(m.at);
+      el('strong', null, m.name + (n > 1 ? ' +' + (n - 1) : ''), lb); lb.appendChild(document.createTextNode(m.date));
+      marks.push({ m: m, line: line, dot: dot, lb: lb });
+    });
+  }
+  buildMarks();
+  // 2.15.1: labels on three staggered levels, placed from their real rendered boxes (name and date together, at the real font
+  // size; Bangla is taller). The level spacing follows the tallest label, and everything under the labels (ticks, brackets, the
+  // track height) moves down with it. A label takes the first level with room; when none has room it is left out (its dot keeps
+  // the name for screen readers and as a tooltip, and the card lists it). Run again once the fonts have loaded and on resize.
+  var BASE = 120, LINE_TOP = 52;
+  function layoutLabels() {
+    var tw = track.getBoundingClientRect().width, ends = [-1e9, -1e9, -1e9], hmax = 0;
+    marks.forEach(function (k) { k.lb.hidden = false; k.lb.style.top = BASE + 'px'; hmax = Math.max(hmax, k.lb.getBoundingClientRect().height); });
+    var gap = Math.ceil(hmax) + 8;
+    marks.forEach(function (k) {
+      var r = k.lb.getBoundingClientRect(), x = tw * k.m.at / TOTAL, left = x - r.width / 2, lv = -1;
+      for (var i = 0; i < 3; i++) if (ends[i] + 10 <= left) { lv = i; break; }
+      if (lv < 0) { k.lb.hidden = true; k.line.style.height = (BASE - LINE_TOP - 4) + 'px'; return; }
+      ends[lv] = left + r.width;
+      var top = BASE + lv * gap;
+      k.lb.style.top = top + 'px'; k.line.style.height = (top - LINE_TOP - 2) + 'px';
+    });
+    var tickTop = BASE + 3 * gap + 6, spanTop = tickTop + 56;
+    ticks.style.top = tickTop + 'px';
+    track.querySelectorAll('.ctl-span').forEach(function (sp) { sp.style.top = spanTop + 'px'; });
+    track.style.height = (spanTop + 32) + 'px';
   }
   D.ticks.forEach(function (t) {
     var d = el('div', 'ctl-tick', null, ticks); d.style.left = pct(t.at);
@@ -122,8 +147,9 @@
     else if (e.key === 'PageUp') { setPos(pos + 7); e.preventDefault(); }
     else if (e.key === 'PageDown') { setPos(pos - 7); e.preventDefault(); }
   });
-  window.addEventListener('resize', function () { layoutLabels(); render(); });
+  window.addEventListener('resize', function () { buildMarks(); layoutLabels(); render(); });
   layoutLabels();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { layoutLabels(); render(); });
   scroller.addEventListener('scroll', render);
   render();
   // start with today in view (phones and narrow windows scroll sideways)
