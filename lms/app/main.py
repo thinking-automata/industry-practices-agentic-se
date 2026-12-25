@@ -8,8 +8,8 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import __version__, config, ctx
-from .routes import admin, admin_courses, assist, auth, system, authoring, common, community, course_settings, courses, demo, forms, manage, materials, me, notify, peer, student, teacher, workspace, courseplan as courseplan_routes, loop, feedbackops, bank, messages as messages_routes, resources as resources_routes, officehours as officehours_routes, attendance as attendance_routes
-from .security import LoginRequired, NoCourse, PasswordChangeRequired
+from .routes import admin, admin_courses, assist, auth, system, authoring, common, community, course_settings, courses, demo, forms, manage, materials, me, notify, peer, student, teacher, workspace, courseplan as courseplan_routes, loop, feedbackops, bank, messages as messages_routes, resources as resources_routes, officehours as officehours_routes, attendance as attendance_routes, mfa_routes
+from .security import LoginRequired, MfaSetupRequired, NoCourse, PasswordChangeRequired
 from .web import render
 
 def _weak_secret(k):
@@ -66,7 +66,7 @@ app.add_middleware(SessionMiddleware, secret_key=config.SECRET_KEY, session_cook
                    max_age=14 * 24 * 3600,   # the admin's session timeout is checked on every request (security.current_user)
                    same_site='lax', https_only=config.COOKIE_SECURE)
 app.mount('/static', StaticFiles(directory=os.path.join(os.path.dirname(__file__), 'static')), name='static')
-for r in (auth.router, common.router, courses.router, admin_courses.router, course_settings.router, authoring.router, student.router, teacher.router, manage.router, admin.router, materials.router, community.router, workspace.router, forms.router, peer.router, me.router, demo.router, assist.router, system.router, notify.router, courseplan_routes.router, loop.router, feedbackops.router, bank.router, messages_routes.router, resources_routes.router, officehours_routes.router, attendance_routes.router):
+for r in (auth.router, common.router, courses.router, admin_courses.router, course_settings.router, authoring.router, student.router, teacher.router, manage.router, admin.router, materials.router, community.router, workspace.router, forms.router, peer.router, me.router, demo.router, assist.router, system.router, notify.router, courseplan_routes.router, loop.router, feedbackops.router, bank.router, messages_routes.router, resources_routes.router, officehours_routes.router, attendance_routes.router, mfa_routes.router):
     app.include_router(r)
 
 
@@ -90,6 +90,11 @@ async def _login(request: Request, exc):
 @app.exception_handler(NoCourse)
 async def _nocourse(request: Request, exc):
     return RedirectResponse('/courses', status_code=303)
+
+
+@app.exception_handler(MfaSetupRequired)
+async def _mfa_setup(request: Request, exc):
+    return RedirectResponse('/account/mfa', status_code=303)
 
 
 @app.exception_handler(PasswordChangeRequired)

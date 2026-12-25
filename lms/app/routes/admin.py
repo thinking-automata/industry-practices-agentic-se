@@ -274,13 +274,13 @@ def rollover_page(request: Request, user=Depends(require_admin), db: Session = D
 
 
 @router.post('/rollover')
-def rollover_run(request: Request, new_label: str = Form(''), password: str = Form(''), typed: str = Form(''),
+def rollover_run(request: Request, new_label: str = Form(''), password: str = Form(''), typed: str = Form(''), code: str = Form(''),
                  user=Depends(require_admin), db: Session = Depends(get_db)):
     old = policy.get('course').get('semester_label') or 'semester'
     new_label = new_label.strip()[:40]
     if not new_label or new_label == old:
         return back('/admin/rollover', request, 'Give the new semester a name different from the current one.', 'error')
-    err = check_danger(user, password, typed, f'ROLLOVER {old}')
+    err = check_danger(user, password, typed, f'ROLLOVER {old}', code)
     if err:
         audit(db, request, user, 'rollover_refused', None, reason=err)
         db.commit()
@@ -423,7 +423,7 @@ async def person_roles(uid: int, request: Request, user=Depends(require_admin), 
         return back(f'/admin/people/{uid}', request, 'A person needs at least one role.', 'error')
     admin_change = ('admin' in old) != ('admin' in new)
     if admin_change:
-        err = check_danger(user, form.get('password') or '', form.get('typed') or '', f'CHANGE ADMIN {u.username}')
+        err = check_danger(user, form.get('password') or '', form.get('typed') or '', f'CHANGE ADMIN {u.username}', form.get('code') or '')
         if err:
             return back(f'/admin/people/{uid}', request, f'Changing who is an admin needs your password and the typed confirmation. {err}', 'error')
     if 'admin' in old and 'admin' not in new:
@@ -469,7 +469,7 @@ def person_active(uid: int, request: Request, user=Depends(require_admin), db: S
 
 
 @router.post('/people/{uid}/delete')
-def person_delete(uid: int, request: Request, password: str = Form(''), typed: str = Form(''), user=Depends(require_admin), db: Session = Depends(get_db)):
+def person_delete(uid: int, request: Request, password: str = Form(''), typed: str = Form(''), code: str = Form(''), user=Depends(require_admin), db: Session = Depends(get_db)):
     """Only accounts that never did anything (no attempts or submissions) can be deleted; otherwise deactivate."""
     u = get_person(db, uid)
     if policy.is_owner(u) or u.id == user.id:
@@ -478,7 +478,7 @@ def person_delete(uid: int, request: Request, password: str = Form(''), typed: s
         return back(f'/admin/people/{uid}', request, 'This is the last admin.', 'error')
     if db.query(Attempt).filter(Attempt.user_id == u.id).count() or db.query(Submission).filter(Submission.user_id == u.id).count():
         return back(f'/admin/people/{uid}', request, 'This person has work in the system: deactivate the account instead.', 'error')
-    err = check_danger(user, password, typed, f'DELETE {u.username}')
+    err = check_danger(user, password, typed, f'DELETE {u.username}', code)
     if err:
         return back(f'/admin/people/{uid}', request, err, 'error')
     audit(db, request, user, 'user_delete', f'user:{u.id}', username=u.username)
@@ -765,14 +765,14 @@ def content_bulk(request: Request, action: str = Form(''), week: str = Form('all
 
 
 @router.post('/content/void')
-def content_void(request: Request, quiz_id: int = Form(0), reason: str = Form(''), password: str = Form(''), typed: str = Form(''),
+def content_void(request: Request, quiz_id: int = Form(0), reason: str = Form(''), password: str = Form(''), typed: str = Form(''), code: str = Form(''),
                  user=Depends(require_admin), db: Session = Depends(get_db)):
     q = db.get(Quiz, quiz_id)
     if not q:
         raise HTTPException(404)
     if len(reason.strip()) < 5:
         return back('/admin/content', request, 'Give a reason (5 characters or more).', 'error')
-    err = check_danger(user, password, typed, f'VOID {q.key}')
+    err = check_danger(user, password, typed, f'VOID {q.key}', code)
     if err:
         return back('/admin/content', request, err, 'error')
     n = 0
@@ -853,13 +853,13 @@ def model_request():
 
 
 @router.post('/ai/model')
-def ai_model(request: Request, file: str = Form(''), prompt: str = Form('auto'), password: str = Form(''), typed: str = Form(''),
+def ai_model(request: Request, file: str = Form(''), prompt: str = Form('auto'), password: str = Form(''), typed: str = Form(''), code: str = Form(''),
              user=Depends(require_admin), db: Session = Depends(get_db)):
     """Switch the AI marker model: one change, admin only. The host swaps the model within a minute (deploy/model.sh)."""
     names = {m['file'] for m in host_models()}
     if file not in names:
         return back('/admin/ai', request, 'Choose one of the model files on the server.', 'error')
-    err = check_danger(user, password, typed, 'SWITCH MODEL')
+    err = check_danger(user, password, typed, 'SWITCH MODEL', code)
     if err:
         return back('/admin/ai', request, err, 'error')
     alias = re.sub(r'(?i)[-.]?(q\d[_a-z0-9]*|f16|f32|bf16)?\.gguf$', '', file).lower()[:60] or 'model'
@@ -984,11 +984,11 @@ def backup_now(request: Request, user=Depends(require_admin), db: Session = Depe
 
 
 @router.post('/system/backup/download')
-def backup_download(request: Request, password: str = Form(''), typed: str = Form(''), user=Depends(require_admin), db: Session = Depends(get_db)):
+def backup_download(request: Request, password: str = Form(''), typed: str = Form(''), code: str = Form(''), user=Depends(require_admin), db: Session = Depends(get_db)):
     b = backup_list()
     if not b:
         return back('/admin/system', request, 'There is no backup yet.', 'error')
-    err = check_danger(user, password, typed, 'DOWNLOAD BACKUP')
+    err = check_danger(user, password, typed, 'DOWNLOAD BACKUP', code)
     if err:
         audit(db, request, user, 'backup_download_refused', None, reason=err)
         db.commit()

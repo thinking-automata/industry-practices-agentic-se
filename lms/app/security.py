@@ -153,6 +153,13 @@ class PasswordChangeRequired(Exception):
     pass
 
 
+class MfaSetupRequired(Exception):
+    """2.12.15 (S22): an admin or faculty account without a second factor: only the enrolment page opens until it has one."""
+
+
+MFA_SETUP_PATHS = ('/account/mfa', '/account/mfa/start', '/account/mfa/enable', '/account/password', '/logout')
+
+
 class NoCourse(Exception):
     """The user has no course to work in yet: send them to My courses."""
 
@@ -236,6 +243,9 @@ def require_user(request: Request, user: User | None = Depends(current_user), db
         raise LoginRequired()
     if user.must_change_password and request.url.path not in ('/account/password', '/logout'):
         raise PasswordChangeRequired()
+    from . import mfa
+    if mfa.required(user) and not user.mfa_enabled and request.url.path not in MFA_SETUP_PATHS:
+        raise MfaSetupRequired()
     request.state.user = user
     request.state.course_id = resolve_course(request, db, user)
     return user
@@ -323,11 +333,19 @@ def reauth_ok(user: User, password: str):
     return False, 'Your password is not right.'
 
 
-def check_danger(user: User, password: str, typed: str, expected: str):
-    """Dangerous admin actions need the admin's password again and a typed confirmation. Returns an error text or None."""
+def check_danger(user: User, password: str, typed: str, expected: str, code: str = None):
+    """Dangerous admin actions need the admin's password again, a typed confirmation and (2.12.15, S22) a fresh code from
+    the authenticator when the admin has a second factor. Returns an error text or None."""
     ok, err = reauth_ok(user, password)
     if not ok:
         return err
+    if user.mfa_enabled:
+        from . import mfa
+        if not mfa.verify(user, code):
+            from .db import SessionLocal
+            with SessionLocal() as s:
+                count_try(s, 'reauth', str(user.id))
+            return 'The code from your authenticator app is not right (or was already used). Wait for the next code and try again.'
     if (typed or '').strip() != expected:
         return f'Type exactly: {expected}'
     return None

@@ -123,6 +123,16 @@ class User(Base):
     prev_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))      # 2.3: the sign-in before this one
     email_prefs: Mapped[dict | None] = mapped_column(JSON)   # 2.8: {category: False} to stop non-essential notices
     demo_env_id: Mapped[int | None] = mapped_column(ForeignKey('demo_envs.id', ondelete='RESTRICT'), index=True)   # 2.4: a demo persona
+    # 2.12.15 (S22): TOTP second factor. The secret is sealed with the key-encryption key and bound to this id (app/mfa.py);
+    # mfa_pending holds a secret being set up until a first code confirms it; mfa_last_step blocks replaying a used code.
+    mfa_secret: Mapped[bytes | None] = mapped_column(LargeBinary)
+    mfa_pending: Mapped[bytes | None] = mapped_column(LargeBinary)
+    mfa_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    mfa_last_step: Mapped[int | None] = mapped_column(BigInteger)
+
+    @property
+    def mfa_enabled(self):
+        return self.mfa_secret is not None and self.mfa_enabled_at is not None
 
     # ---- course-aware values: inside a course they come from the person's membership, else from the account ----
     def membership(self, role=None, cid=None):
@@ -519,6 +529,16 @@ class LoginFailure(Base):
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     username: Mapped[str] = mapped_column(String(200), index=True)
     ip: Mapped[str] = mapped_column(String(64), index=True)
+
+
+class MfaRecoveryCode(Base):
+    """2.12.15 (S22): one single-use recovery code (only its hash is stored); ten are made at enrolment or regeneration."""
+    __tablename__ = 'mfa_recovery_codes'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class UserSession(Base):

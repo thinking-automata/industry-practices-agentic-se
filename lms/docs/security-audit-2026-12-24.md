@@ -16,7 +16,7 @@ Method:
 
 ## Findings
 
-Status as of 2.12.14-rc.1 (24 Dec 2026). Still open: S9 (Pillow, no fixed release yet), S22 (MFA, next roadmap item); partly: S12 (breached-password check), S13 (first request in the access log), S21 (alerting).
+Status as of 2.12.14-rc.1 (24 Dec 2026). Still open: S9 (Pillow, no fixed release yet). S22 fixed in 2.12.15; partly: S12 (breached-password check), S13 (first request in the access log), S21 (alerting).
 
 Ordered by severity, highest first.
 
@@ -43,7 +43,7 @@ Ordered by severity, highest first.
 | S19 | Low | The example `SECRET_KEY` (exactly 32 characters) passes the startup length check. Live uses a custom 64-character key. | A02 | `deploy/env.example:3`, `app/main.py:15` | Fixed in 2.12.14: the example key, placeholders and low-variety keys are refused at start-up; local/test keys only without COOKIE_SECURE. Live key checked: passes. |
 | S20 | Low | The root cron `backup.sh` writes into a folder the app container can write, so a planted symlink could be followed. `model.sh` validates line by line. Both need app compromise first. | A08 | `deploy/backup.sh`, `deploy/model.sh` | Fixed in 2.12.14: backup.sh writes in a root-only folder and renames into place; model.sh refuses links and checks each value whole (no line injection into .env). |
 | S21 | Low (L2) | Security logging gaps: failed logins and lockouts, logouts and 403 denials are not written to the audit log, and nothing alerts. | A09, ASVS 16.3 | `app/main.py:85-91` | Fixed in 2.12.14: failed logins, throttled logins, logouts and every 403 are written to the audit log. Deferred: alerting. |
-| S22 | Info (L2) | No MFA for admin or faculty. | ASVS 6.3.3 | | Deferred: MFA for admin and faculty is the next roadmap item. |
+| S22 | Info (L2) | No MFA for admin or faculty. | ASVS 6.3.3 | | Fixed in 2.12.15: TOTP two-step sign-in, required for admins and faculty, optional for others; replay blocked, sealed secret, local QR, hashed single-use recovery codes, rate-limited and audited second step, admin reset with step-up, CLI break-glass, step-up on dangerous admin actions (docs/two-step-sign-in.md). Later: WebAuthn/passkeys (L3). |
 | S23 | Low | TA quiz-attempt marks are final, while TA assignment marks are provisional. This may be a deliberate choice. | A01 | `app/routes/teacher.py:624-660` | Decided, kept: TA quiz marks stay final. They correct answer-level marks of mostly auto-marked questions; every change is audited with before and after; students see them only after a teacher releases the results (the default "after release"); faculty can change them. Caveat: a quiz set to show results immediately shows a TA's manual mark at once. |
 
 Info items, which are hardening rather than vulnerabilities:

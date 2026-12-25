@@ -67,13 +67,27 @@ def login(request: Request, username: str = Form(''), password: str = Form(''), 
             msg = 'Wrong username or password.' if not user or not ok else 'This account is not active. Ask your teacher.'
         return render(request, 'login.html', status_code=401, next=next, username=username, error=msg)
     clear_login_failures(db, username)
-    user.prev_login_at, user.last_login_at = user.last_login_at, now()
-    audit(db, request, user, 'login')
-    db.commit()
-    login_session(request, user)
+    if user.mfa_enabled and not user.demo_env_id:
+        # 2.12.15 (S22): the password was right; the account is NOT signed in until the second step (no uid in the session)
+        import secrets as _s
+        import time as _t
+        request.session.clear()
+        request.session.update({'mfa_pending': {'uid': user.id, 'sv': user.session_version, 'at': int(_t.time()), 'next': safe_next(next) or ''},
+                                'csrf': _s.token_urlsafe(32)})
+        audit(db, request, user, 'login_password_ok', f'user:{user.id}')
+        db.commit()
+        return RedirectResponse('/login/mfa', status_code=303)
+    finish_login(request, db, user)
     if user.must_change_password:
         return RedirectResponse('/account/password', status_code=303)
     return RedirectResponse(safe_next(next) or home_for(user), status_code=303)
+
+
+def finish_login(request, db, user, **detail):
+    user.prev_login_at, user.last_login_at = user.last_login_at, now()
+    audit(db, request, user, 'login', **detail)
+    db.commit()
+    login_session(request, user)
 
 
 @router.post('/logout')
@@ -141,7 +155,8 @@ def signout_everywhere(request: Request, user=Depends(require_user), db: Session
 
 @router.get('/account/password')
 def password_page(request: Request, user=Depends(require_user)):
-    return render(request, 'password.html', user=user)
+    from .. import mfa
+    return render(request, 'password.html', user=user, mfa_next=mfa.required(user) and not user.mfa_enabled)
 
 
 @router.post('/account/password')

@@ -10,6 +10,7 @@ DATABASE_URL = os.environ.get('DATABASE_URL', 'postgresql+psycopg://lms:lms@loca
 SECRET_KEY = os.environ.get('SECRET_KEY', '')
 COOKIE_SECURE = _bool('COOKIE_SECURE', True)
 SESSION_HOURS = int(os.environ.get('SESSION_HOURS', '12'))
+MFA_REQUIRED = _bool('MFA_REQUIRED', True)    # 2.12.15 (S22): a second factor for admins and faculty (0 only for development and tests)
 SESSION_MAX_HOURS = int(os.environ.get('SESSION_MAX_HOURS', '24'))   # 2.12.14 (S4): absolute end of a session, however active
 CONTENT_DIR = os.environ.get('CONTENT_DIR', os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 # graded quizzes come only from this PRIVATE folder (synced from the private assessments repo), never from CONTENT_DIR

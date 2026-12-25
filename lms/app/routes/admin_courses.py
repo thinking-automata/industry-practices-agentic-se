@@ -266,10 +266,10 @@ def course_clone(cid: int, request: Request, term_id: int = Form(0), code: str =
 
 
 @router.post('/courses/{cid}/archive')
-def course_archive(cid: int, request: Request, password: str = Form(''), typed: str = Form(''), user=Depends(require_admin),
+def course_archive(cid: int, request: Request, password: str = Form(''), typed: str = Form(''), code: str = Form(''), user=Depends(require_admin),
                    db: Session = Depends(get_db)):
     c = get_course(db, cid)
-    err = check_danger(user, password, typed, f'ARCHIVE {c.code}')
+    err = check_danger(user, password, typed, f'ARCHIVE {c.code}', code)
     if err:
         return back(f'/admin/courses/{cid}', request, err, 'error')
     c.status = 'archived'

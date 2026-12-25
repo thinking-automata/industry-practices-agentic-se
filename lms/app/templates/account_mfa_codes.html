@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% set title = 'Recovery codes' %}
+{% block mainclass %}narrow{% endblock %}
+{% block content %}
+<h1>{{ 'Two-step sign-in is on' if fresh else 'New recovery codes' }}</h1>
+<p class="note"><b>Save these ten recovery codes now.</b> They are shown only once. Each signs you in once if your phone is lost or not with you. Keep them somewhere safe, apart from your phone (printed, or in a password manager).</p>
+<ul class="plain mono codes">{% for c in codes %}<li>{{ c }}</li>{% endfor %}</ul>
+<p><a class="btn" href="/">I have saved them: continue</a></p>
+{% endblock %}

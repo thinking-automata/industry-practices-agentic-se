@@ -4,6 +4,7 @@
 <p class="muted">{{ user.full_name }} · {{ user.username }}{% if user.email %} · {{ user.email }}{% endif %}</p>
 <div class="grid two">
 <section class="card"><h2>{{ _('Password') }}</h2><p class="small">{{ _('Changing it signs you out on every other device.') }}</p><p><a class="btn small" href="/account/password">{{ _('Change password') }}</a></p></section>
+<section class="card" id="mfa"><h2>{{ _('Two-step sign-in') }}</h2><p class="small">{% if user.mfa_enabled %}{{ _('On: a code from your authenticator app at each sign-in.') }}{% else %}{{ _('Off: add a code from your phone at each sign-in.') }}{% endif %}</p><p><a class="btn small{{ ' secondary' if user.mfa_enabled }}" href="/account/mfa">{{ _('Manage') if user.mfa_enabled else _('Set up') }}</a></p></section>
 <section class="card"><h2>{{ _('My notifications') }}</h2><p class="small">{{ _('For each kind of notice: at once, in a daily digest, or only in the LMS.') }}</p><p><a class="btn small" href="/account/email">{{ _('Choose') }}</a></p></section>
 <section class="card"><h2>{{ _('My AI assistant') }}</h2><p class="small">{{ _('Your own AI key and what the assistant may do for you.') }}</p><p><a class="btn small secondary" href="/assistant/settings">{{ _('Open') }}</a></p></section>
 <section class="card" id="language"><h2>{{ _('Language') }}</h2><p class="small">{{ _('The language of the LMS pages. Course titles and what your teachers write stay as they wrote them.') }}</p>

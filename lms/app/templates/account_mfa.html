@@ -1,0 +1,36 @@
+{% extends 'base.html' %}{% set title = 'Two-step sign-in' %}
+{% block mainclass %}narrow{% endblock %}
+{% block content %}
+<h1>Two-step sign-in</h1>
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+{% if user.mfa_enabled %}
+<p class="tip">On since {{ user.mfa_enabled_at.strftime('%d %b %Y') }}. Each sign-in asks for your password and a code from your authenticator app. {{ left }} recovery code{{ '' if left == 1 else 's' }} left.</p>
+<section class="card"><h2>New recovery codes</h2><p class="small">Makes ten new codes; the old ones stop working.</p>
+<form method="post" action="/account/mfa/recovery"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="pw1">Your password</label><input type="password" id="pw1" name="password" autocomplete="current-password" required>
+<label for="cd1">Code from your app</label><input type="text" id="cd1" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required class="input-narrow">
+<p><button class="btn small">Make new recovery codes</button></p></form></section>
+{% if required %}<p class="small muted">Administrators and teachers must keep two-step sign-in on. New phone? Ask another administrator to reset it, then set it up again.</p>
+{% else %}<section class="card"><h2>Turn it off</h2>
+<form method="post" action="/account/mfa/disable"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="pw2">Your password</label><input type="password" id="pw2" name="password" autocomplete="current-password" required>
+<label for="cd2">Code from your app</label><input type="text" id="cd2" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required class="input-narrow">
+<p><button class="btn small secondary">Turn off two-step sign-in</button></p></form></section>{% endif %}
+{% elif not available %}
+<p class="note">Two-step sign-in cannot be set up on this server yet: the administrator has not set the key-encryption key.</p>
+{% else %}
+{% if required %}<p class="note"><b>Required for your role:</b> administrators and teachers sign in with a password and a code from an authenticator app. Set it up now; it takes about two minutes.</p>
+{% else %}<p>Optional for your account: a code from your phone at each sign-in, so a stolen password alone is not enough.</p>{% endif %}
+<ol class="steps">
+<li>Install an authenticator app on your phone, for example Google Authenticator, Microsoft Authenticator, 2FAS or Aegis (all free).</li>
+<li>In the app, add an account and scan this code:<br><img src="{{ qr }}" alt="QR code for adding Orangebd LMS to an authenticator app" width="200" height="200" class="qr">
+<br><span class="small">Cannot scan? Choose "enter a setup key" and type: <code class="mono">{{ secret }}</code> (time-based).</span></li>
+<li>Type your password and the 6-digit code the app shows now.</li></ol>
+<form method="post" action="/account/mfa/enable"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="pw">Your password</label><input type="password" id="pw" name="password" autocomplete="current-password" required>
+<label for="cd">Code from the app</label><input type="text" id="cd" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required class="input-narrow">
+<p><button class="btn">Turn on two-step sign-in</button></p></form>
+<form method="post" action="/account/mfa/start"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Show a new QR code</button></form>
+{% endif %}
+<p class="small"><a href="/account">← My account</a> · <a href="/help#mfa">Help: two-step sign-in</a></p>
+{% endblock %}

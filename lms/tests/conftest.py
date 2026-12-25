@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import create_engine, text
 
 os.environ.setdefault('COOKIE_SECURE', '0')
+os.environ.setdefault('MFA_REQUIRED', '0')     # 2.12.15: the MFA tests switch it on themselves
 os.environ.setdefault('UPLOAD_DIR', '/tmp/uploads')
 os.environ.setdefault('HOST_BACKUPS_DIR', '/tmp/host-backups')
 os.environ.setdefault('ARCHIVE_DIR', '/tmp/archives')

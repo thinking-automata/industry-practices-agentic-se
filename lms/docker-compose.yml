@@ -21,6 +21,8 @@ x-app-env: &appenv
   EMBED_URL: http://embed:8080
   # 2.5 personal AI keys: export AI_KEY_KEK in your shell for a local key-encryption key (never write one into a file in git)
   AI_KEY_KEK: ${AI_KEY_KEK:-}
+  # 2.12.15: two-step sign-in is required for admins and faculty, as on the live server; MFA_REQUIRED=0 in lms/.env turns it off locally
+  MFA_REQUIRED: ${MFA_REQUIRED:-1}
 services:
   db:
     image: postgres:17.12-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428   # PostgreSQL 17.12

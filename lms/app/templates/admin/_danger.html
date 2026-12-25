@@ -1,3 +1,4 @@
 {# password + typed confirmation fields for dangerous actions; `phrase` is what must be typed #}
 <label for="pw_{{ id }}">Your password</label><input type="password" id="pw_{{ id }}" name="password" autocomplete="current-password" required>
 <label for="ty_{{ id }}">Type <code>{{ phrase }}</code> to confirm</label><input type="text" id="ty_{{ id }}" name="typed" autocomplete="off" required>
+{% if user and user.mfa_enabled %}<label for="cd_{{ id }}">Code from your authenticator app</label><input type="text" id="cd_{{ id }}" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required class="input-narrow">{% endif %}

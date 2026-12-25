@@ -28,6 +28,9 @@
 {% if not owner %}<form method="post" action="/admin/people/{{ u.id }}/active"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small {{ 'danger' if u.active else '' }}">{{ 'Deactivate' if u.active else 'Activate' }}</button></form>{% endif %}
 {% if u.is_student %}<form method="post" action="/admin/view-as/{{ u.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">View as this student (read-only)</button></form>{% endif %}
 </div></div>
+{% if u.id != user.id and not u.demo_env_id %}<div class="danger-zone" id="mfa"><h3>Two-step sign-in</h3>
+<p class="small">{% if u.mfa_enabled %}On since {{ u.mfa_enabled_at.strftime('%d %b %Y') }}.{% else %}Not set up.{% endif %} Reset it when they lost their phone and their recovery codes: they are signed out everywhere and set it up again at their next sign-in.</p>
+{% if u.mfa_enabled or u.mfa_pending %}<form method="post" action="/admin/people/{{ u.id }}/mfa-reset"><input type="hidden" name="csrf" value="{{ csrf }}">{% with id='mr', phrase='RESET MFA ' ~ u.username %}{% include 'admin/_danger.html' %}{% endwith %}<p><button class="btn small danger">Reset two-step sign-in</button></p></form>{% endif %}</div>{% endif %}
 {% if not owner and u.id != user.id %}<div class="danger-zone"><h3>Delete account</h3><p class="small">Only for accounts that never took a quiz or submitted work; otherwise deactivate.</p>
 <form method="post" action="/admin/people/{{ u.id }}/delete"><input type="hidden" name="csrf" value="{{ csrf }}">{% with id='dl', phrase='DELETE ' ~ u.username %}{% include 'admin/_danger.html' %}{% endwith %}<p><button class="btn small danger">Delete</button></p></form></div>{% endif %}
 <h2>Recent audit entries</h2>

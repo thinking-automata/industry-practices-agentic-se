@@ -16,5 +16,10 @@
 {% if user.is_grader %}<li><b>Analytics</b>: choose the scope first (Course, Individual student, Team, Assessment). Individual student lists everyone, with or without a team.</li>{% endif %}
 {% if user.has('admin') %}<li><b>Admin home</b>: the operational alerts link straight to where each one is fixed.</li>{% endif %}
 </ul>
+<h2 id="mfa">Two-step sign-in</h2>
+<p>A code from an authenticator app on your phone at each sign-in, after your password. Required for teachers and administrators, optional for everyone else: set it up under <a href="/account/mfa">My account › Two-step sign-in</a>.</p>
+<ul><li><b>Setting up:</b> install an authenticator app (Google Authenticator, Microsoft Authenticator, 2FAS or Aegis), scan the QR code, then type your password and the code. Save the ten recovery codes you are shown: they appear once.</li>
+<li><b>No phone with you:</b> type a recovery code instead of the code. Each works once; make new ones under My account.</li>
+<li><b>New phone or lost codes:</b> ask an administrator to reset your two-step sign-in, then set it up again.</li></ul>
 <p class="small">Something not working? {% if user.is_student and feature('discussions') %}Ask in <a href="/discussions">Discussions</a> or tell your teacher.{% else %}Contact the LMS administrator.{% endif %}</p>
 {% endblock %}

@@ -694,3 +694,8 @@ body:has(.demostep:not([open])) main{padding-bottom:110px}
 .card.md,.md.taskmd{max-width:none}.taskmd>:first-child{margin-top:0}.taskmd>:last-child{margin-bottom:0}
 .taskmd h1,.taskmd h2,.taskmd h3{font-size:1.1rem;margin:14px 0 6px;border:0}.taskmd table{margin:8px 0}.taskmd th,.taskmd td{vertical-align:top}
 .taskmd thead:not(:has(th:not(:empty))){display:none}
+
+/* 2.12.15 (S22): two-step sign-in */
+img.qr{display:block;margin:10px 0;border:1px solid var(--line,#d9dde3);border-radius:8px;background:#fff;padding:6px}
+ul.codes{display:grid;grid-template-columns:repeat(2,minmax(0,12em));gap:6px 24px;font-size:17px;margin:16px 0}
+ol.steps li{margin-bottom:12px}

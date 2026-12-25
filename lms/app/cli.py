@@ -6,6 +6,8 @@
         redirect it straight into a root-only file, never to a terminal you share.
   python -m app.cli reset-password --username NAME     same output format
   python -m app.cli list-staff
+  python -m app.cli mfa-reset --username NAME      2.12.15 break-glass: removes the account's second factor and recovery
+        codes and ends its sessions (for the owner admin locked out of their authenticator); audited as mfa_reset_cli
 """
 import argparse
 import sys
@@ -34,6 +36,8 @@ def main(argv=None):
     r = sub.add_parser('reset-password')
     r.add_argument('--username', required=True)
     sub.add_parser('list-staff')
+    m = sub.add_parser('mfa-reset')
+    m.add_argument('--username', required=True)
     args = p.parse_args(argv)
     db = SessionLocal()
     try:
@@ -75,6 +79,20 @@ def main(argv=None):
             audit(db, None, None, 'password_reset_cli', f'user:{u.id}', username=u.username)
             db.commit()
             print(f'{u.username}\t{pw}')
+            return 0
+        if args.cmd == 'mfa-reset':
+            from . import mfa
+            from .models import UserSession
+            u = db.scalar(select(User).where(func.lower(User.username) == args.username.lower()))
+            if not u:
+                print('no such user', file=sys.stderr)
+                return 1
+            mfa.remove(db, u)
+            u.session_version += 1
+            db.query(UserSession).filter(UserSession.user_id == u.id).delete(synchronize_session=False)
+            audit(db, None, None, 'mfa_reset_cli', f'user:{u.id}', username=u.username)
+            db.commit()
+            print(f'{u.username}\ttwo-step sign-in removed; set it up again at the next sign-in')
             return 0
         if args.cmd == 'list-staff':
             for u in db.scalars(select(User).where(User.staff_expr()).order_by(User.username)):
