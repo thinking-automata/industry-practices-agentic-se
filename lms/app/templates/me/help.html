@@ -15,7 +15,9 @@
 <li><b>অ/EN</b> (top bar) switches every page between English and বাংলা, also before you sign in.</li>
 {% if user.is_student %}<li><b>Home</b> shows your next activity and one To-do list; the <b>To do</b> tab lists every date from all your courses (overdue first; closed work as missed); <b>My progress</b> (More › My record) shows your own results, one view at a time.</li>
 <li><b>Team</b>: choose a free place, create a team or invite classmates. Invitations also arrive by email; opening the email never accepts anything by itself.</li>{% endif %}
-{% if user.is_grader %}<li><b>Analytics</b>: choose the scope first (Course, Individual student, Team, Assessment). Individual student lists everyone, with or without a team.</li>{% endif %}
+{% if user.is_grader %}<li><b>Marking</b>: an assignment's page has one marking form (marks pre-filled; "Save changed marks" saves only what you changed). Grading lists what waits, not marked and late first, and releases provisional TA marks in one step.</li>
+<li><b>Create forms</b> open from an "Add …" button under each list; course setup has section links and warns about unsaved changes.</li>
+<li><b>Analytics</b>: choose the scope first (Course, Individual student, Team, Assessment). Individual student lists everyone, with or without a team.</li>{% endif %}
 {% if user.has('admin') %}<li><b>Admin home</b>: the operational alerts link straight to where each one is fixed.</li>{% endif %}
 </ul>
 <h2 id="mfa">Two-step sign-in</h2>

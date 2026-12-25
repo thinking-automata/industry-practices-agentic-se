@@ -37,7 +37,7 @@ def test_teacher_home_has_three_blocks_and_at_most_30_controls(content, login):
     assert controls(page) <= 30, controls(page)                                                # AC2
     for h in ('Needs you now', 'This week', '<h2>Create</h2>'):
         assert h in page
-    assert page.count('class="btn small" href="/teacher/') + page.count('class="btn small" href="/materials"') >= 4
+    assert page.count('class="btn small secondary" href="/teacher/') + page.count('class="btn small" href="/teacher/') >= 4   # 2.13.2 (F19): Create buttons are secondary
 
 
 def test_nothing_removed_is_lost(content, login):

@@ -15,7 +15,7 @@
 </div>
 <section class="card" id="calendar"><h2>{{ _('My calendar') }}</h2>
 <p class="small">{{ _('Your deadlines, quiz windows and team meetings from every current course, in Google Calendar, Apple Calendar or Outlook. It updates by itself (calendar apps check about once an hour or less often).') }}</p>
-<label for="calurl">{{ _('Your private calendar link') }}</label><input type="text" id="calurl" class="mono" readonly value="{{ cal_url }}">
+<label for="calurl">{{ _('Your private calendar link') }}</label><span class="row"><input type="text" id="calurl" class="mono" readonly value="{{ cal_url }}"> <button type="button" class="btn small secondary" data-copy="calurl" data-done="{{ _('Copied') }}" hidden>{{ _('Copy link') }}</button></span>
 <p class="small"><b>{{ _('Keep this link private:') }}</b> {{ _('anyone with it can see your dates. If it leaked, reset it.') }}</p>
 <details><summary>{{ _('How to add it') }}</summary>
 <p class="small"><b>{{ _('Google Calendar') }}</b> {{ _('(on a computer): Other calendars → + → From URL → paste the link → Add calendar.') }}<br>
@@ -23,7 +23,7 @@
 <p class="small"><b>{{ _('iPhone / Apple Calendar') }}</b>{{ _(': Settings → Calendar → Accounts → Add Account → Other → Add Subscribed Calendar → paste the link.') }}<br>
 <b>{{ _('iPhone / Apple Calendar') }}</b>{{ _(': Settings → Calendar → Accounts → Add Account → Other → Add Subscribed Calendar → link টি paste করুন।') }}</p>
 <p class="small"><b>{{ _('Outlook') }}</b>{{ _(': Add calendar → Subscribe from web → paste the link.') }}</p></details>
-<form method="post" action="/account/calendar/reset"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">{{ _('Reset the link') }}</button></form></section>
+<form method="post" action="/account/calendar/reset"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary" data-confirm="{{ _('Reset the link? The old link stops working at once; add the new one to your calendar app.') }}">{{ _('Reset the link') }}</button></form></section>
 <section class="card"><h2>{{ _('Sign out everywhere') }}</h2><p class="small">{{ _('Ends every session of yours, on every device, this one too. Use it if you signed in on a shared or lost device.') }}</p>
 <form method="post" action="/account/signout-everywhere"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">{{ _('Sign out everywhere') }}</button></form></section>
 {% endblock %}

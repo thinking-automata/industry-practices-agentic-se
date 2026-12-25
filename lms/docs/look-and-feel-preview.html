@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LMS look and feel preview</title>
+<meta name="claude:search" content="A side-by-side preview of four look-and-feel options for a university learning management system: the current style, a polished version, a modern sans version with a sidebar, and dark mode. Switch options, language (English or Bangla) and screen (student home, teacher grading, sign-in) and compare at desktop or phone width.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600&family=Tiro+Bangla&display=swap">
+<style>
+:root{color-scheme:light dark;--pbg:light-dark(#f6f7f8,#121417);--pink:light-dark(#1d2126,#e8eaed);--pmut:light-dark(#5c636b,#a3aab3);--pline:light-dark(#d5d9de,#2c3138)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--pbg);color:var(--pink);font:15px/1.5 Inter,"Noto Sans Bengali",system-ui,sans-serif;overflow-x:clip}
+header.pv{padding:18px 20px 10px;max-width:1320px;margin:auto}
+header.pv h1{font-size:24px;margin:0 0 4px;line-height:1.2}
+header.pv p{margin:0;color:var(--pmut);max-width:70ch}
+.ctl{display:flex;flex-wrap:wrap;gap:14px 22px;padding:12px 20px;max-width:1320px;margin:auto;align-items:center}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.grp b{font-size:13px;color:var(--pmut);font-weight:600;margin-right:2px}
+.ctl button{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--pline);background:transparent;color:var(--pink);cursor:pointer}
+.ctl button[aria-pressed=true]{background:var(--pink);color:var(--pbg);border-color:var(--pink)}
+.ctl button:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
+.note{max-width:1320px;margin:4px auto 10px;padding:0 20px;font-size:14px;color:var(--pmut)}
+.note strong{color:var(--pink)}
+.stage{max-width:1320px;margin:0 auto 30px;padding:0 20px}
+.frame{margin:auto;border:1px solid var(--pline);border-radius:10px;overflow:hidden;transition:max-width .2s}
+.frame.desk{max-width:1240px}.frame.mob{max-width:390px}
+.why{max-width:1320px;margin:0 auto 40px;padding:0 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.why div{border-top:2px solid var(--pink);padding-top:8px}.why h3{margin:0 0 4px;font-size:15px}.why ul{margin:0;padding-left:18px;color:var(--pmut);font-size:14px}
+.sample{font-size:12.5px;color:var(--pmut);max-width:1320px;margin:0 auto 24px;padding:0 20px}
+
+/* ---------- the LMS mock: every variant is a set of tokens ---------- */
+.lms{--bg:#EEF0F2;--paper:#fff;--fg:#22262B;--muted:#5C636B;--line:#C5CAD0;--accent:#1F3A5F;--attn:#1F3A5F;--ok:#2F6B3A;--okbg:#eef7ef;--bad:#8B2A2A;--top:#11151C;--topfg:#fff;--card:#F8F9FA;
+ --head:Georgia,"Times New Roman","Noto Sans Bengali",serif;--body:-apple-system,"Segoe UI",Arial,"Noto Sans Bengali",sans-serif;--r:6px;--rc:0px;--rowh:auto;--lh:1.6;--bnscale:1;--small:12.5px;--shadow:none;--cardline:1px solid var(--line)}
+.lms.polish{--bg:#EEF0F2;--line:#D3D8DE;--card:#F6F7F9;--attn:#B35200;--head:Georgia,"Tiro Bangla",serif;--body:-apple-system,"Segoe UI",Arial,"Noto Sans Bengali",sans-serif;--r:6px;--rc:8px;--lh:1.6;--bnscale:1.08;--small:13px}
+.lms.modern{--bg:#F3F4F6;--paper:#fff;--fg:#1B1F24;--muted:#59616B;--line:#DDE1E6;--card:#F7F8FA;--accent:#1F3A5F;--attn:#B35200;--top:#fff;--topfg:#1B1F24;--head:Inter,"Noto Sans Bengali",sans-serif;--body:Inter,"Noto Sans Bengali",sans-serif;--r:8px;--rc:10px;--bnscale:1.08;--small:13px}
+.lms.dark{--bg:#0F1216;--paper:#171B21;--fg:#E6E8EB;--muted:#A0A8B2;--line:#2D333B;--card:#1D222A;--accent:#8DB4E8;--attn:#F0A060;--ok:#7CC98A;--okbg:#17271C;--bad:#F08A8A;--top:#0A0C0F;--topfg:#E6E8EB;--head:Georgia,"Tiro Bangla",serif;--r:6px;--rc:8px;--bnscale:1.08;--small:13px}
+.lms{background:var(--bg);color:var(--fg);font:16px/var(--lh) var(--body)}
+.lms[lang=bn]{font-size:calc(16px*var(--bnscale));--lh:1.7}
+.lms h1,.lms h2,.lms h3{font-family:var(--head);font-weight:400;line-height:1.25;margin:0}
+.lms.modern h1,.lms.modern h2,.lms.modern h3{font-weight:600;letter-spacing:-.01em}
+.lms[lang=bn] h1,.lms[lang=bn] h2{letter-spacing:0}
+.top{display:flex;align-items:center;gap:12px;background:var(--top);color:var(--topfg);padding:10px 16px;border-bottom:1px solid var(--line)}
+.logo{width:24px;height:24px;border-radius:6px;background:#F28C28;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none}
+.brand{font-weight:600;font-size:15px;white-space:nowrap}
+.course{font-size:13px;border:1px solid color-mix(in srgb,var(--topfg) 30%,transparent);border-radius:var(--r);padding:3px 8px;white-space:nowrap}
+.search{flex:1;max-width:340px;margin-left:auto;font-size:13px;border:1px solid color-mix(in srgb,var(--topfg) 25%,transparent);border-radius:var(--r);padding:5px 10px;opacity:.8}
+.bell{position:relative;font-size:13px}.bell i{position:absolute;top:-6px;right:-8px;background:var(--attn);color:#fff;font-style:normal;font-size:10px;border-radius:9px;padding:0 5px;line-height:16px}
+.lms:not(.polish):not(.modern):not(.dark) .bell i{background:#E5E7EB;color:#111}
+.av{width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--topfg) 18%,transparent);display:grid;place-items:center;font-size:13px;flex:none}
+.tabs{display:flex;gap:4px;padding:0 16px;background:var(--paper);border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs a{padding:10px 10px;font-size:14.5px;color:var(--fg);text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent}
+.tabs a.on{border-color:var(--accent);font-weight:600}
+.shell{display:block}
+.side{display:none}
+.lms.modern.wide .shell{display:grid;grid-template-columns:220px minmax(0,1fr)}
+.lms.modern.wide .tabs{display:none}
+.lms.modern.wide .side{display:block;background:var(--paper);border-right:1px solid var(--line);padding:14px 10px}
+.side a{display:flex;justify-content:space-between;padding:8px 10px;border-radius:var(--r);color:var(--fg);text-decoration:none;font-size:14.5px}
+.side a.on{background:var(--card);font-weight:600}.side em{font-style:normal;font-size:12px;color:#fff;background:var(--attn);border-radius:9px;padding:0 7px}
+.side h4{font-size:12px;color:var(--muted);margin:14px 10px 4px;font-weight:600}
+.main{padding:20px 16px 28px}
+.paper{background:var(--paper);border:var(--cardline);border-radius:var(--rc);padding:22px clamp(14px,3vw,32px);max-width:1040px;margin:auto}
+.lms.modern .paper{border:0;background:transparent;padding:0}
+.sub{color:var(--muted);font-size:14px;margin:4px 0 16px;border-top:1px solid var(--line);padding-top:8px}
+.lms.modern .sub,.lms.polish .sub,.lms.dark .sub{border-top:0;padding-top:0}
+.next{border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);background:var(--okbg);border-radius:var(--rc);padding:16px 18px;margin-bottom:22px}
+.lms.modern .next{background:var(--paper);border:1px solid var(--line);border-left:0}
+.next b{display:block;font-size:14px;color:var(--ok);margin-bottom:6px}
+.lms.modern .next b,.lms.polish .next b{color:var(--muted);font-weight:600}
+.next p{margin:2px 0 12px}.next strong{font-size:17px}
+.btn{display:inline-flex;align-items:center;min-height:40px;padding:8px 16px;border-radius:var(--r);background:var(--accent);color:#fff;font-weight:600;font-size:14.5px;text-decoration:none;border:0}
+.lms.dark .btn{color:#0F1216}
+.lms:not(.polish):not(.modern):not(.dark) .btn{border-radius:0;min-height:36px}
+.btn.sec{background:transparent;color:var(--accent);border:1px solid var(--line)}
+h2.sec{font-size:22px;margin:6px 0 10px}
+.lms.modern h2.sec{font-size:18px}
+.grp-t{font-size:14px;font-weight:600;margin:14px 0 4px}
+.grp-t.over{color:var(--bad)}
+.item{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.lms.modern .list,.lms.polish .list,.lms.dark .list{background:var(--paper);border:1px solid var(--line);border-radius:var(--rc);padding:0 14px}
+.lms.polish .list,.lms.dark .list{background:transparent;border:0;padding:0}
+.item:last-child{border-bottom:0}
+.tag{font-size:var(--small);border:1px solid var(--line);padding:1px 7px;color:var(--fg);white-space:nowrap}
+.lms.polish .tag,.lms.modern .tag,.lms.dark .tag{border-radius:4px;background:var(--card);border-color:transparent;color:var(--muted)}
+.tag.ov{color:var(--bad);border-color:currentColor;background:transparent}
+.item a{color:var(--accent)}.item span.d{color:var(--muted);font-size:14.5px}
+.mob .item span.d{flex-basis:100%}
+.ann{border-left:3px solid var(--accent);background:var(--card);padding:10px 14px;margin:8px 0}
+.lms.polish .ann,.lms.modern .ann,.lms.dark .ann{border-left:0;border:1px solid var(--line);border-radius:var(--rc);background:var(--paper)}
+.ann h3{font-size:16.5px}.ann p{margin:4px 0 0;font-size:14.5px}.ann small{color:var(--muted);font-size:var(--small)}
+/* teacher table */
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-weight:600;color:var(--muted);font-size:13px;background:var(--paper);position:sticky;top:0}
+.lms.polish td,.lms.modern td,.lms.dark td{padding:7px 10px}
+.num{text-align:right}
+.lms.polish .num,.lms.modern .num,.lms.dark .num{font-variant-numeric:tabular-nums}
+.badge{font-size:var(--small);padding:1px 8px;border:1px solid currentColor;white-space:nowrap}
+.lms.polish .badge,.lms.modern .badge,.lms.dark .badge{border-radius:4px}
+.b-ok{color:var(--ok)}.b-pr{color:var(--attn)}.b-no{color:var(--bad)}
+.cnt{font-family:var(--body);font-size:13px;font-weight:600;color:#fff;background:var(--attn);border-radius:9px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+.lms:not(.polish):not(.modern):not(.dark) .cnt{display:none}
+.bulk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 12px}
+.lms:not(.polish):not(.modern):not(.dark) .bulk{display:none}
+.cb{width:18px;height:18px;border:1.5px solid var(--muted);border-radius:4px;display:inline-block;vertical-align:middle}
+.lms:not(.polish):not(.modern):not(.dark) .cb{display:none}
+.mk{width:64px;font:inherit;font-size:14px;padding:4px 6px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);color:var(--fg);text-align:right}
+.mob table thead{display:none}.mob table tr{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mob table td{border:0;padding:0}.mob table td.n{grid-column:2}.mob table td.s{grid-column:2}.mob table td.m{grid-column:3;grid-row:1/3}.mob table td.c{grid-row:1/3}
+.mob table td.late,.mob table td.ta{display:none}
+/* login */
+.loginbg{min-height:520px;display:grid;place-items:center;padding:30px 16px;background:var(--bg);position:relative;overflow:hidden}
+.map{position:absolute;right:6%;top:8%;width:min(46%,420px);opacity:.55}
+.mob .map{display:none}
+.lcard{position:relative;width:min(100%,400px);background:var(--paper);border:1px solid var(--line);border-radius:var(--rc);padding:26px 28px}
+.lms:not(.polish):not(.modern):not(.dark) .lcard{background:rgba(255,255,255,.72);backdrop-filter:blur(8px);box-shadow:0 18px 48px rgba(15,23,42,.16);border-radius:12px}
+.lms.polish .lcard,.lms.modern .lcard,.lms.dark .lcard{box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(15,23,42,.06)}
+.lcard h1{font-size:28px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.lms.modern .lcard h1{border:0;padding:0;font-size:24px}
+.fld{display:block;width:100%;min-height:46px;margin:10px 0;border:1px solid var(--line);border-radius:var(--r);padding:12px;color:var(--muted);font-size:15px;background:var(--paper)}
+.lcard .btn{width:100%;justify-content:center;margin-top:6px}
+.lcard p{font-size:14px;color:var(--muted);margin:12px 0 0}.lcard p a{color:var(--accent)}
+.lms:focus-within{outline:none}
+</style>
+</head>
+<body>
+<header class="pv">
+<h1>OrangeLMS look and feel: four options side by side</h1>
+<p>Change the option, the language, the screen and the width. Nothing here is live: it is a mock-up drawn in plain CSS, the way the LMS itself is built.</p>
+</header>
+<div class="ctl" role="toolbar" aria-label="Preview options">
+ <div class="grp" id="g-v"><b>Option</b></div>
+ <div class="grp" id="g-s"><b>Screen</b></div>
+ <div class="grp" id="g-l"><b>Language</b></div>
+ <div class="grp" id="g-w"><b>Width</b></div>
+</div>
+<p class="note" id="note"></p>
+<div class="stage"><div class="frame desk" id="frame"><div class="lms" id="lms"></div></div></div>
+<div class="why" id="why"></div>
+<p class="sample">Names, courses and numbers are sample data from the LMS demo course. Colours shown for "Dark mode" and "Modern" are proposals and still need a full contrast check before use.</p>
+
+<script>
+{
+const V=[
+ {k:'current',n:'Current (2.13.0)',cls:'',note:'<strong>Today.</strong> Georgia headings (Bangla headings fall back to a sans font), square buttons, grey notification dot, glass sign-in card with a big shadow, orange unused, 19 font sizes.'},
+ {k:'polish',n:'Small + Medium (recommended)',cls:'polish',note:'<strong>Same identity, cleaned up.</strong> Tiro Bangla pairs with Georgia so Bangla headings stay serif, Bangla 8% larger with roomier lines, one radius set, orange only for counts of waiting work, aligned numbers, bulk marking, a calm sign-in card.'},
+ {k:'modern',n:'Large: modern sans + sidebar',cls:'modern',note:'<strong>Biggest change.</strong> Inter + Noto Sans Bengali for everything, white top bar, a left sidebar for teachers on wide screens, borderless page with white cards. Research does not favour sans over serif; this is a brand choice.'},
+ {k:'dark',n:'Large: dark mode',cls:'dark',note:'<strong>Optional dark theme</strong> built from the same tokens as the recommended option (not inverted). Light stays the default; dark follows the device setting or a toggle.'}];
+const S=[{k:'student',n:'Student home'},{k:'teacher',n:'Teacher grading'},{k:'login',n:'Sign-in page'}];
+const L=[{k:'en',n:'English'},{k:'bn',n:'বাংলা'}];
+const W=[{k:'desk',n:'Desktop'},{k:'mob',n:'Phone'}];
+let st={v:'polish',s:'student',l:'en',w:'desk'};
+try{Object.assign(st,JSON.parse(localStorage.getItem('lfprev')||'{}'))}catch(e){}
+const T={
+ en:{home:'Home',mat:'Materials',todo:'To do',team:'Team',fb:'Feedback',more:'More',search:'Search',hi:'Good afternoon, Alex',list:'2 overdue · 13 things on your list · team Team 02',next:'Your next activity',nt:'Update the project report',nd:'A team task assigned to you, due 26 Dec 2026, 14:00.',open:'Open tasks',todoH:'To do',over:'Overdue',week:'This week',ann:'Announcements',a1:'Project consultation schedule',a1b:'Consultation hours are on Tuesday and Thursday afternoons. Book a slot with your TA.',by:'Dr Amelia Rahman · 22 Dec 2026, 10:00',
+  grading:'Grading',toMark:'Not marked',prov:'Provisional marks from TAs',rel:'Release selected (3)',relAll:'Release all from TA Karim',st:'Student',sub:'Submitted',late:'Late',ta:'TA mark',mark:'Mark',stat:'Status',
+  login:'Log in',user:'Email or username',pass:'Password',forgot:'Forgot your password?',new:'New student? Sign up with your gmail, orangebd or mbstu email.',
+  dash:'Dashboard',students:'Students',tasks:'Assignments',quiz:'Quizzes',msgs:'Messages',att:'Attendance',teach:'Teaching',manage:'Course'},
+ bn:{home:'হোম',mat:'উপকরণ',todo:'করণীয়',team:'দল',fb:'মতামত',more:'আরও',search:'খুঁজুন',hi:'শুভ অপরাহ্ন, অ্যালেক্স',list:'২টি সময় পেরিয়েছে · তালিকায় ১৩টি কাজ · দল Team 02',next:'আপনার পরের কাজ',nt:'প্রজেক্ট রিপোর্ট হালনাগাদ করুন',nd:'আপনাকে দেওয়া দলের কাজ, জমার শেষ সময় ২৬ ডিসেম্বর ২০২৬, দুপুর ২টা।',open:'কাজগুলো খুলুন',todoH:'করণীয়',over:'সময় পেরিয়েছে',week:'এই সপ্তাহ',ann:'ঘোষণা',a1:'প্রজেক্ট পরামর্শের সময়সূচি',a1b:'মঙ্গল ও বৃহস্পতিবার বিকেলে পরামর্শের সময়। আপনার টিএ-র সাথে সময় বুক করুন।',by:'ড. অ্যামেলিয়া রহমান · ২২ ডিসেম্বর ২০২৬, সকাল ১০টা',
+  grading:'মূল্যায়ন',toMark:'নম্বর দেওয়া হয়নি',prov:'টিএ-দের অস্থায়ী নম্বর',rel:'নির্বাচিতগুলো প্রকাশ করুন (৩)',relAll:'টিএ করিমের সবগুলো প্রকাশ করুন',st:'শিক্ষার্থী',sub:'জমা',late:'দেরি',ta:'টিএ নম্বর',mark:'নম্বর',stat:'অবস্থা',
+  login:'লগ ইন',user:'ইমেইল বা ইউজারনেম',pass:'পাসওয়ার্ড',forgot:'পাসওয়ার্ড ভুলে গেছেন?',new:'নতুন শিক্ষার্থী? জিমেইল, orangebd বা mbstu ইমেইল দিয়ে সাইন আপ করুন।',
+  dash:'ড্যাশবোর্ড',students:'শিক্ষার্থী',tasks:'অ্যাসাইনমেন্ট',quiz:'কুইজ',msgs:'বার্তা',att:'উপস্থিতি',teach:'পাঠদান',manage:'কোর্স'}};
+const TODO={en:[['ov','Draft','Weekly reflection, week 5','was due 21 Dec, 23:59'],['ov','Quiz','Quiz 01: Requirements','closed 14 Dec'],['','Team task','Update the project report','due 26 Dec, 14:00'],['','Meeting','Team 02: Sprint review','starts 26 Dec, 15:00'],['','Quiz','Quiz 03: Architecture and Design','due 28 Dec, 23:59']],
+ bn:[['ov','খসড়া','সাপ্তাহিক প্রতিফলন, সপ্তাহ ৫','শেষ সময় ছিল ২১ ডিসেম্বর, রাত ১১:৫৯'],['ov','কুইজ','কুইজ ০১: রিকোয়ারমেন্টস','বন্ধ হয়েছে ১৪ ডিসেম্বর'],['','দলের কাজ','প্রজেক্ট রিপোর্ট হালনাগাদ করুন','শেষ সময় ২৬ ডিসেম্বর, দুপুর ২টা'],['','মিটিং','Team 02: স্প্রিন্ট রিভিউ','শুরু ২৬ ডিসেম্বর, বিকেল ৩টা'],['','কুইজ','কুইজ ০৩: আর্কিটেকচার ও ডিজাইন','শেষ সময় ২৮ ডিসেম্বর, রাত ১১:৫৯']]};
+const ROWS=[['Noah Williams','24 Dec 21:10','','','',0],['Priya Das','24 Dec 23:58','','','',0],['Tanvir Ahmed','25 Dec 00:40','late','','',0],['Alex Morgan','23 Dec 18:02','','17','17',1],['Maya Chen','22 Dec 11:30','','18.5','18.5',1],['Rafi Hasan','24 Dec 09:15','','14','14',1]];
+const bnDigits=s=>String(s).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const $=id=>document.getElementById(id);
+function btns(id,arr,key){$(id).innerHTML='<b>'+$(id).querySelector('b').textContent+'</b>'+arr.map(o=>`<button type="button" data-k="${key}" data-v="${o.k}" aria-pressed="${st[key]===o.k}">${o.n}</button>`).join('')}
+function top(t,v){return `<div class="top"><span class="logo" aria-hidden="true">O</span><span class="brand">Orangebd LMS</span>${st.w==='desk'?'<span class="course">DEMO-SE301 ▾</span>':''}<span class="search">⌕ ${t.search}</span><span class="bell">🔔<i>${st.l==='bn'?'২':'2'}</i></span><span class="av">A</span></div>`}
+function student(t){const td=TODO[st.l],ov=td.filter(r=>r[0]),wk=td.filter(r=>!r[0]);const it=r=>`<div class="item"><span class="tag ${r[0]?'ov':''}">${r[1]}</span><a href="#">${r[2]}</a><span class="d">· ${r[3]}</span></div>`;
+ return `<nav class="tabs"><a class="on" href="#">${t.home}</a><a href="#">${t.todo}</a><a href="#">${t.mat}</a><a href="#">${t.team}</a><a href="#">${t.fb}</a><a href="#">${t.more} ▾</a></nav>
+ <div class="main"><div class="paper"><h1 style="font-size:30px">${t.hi}</h1><p class="sub">${t.list}</p>
+ <div class="next"><b>${t.next}</b><strong>${t.nt}</strong><p>${t.nd}</p><a class="btn" href="#">${t.open}</a></div>
+ <h2 class="sec">${t.todoH}</h2><div class="list"><div class="grp-t over">${t.over}</div>${ov.map(it).join('')}<div class="grp-t">${t.week}</div>${wk.map(it).join('')}</div>
+ <h2 class="sec" style="margin-top:22px">${t.ann}</h2><div class="ann"><h3>${t.a1}</h3><p>${t.a1b}</p><small>${t.by}</small></div></div></div>`}
+function teacher(t,v){const bn=st.l==='bn';const n=x=>bn?bnDigits(x):x;
+ const rows=ROWS.map(r=>`<tr><td class="c"><span class="cb" aria-hidden="true"></span></td><td class="n">${r[0]}</td><td class="s">${n(r[1])}</td><td class="late">${r[2]?'<span class="badge b-no">'+t.late+'</span>':''}</td><td class="ta num">${n(r[3])}</td><td class="m num"><input class="mk" aria-label="${t.mark}" value="${n(r[4])}"></td><td class="late">${r[5]?'<span class="badge b-pr">'+(bn?'অস্থায়ী':'provisional')+'</span>':'<span class="badge b-no">'+(bn?'নম্বর বাকি':'not marked')+'</span>'}</td></tr>`).join('');
+ const side=`<aside class="side"><h4>${t.teach}</h4><a href="#">${t.dash}</a><a class="on" href="#">${t.grading}<em>${n(20)}</em></a><a href="#">${t.tasks}</a><a href="#">${t.quiz}</a><a href="#">${t.students}</a><a href="#">${t.msgs}<em>${n(1)}</em></a><a href="#">${t.att}</a><h4>${t.manage}</h4><a href="#">${t.mat}</a></aside>`;
+ return `<nav class="tabs"><a href="#">${t.dash}</a><a href="#">${t.students}</a><a class="on" href="#">${t.grading}</a><a href="#">${t.tasks}</a><a href="#">${t.quiz}</a><a href="#">${t.more} ▾</a></nav>
+ <div class="shell">${side}<div class="main"><div class="paper"><h1 style="font-size:28px">${t.grading}: Assignment 02</h1>
+ <h2 class="sec" style="margin-top:14px">${t.toMark}<span class="cnt">${n(3)}</span> · ${t.prov}<span class="cnt">${n(17)}</span></h2>
+ <div class="bulk"><a class="btn" href="#">${t.rel}</a><a class="btn sec" href="#">${t.relAll}</a></div>
+ <table><thead><tr><th><span class="cb" aria-hidden="true"></span></th><th>${t.st}</th><th>${t.sub}</th><th>${t.late}</th><th class="num">${t.ta}</th><th class="num">${t.mark}</th><th>${t.stat}</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`}
+function login(t){return `<div class="loginbg"><svg class="map" viewBox="0 0 200 260" aria-hidden="true"><path d="M70 10 L120 18 L132 60 L170 70 L160 120 L188 160 L170 210 L150 250 L128 214 L100 236 L80 200 L46 196 L40 150 L18 120 L34 80 L22 40 Z" fill="none" stroke="currentColor" stroke-width="2" opacity=".5"/><g fill="none" stroke="currentColor" opacity=".45"><circle cx="90" cy="70" r="6"/><circle cx="110" cy="120" r="9"/><circle cx="70" cy="150" r="5"/><circle cx="140" cy="170" r="7"/><circle cx="120" cy="210" r="4"/></g></svg>
+ <div class="lcard"><h1>${t.login}</h1><span class="fld">${t.user}</span><span class="fld">${t.pass}</span><a class="btn" href="#">${t.login}</a><p><a href="#">${t.forgot}</a> · ${t.new}</p></div></div>`}
+function draw(){const v=V.find(x=>x.k===st.v),t=T[st.l],el=$('lms');
+ el.className='lms '+v.cls+(st.w==='desk'?' wide':'');el.lang=st.l;$('frame').className='frame '+st.w;
+ el.innerHTML=top(t,v)+(st.s==='student'?student(t):st.s==='teacher'?teacher(t,v):login(t));
+ $('note').innerHTML=v.note;
+ for(const b of document.querySelectorAll('.ctl button'))b.setAttribute('aria-pressed',st[b.dataset.k]===b.dataset.v);
+ try{localStorage.setItem('lfprev',JSON.stringify(st))}catch(e){}}
+btns('g-v',V,'v');btns('g-s',S,'s');btns('g-l',L,'l');btns('g-w',W,'w');
+document.querySelector('.ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[b.dataset.k]=b.dataset.v;draw()});
+$('why').innerHTML=[
+ ['Small (about 1 day)',['All colours as tokens (182 raw hex values today)','5 font sizes; nothing under 13 px','Aligned numbers in tables','Two radii, one shadow, one focus ring','Orange only for counts of waiting work']],
+ ['Medium (2 to 4 days)',['Tiro Bangla with Georgia, so Bangla headings stay serif','Bangla 8% larger, line-height 1.7','Roomy rows for students, compact tables for teachers','Calm sign-in card: no glass, no fade-in','States and empty states everywhere']],
+ ['Large (1 to 2 weeks, your call)',['Dark mode from the same tokens','Sidebar for teachers on wide screens','Sans headings (Inter + Noto Sans Bengali)','Refreshed OKLCH palette, AA-checked']]].map(([h,l])=>`<div><h3>${h}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+draw();
+}
+</script>
+</body>
+</html>

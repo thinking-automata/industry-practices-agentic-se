@@ -11,7 +11,7 @@
 <div class="small"><b>Answer:</b> {{ answer_text(c.question) if not c.errors else '' }}</div>
 {% if c.question.explanation %}<div class="expl">{{ c.question.explanation }}</div>{% endif %}
 {% if c.errors %}<div class="error small">Left out: {{ c.errors|join('; ') }}</div>{% endif %}
-{% for w in c.check or [] %}<div class="note small">⚠ {{ w }}</div>{% endfor %}</div>{% endfor %}
+{% for w in c.check or [] %}<div class="note small">{{ icon('warn') }} {{ w }}</div>{% endfor %}</div>{% endfor %}
 {% if job.result.draft.questions %}<form method="post" action="/teacher/ai/questions/{{ job.id }}/create" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
 <button class="btn">Create a locked practice set to review and edit ({{ job.result.draft.questions|length }} questions)</button></form>
 <p class="small muted">Nothing is published: the set is locked until you unlock it, and students never see answers before they submit.</p>{% endif %}

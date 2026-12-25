@@ -4,7 +4,7 @@
 <p class="muted small">Built-in assistant: calculated by the LMS from your records just now. No AI and no outside service were used for these facts.</p>
 {% if ai %}
   {% if ai.ok %}
-  <section class="card aicard"><h2 class="h3">✨ In your AI's words</h2>
+  <section class="card aicard"><h2 class="h3">{{ icon('spark') }} In your AI's words</h2>
   <p><b>{{ ai.data.headline }}</b></p><p>{{ ai.data.summary }}</p>
   <p class="small muted">Model {{ ai.model }} · {{ cost_text.get(ai.cost_status, ai.cost_status) }}{% if ai.cached %} · reused, the facts have not changed{% endif %}.
   The wording is the AI's; every task, date and number below is the LMS's.</p></section>
@@ -12,7 +12,7 @@
 {% endif %}
 <section class="card">{% include 'assist/_sumbody.html' %}</section>
 <p class="row">
-{% if ai_ready %}<form method="post" action="/assistant/summary" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="scope" value="{{ scope }}"><button class="btn ai">✨ Summarise with my AI</button></form>
+{% if ai_ready %}<form method="post" action="/assistant/summary" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="scope" value="{{ scope }}"><button class="btn ai">{{ icon('spark') }} Summarise with my AI</button></form>
 {% else %}<a class="btn secondary" href="/assistant/settings">Connect your own AI (optional)</a>{% endif %}
 <a class="btn secondary" href="/assistant">Ask the assistant</a>
 {% if role == 'STUDENT' %}<a class="btn secondary" href="/assistant/plan">Plan my week</a>{% endif %}</p>

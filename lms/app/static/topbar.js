@@ -12,6 +12,35 @@
   });
   // 2.13.0 (F3): the অ/EN button is a plain form now (it switches the interface language); the assistant keeps its own language choice.
 
+  // 2.13.2 (F14): a link to #new (the Create menu) opens the collapsed create form
+  function openHash() { var d = location.hash && document.getElementById(location.hash.slice(1)); if (d && d.tagName === 'DETAILS') d.open = true; }
+  openHash(); window.addEventListener('hashchange', openHash);
+  // 2.13.2 (F18): "Copy link" next to a read-only field
+  document.querySelectorAll('[data-copy]').forEach(function (b) {
+    var f = document.getElementById(b.getAttribute('data-copy'));
+    if (!f || !navigator.clipboard) return;
+    b.hidden = false;
+    b.addEventListener('click', function () { navigator.clipboard.writeText(f.value).then(function () { var t = b.textContent; b.textContent = b.getAttribute('data-done'); setTimeout(function () { b.textContent = t; }, 2000); }); });
+  });
+  // 2.13.2 (F9): on a phone the Feedback tab lives in the bottom bar's More menu instead of on top of the page
+  var fbtab = document.getElementById('fbtab');
+  document.querySelectorAll('[data-fb-open]').forEach(function (b) {
+    if (!fbtab) return;
+    b.hidden = false;
+    b.addEventListener('click', function () { menus.forEach(function (d) { d.open = false; }); fbtab.click(); });
+  });
+  // 2.13.2 (F16): a form with unsaved changes says so before you leave the page (course setup and other long forms)
+  document.querySelectorAll('form[data-unsaved]').forEach(function (f) {
+    var dirty = false, note = f.querySelector('.unsaved');
+    f.addEventListener('input', function () { dirty = true; if (note) note.hidden = false; });
+    f.addEventListener('submit', function () { dirty = false; });
+    window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  });
+  // 2.13.2 (F8): a destructive button asks once before it acts (data-confirm holds the question)
+  document.querySelectorAll('[data-confirm]').forEach(function (b) {
+    b.addEventListener('click', function (e) { if (!window.confirm(b.getAttribute('data-confirm'))) e.preventDefault(); });
+  });
+
   // 2.12.9 (Q-8, WCAG 2.1.1): a table that scrolls sideways (phones) can be reached and scrolled with the keyboard
   function scrollables() {
     document.querySelectorAll('main table, main .an-scroll, main .matrix').forEach(function (t) {

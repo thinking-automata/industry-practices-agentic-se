@@ -31,7 +31,7 @@ STEPS = {
         ('.tb-lang', 'English or বাংলা', 'অ/EN switches every page between English and বাংলা, on a phone too.'),
         ('[data-tour=bell]', 'Notifications', 'Team invitations, answers and reminders. Anything that still needs doing stays marked "Action required".'),
         ('[data-tour=search]', 'Search', 'Find a course page, an activity or an action quickly. Keyboard: Ctrl+K (Cmd+K on a Mac).'),
-        ('[data-tour=help]', 'Help', 'Guidance, and this tour again whenever you want it.'),
+        ('[data-tour=help]', 'Help', 'Guidance, and this tour again whenever you want it. On a phone, Help and Feedback are the first items of More.'),
     ],
     'faculty': [
         ('[data-tour=home]', 'Your teaching workspace', 'Your course at a glance: students, teams, and what needs you.'),
@@ -41,7 +41,7 @@ STEPS = {
         ('nav a[href="/teacher/students"]', 'Students', 'Enrolment, IDs and each student\'s full record.'),
         ('nav a[href="/teacher/teams"]', 'Team formation', 'Set the team rules once (sizes, deadline, invitations) and let students choose free places themselves; place the rest in one step.'),
         ('nav a[href="/teacher/forms"]', 'Reflections and feedback', 'Weekly reflections, templates and peer feedback: completion and your feedback.'),
-        ('nav a[href="/teacher/grading"]', 'Grading', 'Written quiz answers and assignment submissions waiting for marking.'),
+        ('nav a[href="/teacher/grading"]', 'Grading', 'What waits for marking, counted and ordered (not marked and late first). Release provisional TA marks in one step: tick them, or release all from one marker.'),
         ('.tabs-more summary, nav a[href="/teacher/analysis"]', 'Individual student analytics', 'Under More › Class, open Analytics, choose "Individual student", and pick anyone, in a team or not, to see their progress, results, reflections and outstanding work.'),
         ('.tabs-more summary, nav a[href="/teacher/analysis"]', 'Team and course analytics', 'The same explorer with the scope set to Team, Course or Assessment. One view at a time.'),
         ('.tabs-more summary, nav a[href="/teacher/course"]', 'Course setup', 'Under More › Course: weeks, calendar, features and the course\'s rules.'),

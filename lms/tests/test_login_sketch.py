@@ -88,5 +88,5 @@ def test_country_view_divisions_random_colours_and_no_capital_label():
 @pytest.mark.parametrize('path', ['/login', '/signup'])
 def test_country_card_markup(client, path):
     html = client.get(path).text
-    assert 'id="bdcard"' in html and 'Across the country' in html and 'aria-live="polite"' in html
+    assert 'id="bdcard"' in html and 'Across the country' not in html and 'aria-live="polite"' in html   # 2.13.2 (F21): no eyebrow
     assert 'Bangladesh Education Statistics 2025' in html and 'UGC Annual Report 2022' in html and 'Signing in from Dhaka' not in html

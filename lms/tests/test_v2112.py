@@ -26,7 +26,7 @@ def _tok(client, path='/student'):
 def test_style_is_black_ash_white_with_inter():
     css = open(os.path.join(STATIC, 'style.css'), encoding='utf-8').read()
     block = css[css.index('/* 2.11.2 the LMS assistant'):css.index('@media print{.guide,.fbtab,.fbcard{display:none}}')]
-    assert '#1A202A' in block and '#11151C' in block and '#202733' in block
+    assert 'var(--chrome-2)' in block and 'var(--chrome-3)' in block   # 2.13.2: the chrome colours are tokens (#1A202A, #202733)
     code = re.sub(r'/\*.*?\*/', '', block, flags=re.S)                                   # comments may say what is not used
     assert not re.search(r'#23308C|#0E9C9C|#7FE3DE|#141A46|orange', code, re.I)
     assert 'Inter' in block and os.path.getsize(os.path.join(STATIC, 'fonts', 'inter-400.woff2')) < 40000

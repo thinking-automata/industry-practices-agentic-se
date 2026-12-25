@@ -39,6 +39,20 @@ def _overdue(when, done=False, still_open=True):
 templates.env.globals['overdue'] = _overdue
 
 
+_ICONS = {'spark': 'M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z',
+          'lock': 'M17 9V7A5 5 0 0 0 7 7v2H5v13h14V9zm-8-2a3 3 0 0 1 6 0v2H9z',
+          'warn': 'M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z'}
+
+
+def icon(name):
+    """2.13.2 (design system): small inline SVG icons in place of emoji (no emoji icons in the interface)."""
+    from markupsafe import Markup
+    return Markup(f'<svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="{_ICONS[name]}"/></svg>')
+
+
+templates.env.globals['icon'] = icon
+
+
 def paginate(total, page, per=100):
     """2.13.1 (staff F12): {page, pages, per, start, end, total} for 'Showing 1–100 of N' and the pager macro."""
     pages = max(1, -(-total // per))

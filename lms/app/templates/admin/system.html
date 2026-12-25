@@ -5,16 +5,23 @@
 <section class="card" id="ai"><h2>AI</h2>
 <p class="small">Everything about AI in one place. Each course then chooses "AI help in this course: Off / Teachers only / Teachers and students" in its Course setup.</p>
 <p class="row"><a class="btn small" href="/admin/ai">AI settings and the institution's model</a> <a class="btn small secondary" href="/admin/ai-endpoints">Approved AI endpoints</a> <a class="btn small secondary" href="/admin/jobs">AI jobs</a></p></section>
+{# 2.13.2 (F9): problems read as problems: one warning box at the top, and a word badge on every health line #}
+{% set disk_pct = (100 * disk.used / disk.total)|round|int %}
+{% set ns = namespace(bad=[]) %}{% for k, v in health.items() %}{% if not (v.startswith('ok') or v.startswith('loaded') or v.startswith('asleep')) %}{% set ns.bad = ns.bad + [k] %}{% endif %}{% endfor %}
+{% if ns.bad or not backups or disk_pct >= 80 %}{% from '_macros.html' import callout %}{% call callout('warning', 'Needs attention') %}<ul>
+{% if not backups %}<li><b>No backups are visible.</b> <a href="#backups">Run a backup now</a>.</li>{% endif %}
+{% if disk_pct >= 80 %}<li><b>The disk is {{ disk_pct }}% full.</b> Free space before uploads or backups fail.</li>{% endif %}
+{% for k in ns.bad %}<li><b>{{ k }}</b>: {{ health[k] }}</li>{% endfor %}</ul>{% endcall %}{% endif %}
 <h2>Health</h2>
-<table class="kv">{% for k, v in health.items() %}<tr><td>{{ k }}</td><td class="{{ 'ok-t' if v.startswith('ok') or v.startswith('loaded') or v.startswith('asleep') else 'bad-t' }}">{{ v }}</td></tr>{% endfor %}</table>
+<table class="kv">{% for k, v in health.items() %}{% set good = v.startswith('ok') or v.startswith('loaded') %}{% set idle = v.startswith('asleep') %}<tr><td>{{ k }}</td><td><span class="badge {{ 'ok' if good else ('' if idle else 'bad') }}">{{ 'OK' if good else ('idle' if idle else 'problem') }}</span> {{ v }}</td></tr>{% endfor %}</table>
 {% if host %}<p class="muted small">Containers on the server at {{ host.at }}:</p><table><tr><th>Container</th><th>State</th><th>Memory</th><th>CPU</th></tr>
 {% for c in host.containers %}<tr><td>{{ c.name }}</td><td>{{ c.state }}</td><td>{{ c.mem }}</td><td>{{ c.cpu }}</td></tr>{% endfor %}</table>{% endif %}
 <h2>Resources</h2>
 <table class="kv">{% if mem %}<tr><td>Server memory available</td><td>{{ mem.available|size }} of {{ mem.total|size }} · swap used {{ mem.swap_used|size }}</td></tr>{% endif %}
-<tr><td>Disk free</td><td>{{ disk.free|size }} of {{ disk.total|size }} ({{ (100 * disk.used / disk.total)|round|int }}% used)</td></tr>
+<tr><td>Disk free</td><td>{% if disk_pct >= 80 %}<span class="badge bad">low</span> {% endif %}{{ disk.free|size }} of {{ disk.total|size }} ({{ (100 * disk.used / disk.total)|round|int }}% used)</td></tr>
 <tr><td>Uploaded files</td><td>{{ uploads|size }}</td></tr><tr><td>Semester archives</td><td>{{ archives|size }}</td></tr>
 <tr><td>Database</td><td>{{ dbsize|size if dbsize else '?' }}</td></tr></table>
-<h2>Backups</h2>
+<h2 id="backups">Backups</h2>
 <p class="muted small">Nightly at 02:30, kept 7 days.{% if requested %} <b>A backup is requested and runs within a minute.</b>{% endif %}</p>
 <table><tr><th>File</th><th>Size</th></tr>{% for b in backups %}<tr><td>{{ b.name }}</td><td>{{ b.size|size }}</td></tr>{% else %}<tr><td colspan="2" class="muted">No backups visible.</td></tr>{% endfor %}</table>
 <form class="inline" method="post" action="/admin/system/backup"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Run a backup now</button></form>

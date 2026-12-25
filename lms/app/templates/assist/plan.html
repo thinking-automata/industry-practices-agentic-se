@@ -6,10 +6,10 @@
 <p><b>Hours you can study</b></p><div class="row">{% for k, name in days %}<label>{{ name[:3] }} <input type="number" name="{{ k }}" min="0" max="12" step="0.5" value="{{ (avail.get(k, 0) / 60)|round(1) }}" class="input-narrow"></label>{% endfor %}</div>
 <label for="session">Session length</label><select id="session" name="session">{% for m in (25, 45, 60, 90) %}<option value="{{ m }}" {{ 'selected' if m == session }}>{{ m }} minutes</option>{% endfor %}</select>
 <p><button class="btn">Make my plan</button></p></form>
-{% if ai %}{% if ai.ok %}<section class="card aicard"><h2 class="h3">✨ {{ ai.data.headline }}</h2><ul>{% for x in ai.data.points %}<li>{{ x }}</li>{% endfor %}</ul>
+{% if ai %}{% if ai.ok %}<section class="card aicard"><h2 class="h3">{{ icon('spark') }} {{ ai.data.headline }}</h2><ul>{% for x in ai.data.points %}<li>{{ x }}</li>{% endfor %}</ul>
 <p class="small muted">Model {{ ai.model }} · {{ cost_text.get(ai.cost_status, ai.cost_status) }}. The times and tasks below are the LMS's.</p></section>
 {% else %}<p class="note">{{ ai.text }}</p>{% endif %}{% endif %}
-{% if slots and ai_ready and not (ai and ai.ok) %}<form method="post" action="/assistant/plan/ai"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ai">✨ Explain my plan with my AI</button></form>{% endif %}
+{% if slots and ai_ready and not (ai and ai.ok) %}<form method="post" action="/assistant/plan/ai"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ai">{{ icon('spark') }} Explain my plan with my AI</button></form>{% endif %}
 {% if slots %}<table><tr><th>Day</th><th>Time</th><th>Work on</th><th>Done</th></tr>
 {% for x in slots %}{% set key = x.date ~ ' ' ~ x.start %}<tr{% if key in done %} class="muted"{% endif %}><td>{{ x.day }}</td><td>{{ x.start }}–{{ x.end }}</td><td><a href="{{ x.url }}">{{ x.title }}</a></td>
 <td><form method="post" action="/assistant/plan/done" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="slot" value="{{ key }}"><button class="linkbtn">{{ 'Undo' if key in done else 'Mark done' }}</button></form></td></tr>{% endfor %}</table>

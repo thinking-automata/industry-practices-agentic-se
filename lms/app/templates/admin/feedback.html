@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% set title = 'Feedback' %}
 {% block content %}
 <h1>Feedback</h1>
-<p class="muted">What people said about the assistant's answers (👍/👎) and about pages ("Was this page helpful?"). No other personal data is stored with it.</p>
+<p class="muted">What people said about the assistant's answers (helpful or not) and about pages ("Was this page helpful?"). No other personal data is stored with it.</p>
 <form method="get" action="/admin/feedback" class="card row">
 <label for="f_kind">Kind</label><select id="f_kind" name="kind"><option value="">All</option><option value="assistant" {{ 'selected' if f.kind == 'assistant' }}>Assistant answers</option><option value="page" {{ 'selected' if f.kind == 'page' }}>Pages</option></select>
 <label for="f_role">Role</label><select id="f_role" name="role"><option value="">All</option>{% for r in ('STUDENT', 'FACULTY', 'TEACHING_ASSISTANT', 'ADMINISTRATOR') %}<option {{ 'selected' if f.role == r }}>{{ r }}</option>{% endfor %}</select>
@@ -17,7 +17,7 @@
 </div>
 <h2>Items</h2>
 {% if rows %}<table><tr><th>When</th><th>Kind</th><th>Role</th><th>Helpful</th><th>Where</th><th>Reason / comment</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
-{% for r in rows %}<tr><td class="small">{{ r.at|dt }}</td><td>{{ r.kind }}</td><td class="small">{{ r.role or '' }}</td><td>{{ '👍' if r.helpful else '👎' }}</td>
+{% for r in rows %}<tr><td class="small">{{ r.at|dt }}</td><td>{{ r.kind }}</td><td class="small">{{ r.role or '' }}</td><td>{{ 'helpful' if r.helpful else 'not helpful' }}</td>
 <td class="small">{{ r.where }}{% if r.answer %}<div class="muted">“{{ r.answer }}”</div>{% endif %}</td><td class="small">{{ r.detail }}</td>
 <td>{% if r.resolved %}<span class="small muted">resolved</span>{% else %}<form method="post" action="/admin/feedback/{{ r.kind }}/{{ r.id }}/resolve"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Mark resolved</button></form>{% endif %}</td></tr>{% endfor %}</table>
 {% else %}<p class="muted">Nothing here.</p>{% endif %}

@@ -2,25 +2,26 @@
 {% block content %}
 <h1>Files and links for each week</h1>
 <p class="muted">Add a file (up to {{ limit }} MB: PDF, PowerPoint .pptx, Word .docx, images or ZIP) or a link (any web page, a YouTube video, a Google Drive file) to a week. Students see it on that week's page when the week opens; <b>required</b> items also go into their To-do list until they mark them done. <a href="/materials">Course pages</a> from Git stay as they are.</p>
-{% if can_edit %}<form method="post" action="/teacher/materials" enctype="multipart/form-data" class="card" id="add">
-<input type="hidden" name="csrf" value="{{ csrf }}">
-<h2>Add to a week</h2>
-<label for="r_week">Week</label><select id="r_week" name="week">{% for w in range(1, weeks + 1) %}<option value="{{ w }}">{{ unit(w) }}</option>{% endfor %}</select>
-<label for="r_title">Title</label><input type="text" id="r_title" name="title" maxlength="200" placeholder="e.g. Lecture 3 slides">
-<fieldset><legend>What are you adding?</legend>
-<label class="plain"><input type="radio" name="source" value="file" id="src_file" checked> A file</label>
-<label class="plain"><input type="radio" name="source" value="link" id="src_link"> A link (web page, YouTube, Google Drive)</label></fieldset>
-<label for="r_file">File (if adding a file)</label><input id="r_file" type="file" name="upload" data-picks="src_file" accept=".pdf,.pptx,.docx,.png,.jpg,.jpeg,.gif,.webp,.zip">
-<label for="r_url">Link (if adding a link)</label><input id="r_url" name="url" type="url" data-picks="src_link" maxlength="500" placeholder="https://">
-<p><label class="plain"><input type="checkbox" name="required" value="1"> Required (students should open it and mark it done)</label></p>
-<p><button class="btn">Add</button></p></form>
-{% else %}<p class="note">Teaching assistants can see this list; teachers add and remove items.</p>{% endif %}
 {% for w, rows in by_week.items() %}{% if rows %}<section class="card" id="w{{ w }}"><h2>{{ unit(w) }}</h2>
 <table><tr><th>Title</th><th>What</th><th>Students</th>{% if can_edit %}<th><span class="sr-only">{{ _('Actions') }}</span></th>{% endif %}</tr>
 {% for r in rows %}<tr><td><a href="/resource/{{ r.id }}"{% if r.kind != 'file' %} rel="noopener noreferrer" target="_blank"{% endif %}>{{ r.title }}</a></td><td class="small">{{ describe(r) }}</td>
 <td>{% if r.required %}<span class="badge open">Required</span>{% else %}<span class="badge">Optional</span>{% endif %}</td>
 {% if can_edit %}<td class="row"><form method="post" action="/teacher/materials/{{ r.id }}/required"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">{{ 'Make optional' if r.required else 'Make required' }}</button></form>
-<form method="post" action="/teacher/materials/{{ r.id }}/remove"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small danger">Remove</button></form></td>{% endif %}</tr>{% endfor %}
+<form method="post" action="/teacher/materials/{{ r.id }}/remove"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small danger" data-confirm="Remove {{ r.title }}? Students will no longer see it.">Remove<span class="sr-only"> {{ r.title }}</span></button></form></td>{% endif %}</tr>{% endfor %}
 </table></section>{% endif %}{% endfor %}
 {% if not by_week.values()|select|list %}<p class="muted">Nothing added yet.</p>{% endif %}
+{% if can_edit %}<details class="addform" id="add"{% if not by_week.values()|select|list %} open{% endif %}><summary class="btn">Add a file or link</summary><form method="post" action="/teacher/materials" enctype="multipart/form-data" class="card">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<h2 class="h3">Add to a week</h2>
+<label for="r_week">Week</label><select id="r_week" name="week">{% for w in range(1, weeks + 1) %}<option value="{{ w }}">{{ unit(w) }}</option>{% endfor %}</select>
+<label for="r_title">Title</label><input type="text" id="r_title" name="title" maxlength="200" placeholder="e.g. Lecture 3 slides">
+<fieldset><legend>What are you adding?</legend>
+<label class="plain"><input type="radio" name="source" value="file" id="src_file" checked> A file</label>
+<label class="plain"><input type="radio" name="source" value="link" id="src_link"> A link (web page, YouTube, Google Drive)</label></fieldset>
+<div class="cond-file"><label for="r_file">File</label><input id="r_file" type="file" name="upload" data-picks="src_file" accept=".pdf,.pptx,.docx,.png,.jpg,.jpeg,.gif,.webp,.zip"></div>
+<div class="cond-link"><label for="r_url">Link</label><input id="r_url" name="url" type="url" data-picks="src_link" maxlength="500" placeholder="https://"></div>
+<p><label class="plain"><input type="checkbox" name="required" value="1"> Required (students should open it and mark it done)</label></p>
+<p><button class="btn">Add</button></p></form></details>
+{% else %}<p class="note">Teaching assistants can see this list; teachers add and remove items.</p>{% endif %}
+
 {% endblock %}

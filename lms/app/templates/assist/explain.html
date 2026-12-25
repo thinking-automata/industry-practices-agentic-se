@@ -2,11 +2,11 @@
 {% block content %}
 <h1>What these results say</h1>
 <p class="muted small">Every number is the LMS's own calculation for the view you had open ({{ facts.scope }}{% if facts.view %}: {{ facts.view }}{% endif %}{% if facts.category %}: {{ facts.category }}{% endif %}).</p>
-{% if ai %}{% if ai.ok %}<section class="card aicard"><h2 class="h3">✨ {{ ai.data.headline }}</h2><ul>{% for p in ai.data.points %}<li>{{ p }}</li>{% endfor %}</ul>
+{% if ai %}{% if ai.ok %}<section class="card aicard"><h2 class="h3">{{ icon('spark') }} {{ ai.data.headline }}</h2><ul>{% for p in ai.data.points %}<li>{{ p }}</li>{% endfor %}</ul>
 <p class="small muted">Model {{ ai.model }} · {{ cost_text.get(ai.cost_status, ai.cost_status) }}. Only numbers that appear below were allowed in this text.</p></section>
 {% else %}<p class="note">{{ ai.text }}</p>{% endif %}{% endif %}
 <section class="card"><h2 class="h3">The figures</h2><ul>{% for b in built %}<li>{{ b }}</li>{% else %}<li>This view has no summary figures.</li>{% endfor %}</ul>
 <p class="small muted">These describe what has happened. They do not say why, and they do not predict.</p></section>
-<p class="row">{% if ai_ready and not (ai and ai.ok) %}<form method="post" action="/assistant/explain" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="query" value="{{ query }}"><input type="hidden" name="use_ai" value="1"><button class="btn ai">✨ Explain with my AI</button></form>{% endif %}
+<p class="row">{% if ai_ready and not (ai and ai.ok) %}<form method="post" action="/assistant/explain" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="query" value="{{ query }}"><input type="hidden" name="use_ai" value="1"><button class="btn ai">{{ icon('spark') }} Explain with my AI</button></form>{% endif %}
 <a class="btn secondary" href="{{ back }}">← Back to the analytics</a></p>
 {% endblock %}

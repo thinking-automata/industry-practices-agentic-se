@@ -5,15 +5,17 @@
 <p class="muted">{{ course.code }} · {{ course.name }} · {{ course.semester_label }}{% if course.join_code %} · students join with code <code>{{ course.join_code }}</code>{% endif %}.
 Weighting is on <a href="/teacher/weights">Weighting</a>; quizzes on <a href="/teacher/quizzes">Quizzes</a>.</p>
 <p class="row"><a class="btn" href="/teacher/course/guided">Guided setup (step by step)</a> <a class="btn secondary" href="/teacher/course/plan.pdf">Download the course plan (PDF)</a> <a class="btn secondary" href="/teacher/course/template.xlsx">Excel: download or fill the template</a></p>
+{# 2.13.2 (F16): section links; every form warns before you leave it with unsaved changes #}
+<nav class="secnav" aria-label="Sections of this page"><a href="#identity">Course code and title</a><a href="#structure">Structure</a><a href="#insights">Course insights</a><a href="#defaults">Defaults and AI</a><a href="#features">What this course uses</a><a href="#attempts">Voided quiz attempts</a><a href="#digest">Daily digest</a></nav>
 <h2 id="identity">Course code and title</h2>
-<form method="post" action="/teacher/course/identity" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<form method="post" action="/teacher/course/identity" class="card" data-unsaved><input type="hidden" name="csrf" value="{{ csrf }}"><p class="unsaved small" hidden role="status">Unsaved changes in this section: press its Save button.</p>
 <div class="row-form"><label for="cc">Course code</label><input id="cc" name="code" value="{{ course.code }}" maxlength="40" required class="input-narrow">
 <label for="ct">Title</label><input id="ct" name="title" value="{{ course.name }}" maxlength="200" required></div>
 <label for="cd">Department</label><input id="cd" name="department" value="{{ course.department }}" maxlength="200">
 <p class="small muted">Students see the new code and title at once (menus, emails, the course plan). Every change is in the audit log.</p>
 <p><button class="btn small">Save code and title</button></p></form>
 <h2 id="structure">Structure</h2>
-<form method="post" action="/teacher/course/structure" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<form method="post" action="/teacher/course/structure" class="card" data-unsaved><input type="hidden" name="csrf" value="{{ csrf }}"><p class="unsaved small" hidden role="status">Unsaved changes in this section: press its Save button.</p>
 <div class="row-form">
 <label for="un">The course is divided into</label><select id="un" name="unit">{% for u in ('Week', 'Module', 'Unit', 'Topic') %}<option {{ 'selected' if st.unit == u }}>{{ u }}</option>{% endfor %}</select>
 <label for="nn">How many</label><input type="number" id="nn" name="n" min="1" max="52" value="{{ cal.weeks }}" class="input-narrow">
@@ -29,24 +31,24 @@ Weighting is on <a href="/teacher/weights">Weighting</a>; quizzes on <a href="/t
 <p class="small">Teams: {{ teams|length }} · manage them on <a href="/teacher/teams">Teams</a>.</p>
 <p><button class="btn">Save structure</button></p></form>
 <h2 id="insights">Course insights</h2>
-<form method="post" action="/teacher/course/insights" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<form method="post" action="/teacher/course/insights" class="card" data-unsaved><input type="hidden" name="csrf" value="{{ csrf }}"><p class="unsaved small" hidden role="status">Unsaved changes in this section: press its Save button.</p>
 {% for k, label in insights %}<label for="i_{{ k }}">{{ label }}</label><textarea id="i_{{ k }}" name="{{ k }}" rows="{{ 6 if k in ('syllabus', 'co_po', 'schedule') else 3 }}">{{ ins.get(k, '') }}</textarea>{% endfor %}
 <p class="small muted">Plain text; blank lines start a new paragraph. Students read these on their Course page.</p>
 <p><button class="btn">Save insights</button></p></form>
 <h2 id="defaults">Defaults and AI</h2>
-<form method="post" action="/teacher/course/defaults" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<form method="post" action="/teacher/course/defaults" class="card" data-unsaved><input type="hidden" name="csrf" value="{{ csrf }}"><p class="unsaved small" hidden role="status">Unsaved changes in this section: press its Save button.</p>
 <label for="ga">Graded quiz attempts for new quizzes</label><select id="ga" name="graded_attempts"><option {{ 'selected' if d.graded_attempts == 1 }}>1</option><option {{ 'selected' if d.graded_attempts == 2 }}>2</option></select>
 <label for="lp">Default late penalty for new assignments (%)</label><input type="number" id="lp" name="late_penalty" min="0" max="100" value="{{ d.late_penalty }}" class="input-narrow">
 <fieldset><legend>AI in this course (within the admin's limits)</legend>
 {% if not admin_ai.enabled %}<p class="muted small">The admin has turned AI off for the whole site.</p>{% endif %}
 <p><b>AI help in this course</b></p>
 {% for k, label in ai_audiences %}<label class="plain"><input type="radio" name="ai_help" value="{{ k }}" {{ 'checked' if ai_audience == k }}> {{ label }}</label><br>{% endfor %}
-<p class="small muted">Off: no AI anywhere in this course. Teachers only: students see no assistant, no "Ask AI" and no ✨ buttons, and cannot reach any AI page. Teachers and students: as below.</p>
+<p class="small muted">Off: no AI anywhere in this course. Teachers only: students see no assistant, no "Ask AI" and no AI buttons, and cannot reach any AI page. Teachers and students: as below.</p>
 <details><summary>Advanced: the detailed AI switches</summary>
 {% for k, label in features.items() %}{% set allowed = admin_ai.features.get(k, True) %}<label class="plain"><input type="checkbox" name="f_{{ k }}" value="1" {{ 'checked' if ca.features.get(k, True) and allowed }} {{ 'disabled' if not allowed }}> {{ label }}{% if not allowed %} <span class="muted">(off by the admin)</span>{% endif %}</label><br>{% endfor %}</details></fieldset>
 <p><button class="btn">Save defaults and AI</button></p></form>
 <h2 id="features">What this course uses</h2>
-<form method="post" action="/teacher/course/features" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<form method="post" action="/teacher/course/features" class="card" data-unsaved><input type="hidden" name="csrf" value="{{ csrf }}"><p class="unsaved small" hidden role="status">Unsaved changes in this section: press its Save button.</p>
 <p class="small">Turn off what your course does not use. It disappears from the students' menus, dashboards and reminders; anything already written is kept and comes back if you turn it on again.</p>
 {% for k, label in feature_names.items() %}<label class="plain"><input type="checkbox" name="{{ k }}" value="1" {{ 'checked' if feats.get(k, True) }}> {{ label }}{% if feature_needs.get(k) %} <span class="small muted">(needs {{ feature_names[feature_needs[k]]|lower }})</span>{% endif %}</label><br>{% endfor %}
 <fieldset><legend>Discussions</legend>
@@ -79,7 +81,7 @@ Weighting is on <a href="/teacher/weights">Weighting</a>; quizzes on <a href="/t
 <p><button class="btn small">Save</button></p></form>
 
 <h2 id="attempts">Voided quiz attempts</h2>
-<form method="post" action="/teacher/course/attempts" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<form method="post" action="/teacher/course/attempts" class="card" data-unsaved><input type="hidden" name="csrf" value="{{ csrf }}"><p class="unsaved small" hidden role="status">Unsaved changes in this section: press its Save button.</p>
 <p class="small">What happens when a teacher voids a student's quiz attempt (on the attempt's page or from the quiz's attempt list). A voided attempt is never deleted, and every void is in the audit log.</p>
 <label class="plain"><input type="checkbox" name="void_excluded_from_grade" value="1" {{ 'checked' if ar.void_excluded_from_grade }}> A voided attempt does not count toward the grade (recommended)</label><br>
 <label class="plain"><input type="checkbox" name="void_counts_toward_limit" value="1" {{ 'checked' if ar.void_counts_toward_limit }}> A voided attempt still uses up one of the student's attempts</label><br>
@@ -89,7 +91,7 @@ Weighting is on <a href="/teacher/weights">Weighting</a>; quizzes on <a href="/t
 <p><button class="btn small">Save</button></p></form>
 
 <h2 id="digest">Daily digest</h2>
-<form method="post" action="/teacher/course/digest" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<form method="post" action="/teacher/course/digest" class="card" data-unsaved><input type="hidden" name="csrf" value="{{ csrf }}"><p class="unsaved small" hidden role="status">Unsaved changes in this section: press its Save button.</p>
 <label class="plain"><input type="checkbox" name="enabled" value="1" {{ 'checked' if dg.enabled }}> Send this course's daily digest</label>
 <label for="dt">Send time</label><input type="text" id="dt" name="time" value="{{ dg.time }}" pattern="[0-2][0-9]:[0-5][0-9]">
 <label for="dr">Recipients (comma separated)</label><input type="text" id="dr" name="recipients" value="{{ dg.recipients|join(', ') }}">

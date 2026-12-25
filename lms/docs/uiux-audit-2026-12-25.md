@@ -49,22 +49,22 @@ Releases 2.13.0-rc.1, 2.13.1-rc.1 and 2.13.2-rc.1. "Fixed" means changed, tested
 | F5 overdue badges on Week and Team | Fixed in 2.13.0 |
 | F6 graded work styled as an error | Fixed in 2.13.0: info callout, translated message |
 | F7 result first on a marked task | Fixed in 2.13.0: result section under the title; brief and rubric folded |
-| F8 touch targets | Planned 2.13.2 |
-| F9 Feedback tab and assistant button over content | Planned 2.13.2 |
-| F10 button vocabulary | Partly fixed in 2.13.0 (global `.linkbtn`, danger and secondary); the rest planned 2.13.2 |
-| F11 always-open reply forms | Planned 2.13.2 |
+| F8 touch targets | Fixed in 2.13.2: 44 px targets for buttons, fields, summaries and link buttons where the pointer is a finger (`pointer:coarse`); 40 px in the top bar |
+| F9 Feedback tab and assistant button over content | Fixed in 2.13.2: on phones Feedback is in the bottom bar's More menu and the assistant opens from ✦ in the top bar; neither floats over the page |
+| F10 button vocabulary | Fixed in 2.13.0 (global `.linkbtn`, danger and secondary) and 2.13.2 (one primary per dashboard, secondary Create buttons, Reply as a button) |
+| F11 always-open reply forms | Fixed in 2.13.2: "Reply" opens the form (a disclosure, no script) |
 | F12 status words and group labels | Fixed in 2.13.0: Timeline groups, filters and notes translated; a closed quiz reads "closed · not attempted" |
-| F13 My progress denominators and chart | Partly fixed in 2.13.1: one denominator ("2/2 due so far · 5 in total") and the "assignments and quizzes" sub-label; the chart changes planned 2.13.2 |
-| F14 empty Week sections | Planned 2.13.2 |
-| F15 team list after joining; empty `th` | Empty `th` fixed in 2.13.0; the collapsed team list planned 2.13.2 |
+| F13 My progress denominators and chart | Partly fixed in 2.13.1: one denominator ("2/2 due so far · 5 in total") and the "assignments and quizzes" sub-label. Not done: the chart's no-data markers, future weeks and series emphasis (a follow-up) |
+| F14 empty Week sections | Fixed in 2.13.2: one line when the week has no quiz, practice set or assignment; headings only over content |
+| F15 team list after joining; empty `th` | Fixed: empty `th` in 2.13.0; the team list folds once you are in a team in 2.13.2. Locked seats' swatch not changed |
 | F16 step state for screen readers | Fixed in 2.13.0 |
 | F17 demo bar select name (axe critical) | Fixed in 2.13.0 |
-| F18 email shown twice | Fixed in 2.13.0 (the "Copy link" button planned 2.13.2) |
-| F19 unexplained codes | Planned 2.13.2 |
-| F20 auth card position and fade-in | Planned 2.13.2 |
-| F21 decorative public patterns | Planned 2.13.2 |
-| F22 side bars and hero tiles | Planned 2.13.2 |
-| F23 typography and tabular numbers | Tabular numbers fixed in 2.13.1; one sans font planned 2.13.2 |
+| F18 email shown twice | Fixed in 2.13.0; "Copy link" for the calendar link in 2.13.2 |
+| F19 unexplained codes | Partly fixed in 2.13.2: rubric tags read "Course outcomes: CO2, CO6". "LO" codes inside teacher-written briefs are the teacher's text and were left as written |
+| F20 auth card position and fade-in | Fixed in 2.13.2: a fixed top offset on every sign-in page; no entrance animation |
+| F21 decorative public patterns | Fixed in 2.13.2: no eyebrow label, solid card (no glass), no looping border, sentence-case stat labels, no "Signing in from" line; the map stays |
+| F22 side bars and hero tiles | Fixed in 2.13.2: notes, explanations and announcements use a full hairline border and a tint; attendance reads "Attendance: 100%" |
+| F23 typography and tabular numbers | Fixed: tabular numbers in 2.13.1; one `--sans` token (Inter, Noto Sans Bengali, system) for body and chrome in 2.13.2, Georgia for headings |
 | F24 Team invite list | Fixed in 2.13.0: only classmates who can be invited; everyone else in a closed disclosure |
 
 **Teacher and admin pages**
@@ -78,26 +78,30 @@ Releases 2.13.0-rc.1, 2.13.1-rc.1 and 2.13.2-rc.1. "Fixed" means changed, tested
 | F5 one marking form | Fixed in 2.13.1: one form, marks pre-filled, `inputmode=decimal`, "Save changed marks" at top and bottom, only changed marks saved, bad values named; TA marks saved as provisional |
 | F6 counts and ordering | Fixed in 2.13.1: counts in the Grading headings, not marked (late first) then provisional, a state filter; a "To mark" column on Assignments; Attendance lowest first. The count on More was not added (the dashboard's "Needs you now" already counts waiting work) |
 | F7 phone tables | Fixed in 2.13.1: `table.stack` (one card per row, labelled cells) on Grading, Assignments, the task marking table, Students, Attendance, Quizzes, Courses and Audit; sticky first column on `.matrix`; `nowrap` on IDs and dates |
-| F8 destructive actions | Planned 2.13.2 |
-| F9 System warnings | Planned 2.13.2 |
-| F10 audit log readability | Planned 2.13.2 |
+| F8 destructive actions | Fixed in 2.13.2: a confirmation before Remove material, Remove slot, Archive term (now a secondary button) and Reset the calendar link |
+| F9 System warnings | Fixed in 2.13.2: a "Needs attention" warning box (no backups, disk 80%+, any unhealthy service) and a word badge on every health line ("asleep" is "idle", not green) |
+| F10 audit log readability | Fixed in 2.13.2: readable action names with the code beneath, people named and linked, details as key/value in a disclosure, an action list for the filter, a "failed or refused" badge |
 | F11 long tables | Fixed in 2.13.1: tabular numbers, right-aligned `.num`, sticky `thead` below the top bar, the duplicate username/email column merged on Teacher › Students. Sort links and a filter bar on Teacher › Students were not added |
 | F12 paging | Fixed in 2.13.1: Audit and People in pages of 100, "Showing 1–100 of N", filters kept |
 | F13 group-row tables | Fixed in 2.13.1: Quizzes and Courses are one table each with group rows; Edit sits with the actions; Lock and Unlock say what they do to screen readers |
-| F14 lists before create forms | Planned 2.13.2 |
-| F15 conditional fields | Planned 2.13.2 |
-| F16 course setup nav and unsaved notice | Planned 2.13.2 |
-| F17 floating widgets | Planned 2.13.2 |
-| F18 untranslated staff strings | Planned 2.13.2 |
-| F19 one primary button per dashboard | Planned 2.13.2 |
-| F20 grammar | Fixed in 2.13.0 ("1 team has", "1 student", "1 team meeting … has"); Notify radio spacing planned 2.13.2 |
+| F14 lists before create forms | Fixed in 2.13.2 on Assignments and Materials ("Add …" opens the form; the Create menu still opens it) |
+| F15 conditional fields | Fixed in 2.13.2: penalty %, team and student fields on a new assignment, file or link on Materials (CSS `:has()`); Notify's recipients unchanged |
+| F16 course setup nav and unsaved notice | Fixed in 2.13.2: sticky section links and an unsaved-changes notice per section, with a leave-page warning |
+| F17 floating widgets | Fixed in 2.13.2 (phones; see student F9) |
+| F18 untranslated staff strings | Partly fixed in 2.13.2: Terms field names are per row and wrapped in `_()`. Teacher and admin pages are still English (a known exception in the accessibility statement) |
+| F19 one primary button per dashboard | Fixed in 2.13.2: on both dashboards only the first "needs you" item is primary; Create buttons secondary; admin quick actions trimmed to four |
+| F20 grammar | Fixed in 2.13.0; radio choices spaced in 2.13.2 |
 | F21 empty `th` | Fixed in 2.13.0 (31 headers, sr-only "Actions") |
 | F22 heading order | Fixed in 2.13.0 ("Add …" headings are h2) |
 | F23 demo bar label | Fixed in 2.13.0 |
 | F24 ZIP links | Fixed in 2.13.0 (name starts with the visible "ZIP") |
-| F25 small details | Planned 2.13.2 |
+| F25 small details | Fixed in 2.13.2: SVG icons in place of ✨, 🔒, ⚠ and 👍/👎; the notification count in orange; Terms "Order" explained. Relative dates ("in 2 days") not added |
 
 **Checks for 2.13.0-rc.1:** tools/a11y_scan.py, 26 pages at 1280 and 375 px: 0 serious or critical. The 80-capture axe run: before, 24 critical (select-name), 20 minor and 4 moderate; after, only 2 serious on Assignments (the ZIP link names), fixed and then re-checked by the a11y_scan.py run above. Bangla captures at 390 px: student home, To do, Team and the sign-in page.
+
+**Checks for 2.13.2-rc.1:** 618 tests; tools/a11y_scan.py 0 serious or critical; the 80-capture axe run found nothing at any level.
+
+**Design system (2.13.2):** chrome colours are tokens (`--chrome-bg` and four more), with `--attn` (#B35200) only for counts of waiting work, `--radius` and a four-step spacing scale; one `--sans` font token.
 
 **Checks for 2.13.1-rc.1:** 607 tests; tools/a11y_scan.py 0 serious or critical; the 80-capture axe run found only 2 moderate (two pager landmarks with the same name on Audit), fixed by naming the bottom one.
 

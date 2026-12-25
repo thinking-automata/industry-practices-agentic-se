@@ -1046,7 +1046,11 @@ def audit_page(request: Request, action: str = '', actor: str = '', target: str 
     total = db.scalar(select(func.count()).select_from(q.order_by(None).subquery())) or 0
     pg = paginate(total, page)                                       # 2.13.1 (staff F12): pages of 100, newest first
     rows = list(db.scalars(q.offset(pg['start']).limit(pg['per'])))
-    return render(request, 'admin/audit.html', user=user, rows=rows, pg=pg, f=dict(action=action, actor=actor, target=target, since=since, until=until))
+    # 2.13.2 (F10): people named, not "user:2180"; the action list for the filter
+    ids = {int(r.target.split(':', 1)[1]) for r in rows if (r.target or '').startswith('user:') and r.target.split(':', 1)[1].isdigit()}
+    names = {u.id: u.full_name or u.username for u in db.scalars(select(User).where(User.id.in_(ids)))} if ids else {}
+    actions = sorted(a for a, in db.execute(select(AuditLog.action).distinct()).all())
+    return render(request, 'admin/audit.html', user=user, rows=rows, pg=pg, names=names, actions=actions, f=dict(action=action, actor=actor, target=target, since=since, until=until))
 
 
 @router.get('/audit.csv')

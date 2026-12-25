@@ -5,7 +5,7 @@
 {% set assist_scope = 'admin' %}{% include 'assist/_bar.html' %}
 <div class="grid two">
 <section class="card attention" data-tour="attention"><h2>Requires attention</h2>
-<ul class="todo">{% for n, text, url, action in ops.alerts %}<li>{% if n is not none %}<b>{{ n }}</b> {% endif %}{{ text }}. <a class="btn small" href="{{ url }}">{{ action }}</a></li>
+<ul class="todo needs">{% for n, text, url, action in ops.alerts %}<li>{% if n is not none %}<b class="attn">{{ n }}</b> {% endif %}{{ text }}. <a class="btn small" href="{{ url }}">{{ action }}</a></li>
 {% else %}<li class="muted">No operational issues right now.</li>{% endfor %}</ul></section>
 <section class="card" data-tour="overview"><h2>Institution overview</h2>
 <div class="stats">
@@ -17,8 +17,9 @@
 <div class="stat"><b>{{ 'On' if ai_ok else 'Off' }}</b><a href="/admin/ai">local AI</a></div>
 </div></section></div>
 <section data-tour="quick"><h2>Quick actions</h2>
-<p class="row quick"><a class="btn small" href="/admin/people">Manage users and roles</a> <a class="btn small" href="/admin/courses">Manage courses and faculty</a> <a class="btn small" href="/admin/terms">Academic terms</a> <a class="btn small" href="/admin/bulk">Enrol from a spreadsheet</a>
-<a class="btn small secondary" href="/admin/email">Email delivery</a> <a class="btn small secondary" href="/admin/system">System and backups</a> <a class="btn small secondary" href="/admin/audit">Audit history</a> <a class="btn small secondary" href="/admin/access">Sign-up and access</a> <a class="btn small secondary" href="/courses">My courses</a>{% if demo_centre %} <a class="btn small" href="/admin/demo">Demo Experience Centre</a>{% endif %}</p></section>
+{# 2.13.2 (F19): four quick actions; the rest are a quiet line of links (all are also in the tabs) #}
+<p class="row quick"><a class="btn small secondary" href="/admin/people">Manage users and roles</a> <a class="btn small secondary" href="/admin/courses">Manage courses and faculty</a> <a class="btn small secondary" href="/admin/bulk">Enrol from a spreadsheet</a> <a class="btn small secondary" href="/admin/system">System and backups</a></p>
+<p class="small">Also: <a href="/admin/terms">Academic terms</a> · <a href="/admin/email">Email delivery</a> · <a href="/admin/audit">Audit history</a> · <a href="/admin/access">Sign-up and access</a> · <a href="/courses">My courses</a>{% if demo_centre %} · <a href="/admin/demo">Demo Experience Centre</a>{% endif %}</p></section>
 <section><h2>Recent administrative activity</h2>
 {% if recent %}<table><tr><th>When</th><th>Who</th><th>What</th><th>Target</th></tr>{% for a in recent %}<tr><td class="small">{{ a.at|dt }}</td><td>{{ a.actor.full_name if a.actor else 'system' }}</td><td>{{ a.action|replace('_', ' ') }}</td><td class="small muted">{{ a.target or '' }}</td></tr>{% endfor %}</table>
 <p class="small"><a href="/admin/audit">The full audit log</a></p>{% else %}<p class="muted">No administrative actions yet.</p>{% endif %}</section>

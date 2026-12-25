@@ -11,7 +11,7 @@
 <form method="post" action="/admin/notify/{{ n.id }}/send" class="card danger-zone"><input type="hidden" name="csrf" value="{{ csrf }}">
 <label for="n_confirm">Type <b>{{ users|length }}</b> to confirm the number of recipients</label><input id="n_confirm" name="confirm" inputmode="numeric" autocomplete="off" required>
 <p><button class="btn">Send to {{ users|length }} recipient{{ 's' if users|length != 1 }}</button> <a class="btn secondary" href="/admin/notify?edit={{ n.id }}">Edit</a></p></form>
-<form method="post" action="/admin/notify/{{ n.id }}/bangla"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small ai">✨ Bangla draft</button> <span class="small muted">Your own free AI ($0) rewrites it in Bangla with English key terms, as a draft only.</span></form>
+<form method="post" action="/admin/notify/{{ n.id }}/bangla"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small ai">{{ icon('spark') }} Bangla draft</button> <span class="small muted">Your own free AI ($0) rewrites it in Bangla with English key terms, as a draft only.</span></form>
 {% if n.ai_draft %}<div class="note"><b>Bangla draft</b> ({{ n.ai_draft.model }}; not used yet)<p><b>{{ n.ai_draft.title }}</b></p><p class="pre">{{ n.ai_draft.body }}</p>
 <form method="post" action="/admin/notify/{{ n.id }}/use-draft"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Use this draft as the message</button></form></div>{% endif %}
 </section>

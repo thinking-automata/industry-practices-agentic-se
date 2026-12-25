@@ -84,7 +84,7 @@
 </nav>
 {% set bottom = tabs[:4] %}{% set bottom_urls = bottom|map(attribute=0)|list %}
 <nav class="bottombar" aria-label="{{ _('Main (phone)') }}">{% for h, l, m in bottom %}<a href="{{ h }}"{% if path == h or (m and path.startswith(m)) %} aria-current="page"{% endif %}>{{ l }}</a>{% endfor %}
-  <details class="tb-dd bb-more"><summary>{{ _('More') }}</summary><div class="tb-menu tb-menu-up" role="menu"><a role="menuitem" href="/help">{{ _('Help') }}</a>
+  <details class="tb-dd bb-more"><summary>{{ _('More') }}</summary><div class="tb-menu tb-menu-up" role="menu"><a role="menuitem" href="/help">{{ _('Help') }}</a><button type="button" role="menuitem" data-fb-open hidden>{{ _('Feedback about this page') }}</button>
   {% if tabs|length > 4 %}<p class="tb-mh" aria-hidden="true">{{ _('Main') }}</p>{% for h, l, m in tabs[4:] %}<a role="menuitem" href="{{ h }}">{{ l }}</a>{% endfor %}{% endif %}
   {% for g, items in more %}{% if items %}<p class="tb-mh" aria-hidden="true">{{ g }}</p>{% for h, l, m in items %}<a role="menuitem" href="{{ h }}">{{ l }}</a>{% endfor %}{% endif %}{% endfor %}</div></details></nav>{% endif %}
 {% endif %}

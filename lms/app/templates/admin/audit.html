@@ -2,13 +2,16 @@
 {% from '_macros.html' import pager %}{% block content %}
 <h1>Audit log</h1>
 <form method="get" action="/admin/audit" class="filters card">
-<label>Action<br><input type="text" name="action" value="{{ f.action }}"></label><label>Who<br><input type="text" name="actor" value="{{ f.actor }}"></label>
+<label>Action<br><input type="text" name="action" value="{{ f.action }}" list="actions"></label><datalist id="actions">{% for a in actions %}<option value="{{ a }}">{{ a.replace('_', ' ')|capitalize }}</option>{% endfor %}</datalist><label>Who<br><input type="text" name="actor" value="{{ f.actor }}"></label>
 <label>Target<br><input type="text" name="target" value="{{ f.target }}"></label><label>From<br><input type="date" name="since" value="{{ f.since }}"></label>
 <label>To<br><input type="date" name="until" value="{{ f.until }}"></label><button class="btn small">Filter</button>
 <a class="small" href="/admin/audit.csv?action={{ f.action|urlencode }}&actor={{ f.actor|urlencode }}&target={{ f.target|urlencode }}&since={{ f.since }}&until={{ f.until }}">Download CSV</a></form>
 {{ pager(pg, request) }}
 <table class="stack"><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Details</th><th scope="col">From</th></tr></thead><tbody>
-{% for r in rows %}<tr><td class="small">{{ r.at|dt }}</td><td>{{ r.actor.username if r.actor else 'system' }}</td><td>{{ r.action }}</td><td class="small">{{ r.target or '' }}</td><td class="small">{{ r.detail|tojson if r.detail else '' }}</td><td class="small">{{ r.ip or '' }}</td></tr>
+{% for r in rows %}{% set failed = 'fail' in r.action or 'refused' in r.action or 'locked' in r.action or 'denied' in r.action %}<tr><td data-label="When" class="small nowrap">{{ r.at|dt }}</td><td data-label="Who">{{ r.actor.full_name or r.actor.username if r.actor else 'system' }}</td>
+<td data-label="Action">{{ r.action.replace('_', ' ')|capitalize }}{% if failed %} <span class="badge bad">failed or refused</span>{% endif %}<br><code class="small muted">{{ r.action }}</code></td>
+<td data-label="Target" class="small">{% set tg = r.target or '' %}{% if tg.startswith('user:') and tg[5:]|int in names %}<a href="/admin/people/{{ tg[5:] }}">{{ names[tg[5:]|int] }}</a>{% else %}{{ tg }}{% endif %}</td>
+<td data-label="Details" class="small">{% if r.detail is mapping and r.detail %}<details><summary>{{ r.detail|length }} detail{{ 's' if r.detail|length != 1 }}</summary><dl class="kvl">{% for k, v in r.detail.items() %}<dt>{{ k.replace('_', ' ') }}</dt><dd>{{ v }}</dd>{% endfor %}</dl></details>{% elif r.detail %}{{ r.detail|tojson }}{% endif %}</td><td data-label="From" class="small">{{ r.ip or '' }}</td></tr>
 {% else %}<tr><td colspan="6" class="muted">Nothing matches.</td></tr>{% endfor %}</tbody></table>
 {{ pager(pg, request, 'Pages, bottom') }}<p class="muted small">Newest first. The CSV has every match.</p>
 {% endblock %}

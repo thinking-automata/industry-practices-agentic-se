@@ -49,8 +49,10 @@
 {% if answered %}<h3>{{ _('Answered recently') }}</h3><ul class="plain">{% for i in answered %}<li>{{ i.to_user.full_name }}: {{ {'accepted': 'accepted', 'declined': 'declined', 'cancelled': 'withdrawn', 'expired': 'expired'}.get(i.status, i.status) }} <span class="small muted">{{ i.answered_at|dt }}</span></li>{% endfor %}</ul>{% endif %}
 </section>{% endif %}
 
-<section id="allteams"><h2>{{ _('All teams in this course') }}</h2>
-{% set interactive = False %}{% include 'student/_matrix.html' %}</section>
+{# 2.13.2 (F15): once you are in a team, the full team list is folded #}
+{% if team %}<details class="card" id="allteams"><summary><b>{{ _('All teams in this course') }}</b></summary>
+{% set interactive = False %}{% include 'student/_matrix.html' %}</details>{% else %}<section id="allteams"><h2>{{ _('All teams in this course') }}</h2>
+{% set interactive = False %}{% include 'student/_matrix.html' %}</section>{% endif %}
 <script src="{{ asset('teams.js') }}"></script>
 
 {% if feature('github') %}<details class="card"><summary>{{ _('Team repository (for the software work)') }}</summary>

@@ -12,11 +12,11 @@
    Class overview; the storage figure is in Admin > System; analytics, students, teams and reflections are tabs. #}
 <div class="grid two">
 <section class="card attention" data-tour="attention"><h2>Needs you now</h2>
-<ul class="todo">
-{% if pending_attempts or pending_subs %}<li><b>{{ pending_attempts + pending_subs }}</b> to mark{% if pending_attempts %}: {{ pending_attempts }} quiz script{{ 's' if pending_attempts != 1 }} with written answers{% endif %}{% if pending_subs %}{{ ',' if pending_attempts else ':' }} {{ pending_subs }} assignment submission{{ 's' if pending_subs != 1 }}{% endif %}. Students see no result until then. <a class="btn small" href="/teacher/grading">Mark</a></li>{% endif %}
-{% if questions %}<li><b>{{ questions }}</b> student question{{ 's' if questions != 1 }} without an answer. <a class="btn small" href="/discussions?kind=question&amp;open=1">Answer</a></li>{% endif %}
-{% if no_team %}<li><b>{{ no_team }}</b> student{{ 's' if no_team != 1 }} without a team while team formation is in use. <a class="btn small" href="/teacher/message?group=noteam">Message these students</a></li>{% endif %}
-{% for n, text, url, action in attention %}<li><b>{{ n }}</b> {{ text }}. <a class="btn small" href="{{ url }}">{{ action }}</a></li>{% endfor %}
+<ul class="todo needs">
+{% if pending_attempts or pending_subs %}<li><b class="attn">{{ pending_attempts + pending_subs }}</b> to mark{% if pending_attempts %}: {{ pending_attempts }} quiz script{{ 's' if pending_attempts != 1 }} with written answers{% endif %}{% if pending_subs %}{{ ',' if pending_attempts else ':' }} {{ pending_subs }} assignment submission{{ 's' if pending_subs != 1 }}{% endif %}. Students see no result until then. <a class="btn small" href="/teacher/grading">Mark</a></li>{% endif %}
+{% if questions %}<li><b class="attn">{{ questions }}</b> student question{{ 's' if questions != 1 }} without an answer. <a class="btn small" href="/discussions?kind=question&amp;open=1">Answer</a></li>{% endif %}
+{% if no_team %}<li><b class="attn">{{ no_team }}</b> student{{ 's' if no_team != 1 }} without a team while team formation is in use. <a class="btn small" href="/teacher/message?group=noteam">Message these students</a></li>{% endif %}
+{% for n, text, url, action in attention %}<li><b class="attn">{{ n }}</b> {{ text }}. <a class="btn small" href="{{ url }}">{{ action }}</a></li>{% endfor %}
 {% if not (pending_attempts or pending_subs or questions or no_team or attention) %}<li class="muted">Nothing is waiting for you.</li>{% endif %}
 </ul></section>
 <section class="card" data-tour="week"><h2>This week</h2>
@@ -25,6 +25,6 @@
 <p class="small"><a href="/teacher/overview">Class overview: quizzes and every student, week by week</a></p></section>
 </div>
 <section data-tour="quick"><h2>Create</h2>
-{% if user.is_staff and not course.read_only %}<p class="row quick"><a class="btn small" href="/teacher/tasks#new">New assignment</a> <a class="btn small" href="/teacher/author/new">Write a quiz</a> <a class="btn small" href="/teacher/announcements">Post an announcement</a> <a class="btn small" href="/materials">Add learning material</a></p>
+{% if user.is_staff and not course.read_only %}<p class="row quick"><a class="btn small secondary" href="/teacher/tasks#new">New assignment</a> <a class="btn small secondary" href="/teacher/author/new">Write a quiz</a> <a class="btn small secondary" href="/teacher/announcements">Post an announcement</a> <a class="btn small secondary" href="/materials">Add learning material</a></p>
 {% elif not user.is_staff %}<p class="small muted">You are a teaching assistant here: you can read everything and mark work; changes are made by the faculty.</p>{% else %}<p class="small muted">This course belongs to a past term: read-only.</p>{% endif %}</section>
 {% endblock %}

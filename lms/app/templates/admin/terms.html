@@ -2,15 +2,15 @@
 {% block content %}
 <h1>Terms</h1>
 <p class="muted">Every course offering belongs to one term. Students see their courses grouped as current, past and upcoming by these dates. Archiving a term makes all its courses read-only; nothing is deleted.</p>
-<table><tr><th>Name</th><th>Start</th><th>End · marking until</th><th>Order</th><th>Courses</th><th>Phase</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
+<table><tr><th>Name</th><th>Start</th><th>End · marking until</th><th><abbr title="Lower numbers are listed first in course lists">Order</abbr></th><th>Courses</th><th>Phase</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for t in terms %}<tr>
 <td colspan="4"><form method="post" action="/admin/terms/{{ t.id }}" class="row-form"><input type="hidden" name="csrf" value="{{ csrf }}">
-<input type="text" name="name" value="{{ t.name }}" aria-label="Name" size="14"> <input type="date" name="start" value="{{ t.start or '' }}" aria-label="Start">
-<input type="date" name="end" value="{{ t.end or '' }}" aria-label="End"> <input type="date" name="grading_until" value="{{ t.grading_until or '' }}" aria-label="Marking open until" title="Marking open until (empty: end + 14 days)"> <input type="number" name="position" value="{{ t.position }}" aria-label="Order" class="input-narrow">
+<input type="text" name="name" value="{{ t.name }}" aria-label="{{ _('Name') }}: {{ t.name }}" size="14"> <input type="date" name="start" value="{{ t.start or '' }}" aria-label="{{ _('Start') }}: {{ t.name }}">
+<input type="date" name="end" value="{{ t.end or '' }}" aria-label="{{ _('End') }}: {{ t.name }}"> <input type="date" name="grading_until" value="{{ t.grading_until or '' }}" aria-label="{{ _('Marking open until') }}: {{ t.name }}" title="Marking open until (empty: end + 14 days)"> <input type="number" name="position" value="{{ t.position }}" aria-label="{{ _('Order') }}: {{ t.name }}" class="input-narrow">
 <button class="btn small">Save</button></form></td>
 <td><a href="/admin/courses?term={{ t.id }}">{{ n.get(t.id, 0) }}</a></td><td>{{ t.phase() }}</td>
 <td><form method="post" action="/admin/terms/{{ t.id }}/archive" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}">
-{% if t.archived %}<button class="btn small">Open again</button>{% else %}<input type="hidden" name="archived" value="1"><button class="btn small">Archive</button>{% endif %}</form></td></tr>
+{% if t.archived %}<button class="btn small">Open again</button>{% else %}<input type="hidden" name="archived" value="1"><button class="btn small secondary" data-confirm="Archive {{ t.name }}? Its courses become read-only.">Archive<span class="sr-only"> {{ t.name }}</span></button>{% endif %}</form></td></tr>
 {% endfor %}</table>
 <h2>Add a term</h2>
 <form method="post" action="/admin/terms"><input type="hidden" name="csrf" value="{{ csrf }}">

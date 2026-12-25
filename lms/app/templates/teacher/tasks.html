@@ -8,17 +8,19 @@
 <td data-label="To mark" class="num">{% if to_mark.get(t.id) %}<a href="/teacher/task/{{ t.id }}#marks" class="attn">{{ to_mark[t.id] }}</a>{% else %}0{% endif %}</td><td data-label=""><a href="/teacher/task/{{ t.id }}/submissions.zip">ZIP<span class="sr-only"> {{ _('of all submissions for') }} {{ t.title }}</span></a></td></tr>{% endfor %}
 </tbody></table>{% else %}<p class="muted">No assignments yet.</p>{% endif %}
 
-<h2>Assign a new assignment</h2>
+{# 2.13.2 (F14): the list first; the create form opens from "Add an assignment" (the Create menu opens it too) #}
+<details class="addform" id="new"><summary class="btn">Add an assignment</summary>
+<h2 class="h3">Assign a new assignment</h2>
 <form method="post" action="/teacher/tasks"><input type="hidden" name="csrf" value="{{ csrf }}">
 <div class="grid">
 <div><label for="f_title">Title</label><input id="f_title" type="text" name="title" required maxlength="300">
 <label for="f_week">Week</label><select id="f_week" name="week"><option value="">No week</option>{% for w in units() %}<option value="{{ w }}">{{ unit(w) }}</option>{% endfor %}</select>
 <label for="f_target">Assign to</label><select id="f_target" name="target"><option value="all">Everyone</option><option value="team">One team</option><option value="student">One student</option></select>
-<label for="f_team">Team (if one team)</label><input id="f_team" type="text" name="team" list="teams"><datalist id="teams">{% for t in teams %}<option value="{{ t }}">{% endfor %}</datalist>
-<label for="f_student">Student username or ID (if one student)</label><input id="f_student" type="text" name="student"></div>
+<div class="cond cond-team"><label for="f_team">Team</label><input id="f_team" type="text" name="team" list="teams"><datalist id="teams">{% for t in teams %}<option value="{{ t }}">{% endfor %}</datalist></div>
+<div class="cond cond-student"><label for="f_student">Student username or ID</label><input id="f_student" type="text" name="student"></div></div>
 <div><label for="f_due_at">Due (Bangladesh time)</label><input id="f_due_at" type="datetime-local" name="due_at">
 <label for="f_late_policy">Late work</label><select id="f_late_policy" name="late_policy"><option value="allow">Accept, mark as late</option><option value="penalty">Accept with a penalty</option><option value="block">Do not accept</option></select>
-<label for="f_late_penalty">Penalty % (if penalty)</label><input id="f_late_penalty" type="number" name="late_penalty" value="{{ late_default }}" min="0" max="100">
+<div class="cond cond-penalty"><label for="f_late_penalty">Penalty %</label><input id="f_late_penalty" type="number" name="late_penalty" value="{{ late_default }}" min="0" max="100"></div>
 <label for="f_max_points">Out of (marks)</label><input id="f_max_points" type="number" name="max_points" value="10" min="0" step="0.5">
 <label class="plain"><input type="checkbox" name="allow_files" value="1" checked> Students may attach files (up to {{ max_files }}, {{ max_mb }} MB each)</label>
 <label for="f_category">Counts towards (course weighting)</label><select id="f_category" name="category">{% for k, label in categories %}<option value="{{ k }}" {{ 'selected' if k == 'other' }}>{{ label }}</option>{% endfor %}</select></div>
@@ -32,5 +34,5 @@
 <label class="plain"><input type="radio" name="ai_mode" value="draft" checked> AI score is a draft; a teacher confirms it (recommended)</label><br>
 <label class="plain"><input type="radio" name="ai_mode" value="final"> AI score is final (a teacher can still change it); only a model that passed the rubric calibration writes final marks, any other gives a draft</label>
 {% if not ai_ok %}<p class="muted small">The local AI is not configured on this server yet.</p>{% endif %}</fieldset>
-<p><button class="btn">Assign assignment</button></p></form>
+<p><button class="btn">Assign assignment</button></p></form></details>
 {% endblock %}

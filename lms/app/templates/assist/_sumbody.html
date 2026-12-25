@@ -15,7 +15,7 @@
 <b>{{ x.title }}</b> <span class="muted small">{{ x.course }}{% if x.status %} · {{ x.status }}{% endif %}</span><br>
 <span class="small">{% if x.due %}Due {{ x.due|dt }} · {% endif %}estimate {{ E.human_range(*x.est_range) }}{% if x.weight %} · {{ x.weight }}{% endif %}</span><br>
 <span class="small muted">Why: {{ x.why }}</span>
-{% if ai and ai.ok %}{% for it in ai.data['items'] if it.taskId == aid %}<br><span class="small aitext">✨ {{ it.explanation }}</span>{% endfor %}{% endif %}
+{% if ai and ai.ok %}{% for it in ai.data['items'] if it.taskId == aid %}<br><span class="small aitext">{{ icon('spark') }} {{ it.explanation }}</span>{% endfor %}{% endif %}
 <br><a class="btn small secondary" href="{{ x.url }}">Open</a></li>
 {% else %}<li>Nothing needs your attention right now.</li>{% endfor %}
 </ol>
@@ -25,6 +25,6 @@
 {% if s.minutes is defined and s.minutes %}<p class="muted">Estimated review workload: {{ E.human_range(s.minutes, s.minutes + s.minutes // 3) }}.</p>{% endif %}
 <ul class="prio">{% for p, text, url in s['items'] %}{% set aid = 'I' ~ loop.index %}
 <li class="p-{{ p|lower }}"><span class="badge p-{{ p|lower }}">{{ p|title }}</span> {{ text }}
-{% if ai and ai.ok %}{% for it in ai.data['items'] if it.taskId == aid %}<br><span class="small aitext">✨ {{ it.explanation }}</span>{% endfor %}{% endif %}
+{% if ai and ai.ok %}{% for it in ai.data['items'] if it.taskId == aid %}<br><span class="small aitext">{{ icon('spark') }} {{ it.explanation }}</span>{% endfor %}{% endif %}
 <a href="{{ url }}">Open</a></li>{% endfor %}</ul>
 {% endif %}

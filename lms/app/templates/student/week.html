@@ -13,7 +13,9 @@
 {% if r.required %}<span class="badge open">{{ _('Required') }}</span>{% else %}<span class="badge">{{ _('Optional') }}</span>{% endif %}{% if k in res_done %} <span class="badge ok">{{ _('Done') }}</span>{% endif %}
 <form class="inline" method="post" action="/student/week/{{ week }}/mark"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="key" value="{{ k }}">{% if k in res_done %}<input type="hidden" name="undo" value="1">{% endif %}<button class="linkbtn small">{{ _('Mark as not done') if k in res_done else _('Mark as done') }}</button></form></li>{% endfor %}</ul></section>{% endif %}
 {% if more %}<details class="card"><summary>{{ _('More about this week (details, homework, streams, slides)') }}</summary><ul>{% for x in more %}<li><a href="{{ x.url }}">{{ x.label }}</a></li>{% endfor %}</ul></details>{% endif %}
-<h2>{{ _('Graded quiz') }}</h2>
+{# 2.13.2 (F14): empty sections fold into one line; a heading appears only when the week has something under it #}
+{% if not graded and not practice and not tasks %}<p class="muted">{{ _('No quiz, practice set or assignment this week.') }}</p>{% endif %}
+{% if graded %}<h2>{{ _('Graded quiz') }}</h2>
 {% for r in graded %}
 <div class="card"><h3>{{ r.quiz.title }}</h3>
 {{ badge(r.state) }} {{ _('· attempts used') }} {{ r.used }} {{ _('of') }} {{ r.allowed }}{% if r.quiz.closes_at %} {{ _('· closes') }} {{ r.quiz.closes_at|dt }}{% endif %}
@@ -22,7 +24,8 @@
 </div>
 {% else %}<p class="muted">{{ _('No graded quiz for this week yet.') }}</p>{% endfor %}
 
-<h2>{{ _('Practice sets') }}</h2>
+{% endif %}
+{% if practice %}<h2>{{ _('Practice sets') }}</h2>
 <p class="muted small">{{ _('Practice as often as you like, up to the limit per set. Practice does not count towards your grade.') }}</p>
 <div class="grid">
 {% for r in practice %}
@@ -35,9 +38,11 @@
 {% else %}<p class="muted">{{ _('No practice sets for this week yet.') }}</p>{% endfor %}
 </div>
 
-<h2>{{ _('Assignments') }}</h2>
+{% endif %}
+{% if tasks %}<h2>{{ _('Assignments') }}</h2>
 {% if tasks %}<ul>{% for t in tasks %}<li><a href="/student/task/{{ t.id }}">{{ t.title }}</a>{% if t.due_at %} {{ _('· due') }} {{ t.due_at|dt }}{% endif %} · {{ _('submitted') if t.id in subs else _('not submitted') }}{% if overdue(t.due_at, t.id in subs) %} <span class="badge late">{{ _('overdue') }}</span>{% endif %}</li>{% endfor %}</ul>
 {% else %}<p class="muted">{{ _('No assignments for this week.') }}</p>{% endif %}
 
+{% endif %}
 {% if feedback %}<h2>{{ _('Feedback this week') }}</h2>{% for f in feedback %}<div class="card prewrap">{{ f.text }}<div class="muted small">{{ f.author.full_name if f.author else '' }} · {{ f.created_at|dt }}</div></div>{% endfor %}{% endif %}
 {% endblock %}

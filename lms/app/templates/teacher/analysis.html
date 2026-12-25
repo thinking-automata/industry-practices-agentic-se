@@ -26,7 +26,7 @@
 <section class="an-view" aria-labelledby="an-title">
 <h2 id="an-title">{{ V.label }}{% if V.title_note %} <span class="muted">· {{ V.title_note }}</span>{% endif %}</h2>
 <p class="muted small">{{ V.scope }} · <a href="/teacher/analysis.csv?{{ A.query }}">Download this view (CSV)</a></p>
-{% if user.is_staff %}<form method="post" action="/assistant/explain" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="query" value="{{ A.query }}"><button class="btn small ai">✨ Explain these results</button></form>{% endif %}
+{% if user.is_staff %}<form method="post" action="/assistant/explain" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="query" value="{{ A.query }}"><button class="btn small ai">{{ icon('spark') }} Explain these results</button></form>{% endif %}
 
 {% if V.kpis %}<dl class="an-kpis">{% for k in V.kpis %}<div class="an-kpi"><dt>{{ k.label }}</dt><dd class="an-num">{{ k.value }}</dd>{% if k.note %}<dd class="muted small">{{ k.note }}</dd>{% endif %}</div>{% endfor %}</dl>{% endif %}
 

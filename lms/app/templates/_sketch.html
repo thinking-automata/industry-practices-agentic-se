@@ -1,9 +1,8 @@
-{# Sign-in backdrop (login, sign-up, forgot and reset): a live pencil sketch of Bangladesh drawn by /static/login-sketch.js.
-   Decorative except the "Across the country" card, which the script places only where there is room (2.3.1). #}
+{# 2.13.2 (F21): no eyebrow label and no "Signing in from" line. Sign-in backdrop (login, sign-up, forgot and reset): a live pencil sketch of Bangladesh drawn by /static/login-sketch.js.
+   Decorative except the "Eight divisions" card, which the script places only where there is room (2.3.1). #}
 <canvas id="sketch" class="sketch" aria-hidden="true"></canvas><canvas id="fx" class="sketch fx" aria-hidden="true"></canvas><div class="grain" aria-hidden="true"></div>
 <aside class="bdcard" id="bdcard" aria-labelledby="bd-h" hidden>
 <div class="bdduo" aria-hidden="true"><span class="bddisc bdflag"></span><span class="bddisc bdlogo"></span></div>
-<p class="bdkicker">Across the country</p>
 <h2 id="bd-h">Eight divisions, one country</h2>
 <p class="bdlead" aria-live="polite"></p>
 <dl class="bdstats"></dl>
@@ -11,5 +10,4 @@
 <div class="bdbar" role="group" aria-label="Choose a division"></div>
 <p class="bdsrc">BANBEIS, Bangladesh Education Statistics 2025 (primary: DPE APSS 2024); private universities by division: UGC Annual Report 2022</p>
 </aside>
-<p class="where" id="where" aria-hidden="true"></p>
 <script src="{{ asset('login-sketch.js') }}" defer></script>

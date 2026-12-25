@@ -5,7 +5,7 @@
 <p><b>Built-in academic assistant</b> <span class="badge ok">Active</span><br><span class="small muted">Tasks, deadlines, priorities, workload, summaries and the study planner. No AI, no outside service, no cost.</span></p>
 <p><b>Personal AI provider</b> {% if c and c.enabled and c.model %}<span class="badge ok">On</span>{% elif c %}<span class="badge">Connected, off</span>{% else %}<span class="badge">Not connected</span>{% endif %}
 {% if c %}<br><span class="small">{{ dict(providers).get(c.provider, c.provider) }} · key {{ c.key_hint }}{% if c.model %} · model {{ 'Automatic' if c.model == 'auto' else c.model }}{% endif %} · status {{ c.status }}{% if c.last_error %} · {{ c.last_error }}{% endif %}</span>{% endif %}</p>
-<p class="small">🔒 <b>Strict zero-cost mode: on</b> (cannot be switched off). Only models the provider lists at $0 for every price item are used, checked before each request; nothing falls back to a paid model; a reported charge switches your AI off. Paid model fallback: <b>disabled</b>. Requests today: {{ n_today }}.
+<p class="small">{{ icon('lock') }} <b>Strict zero-cost mode: on</b> (cannot be switched off). Only models the provider lists at $0 for every price item are used, checked before each request; nothing falls back to a paid model; a reported charge switches your AI off. Paid model fallback: <b>disabled</b>. Requests today: {{ n_today }}.
 {% if c and c.price and c.price.quota and c.price.quota.free_daily_remaining is not none %} Free requests left today (reported by the provider): {{ c.price.quota.free_daily_remaining }}.{% else %} Remaining provider allowance unavailable.{% endif %}
 <a href="/assistant/usage">My AI usage</a></p>
 </section>
@@ -39,7 +39,7 @@
 <label for="lang">Response language</label><select id="lang" name="language">{% for k, label in langs %}<option value="{{ k }}" {{ 'selected' if c.language == k }}>{{ label }}</option>{% endfor %}</select>
 <fieldset><legend>Available AI features</legend>{% for k, label in features %}<label class="check"><input type="checkbox" name="f_{{ k }}" value="1" {{ 'checked' if (c.features or {}).get(k, k != 'drafts') }}> {{ label }}</label>{% endfor %}</fieldset>
 <label class="check"><input type="checkbox" name="enabled" value="1" {{ 'checked' if c.enabled }}> Use my AI when I click an AI button</label>
-<p class="small muted">Nothing runs on its own: the AI is asked only when you press a ✨ button. A summary is reused until your records change.</p>
+<p class="small muted">Nothing runs on its own: the AI is asked only when you press one of its AI buttons. A summary is reused until your records change.</p>
 <p><button class="btn ai">Save</button></p></form>
 <div class="row"><form method="post" action="/assistant/settings/test" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn secondary">Test connection</button></form>
 <form method="post" action="/assistant/settings/disconnect" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn secondary">Disconnect and delete my key</button></form></div>
