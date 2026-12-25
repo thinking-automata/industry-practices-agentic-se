@@ -32,10 +32,14 @@ Turning it on signs you out on every other device.
 
 The second step must follow the password within 5 minutes. Each code works once. A wrong code makes the next try wait a little longer (5 seconds, then 10, up to 60).
 
+From 2.12.17 there is also a hard limit. After **5 wrong codes in a row** you must type your password again. After **20 in a row** the second step is **locked for 24 hours**, and you and the owner admin get an email. An administrator can open it earlier with **Unlock login** on your Admin › People page, or reset two-step sign-in.
+
+You also get an email whenever two-step sign-in is turned on, off or reset, when new recovery codes are made, and when your password is changed or reset.
+
 ## If your phone is lost or not with you
 
 - **Use a recovery code.** On the second step page, type one of your recovery codes (`abcde-fghjk`) instead of the code. Each works once. After using one, make new codes under My account › Two-step sign-in. This needs your password and a code.
-- **Phone and codes both lost.** Ask an administrator. Under Admin › People › (the person) › Two-step sign-in, they press **Reset two-step sign-in**. This needs their password, a typed confirmation and a fresh code from their own app. The reset signs you out everywhere, and you set it up again at your next sign-in.
+- **Phone and codes both lost.** Ask an administrator. Under Admin › People › (the person) › Two-step sign-in, they press **Reset two-step sign-in**. This needs their password, a typed confirmation and a fresh code from their own app. Only the owner admin can reset the owner's. The reset signs you out everywhere, and you set it up again at your next sign-in.
 - **The only administrator is locked out.** This is the break-glass step, for the server operator only. On the server, run:
 
   ```sh
@@ -48,13 +52,15 @@ The second step must follow the password within 5 minutes. Each code works once.
 
 - **Dangerous actions.** Archive, rollover, role change, delete, void, model switch and backup download now also ask for a fresh code from your app.
 - **Turning it off.** Administrators and faculty cannot turn it off. Others can, with their password and a code.
-- **Audit log.** Two-step events are recorded: `login_password_ok`, `login` (with `mfa: totp/recovery`), `mfa_failed`, `mfa_throttled`, `mfa_enabled`, `mfa_disabled`, `mfa_recovery_regenerated`, `mfa_reset`, `mfa_reset_cli`.
+- **Resetting a staff password** (2.12.17). For an admin, faculty member, TA or anyone with two-step sign-in, a password reset also needs your password, `RESET <username>` and a code.
+- **Audit log.** Two-step events are recorded: `login_password_ok`, `login` (with `mfa: totp/recovery`), `mfa_failed` (with the count), `mfa_throttled`, `mfa_locked`, `mfa_locked_refused`, `mfa_secret_unreadable`, `mfa_enabled`, `mfa_disabled`, `mfa_recovery_regenerated`, `mfa_reset`, `mfa_reset_cli`, `keys_rotated_cli`.
 
 ## How it works
 
-- **The secret.** It is sealed with the server's key-encryption key (`AI_KEY_KEK`, the same key as the AI key vault) and bound to the account's id. Without the key, nothing can be enrolled (the LMS fails closed).
+- **The secret.** It is sealed with a key derived from the server's key-encryption key (`AI_KEY_KEK`, HKDF; the AI key vault uses the KEK itself) and bound to the account's id. With `MFA_REQUIRED` on, the LMS refuses to start without a valid key. A secret being set up belongs to the browser session it was shown in, and is thrown away when the password changes.
+- **Rotating the key.** Put the new key first: `AI_KEY_KEK=<new>,<old>`, restart, run `docker compose exec app python -m app.cli rotate-keys`, then remove `<old>`. If the stored secret cannot be opened, recovery codes still work.
 - **Codes.** One 30-second step of clock drift either way is accepted. A step that has been used once, and anything before it, is refused, so a code cannot be replayed.
-- **Recovery codes.** Each has 50 random bits and is stored only as a SHA-256 hash.
+- **Recovery codes.** Each has 50 random bits and is stored only as an HMAC-SHA256 with a derived key (codes made before 2.12.17: SHA-256). Using one is atomic: two requests with the same code cannot both win.
 - **The QR code.** It is drawn by the LMS itself (segno, SVG). The secret never goes to an outside service.
 - **The half-done sign-in.** After the password, the session holds only a pending marker, not a signed-in user. The signed-in session (a new server-side row) is created only after the second step.
 - **Development and tests.** `MFA_REQUIRED=0` switches the requirement off. The default is on.

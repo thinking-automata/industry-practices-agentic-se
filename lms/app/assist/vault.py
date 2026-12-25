@@ -9,14 +9,40 @@ class VaultUnavailable(Exception):
     pass
 
 
-def _fernet():
-    if not config.AI_KEY_KEK:
-        raise VaultUnavailable('Personal AI keys cannot be stored on this server yet: the administrator has not set the key-encryption key.')
+def _keys():
+    """2.12.17 (M-3): AI_KEY_KEK may hold several Fernet keys, comma-separated; the first seals new values, all of them open
+    (rotate by putting a new key first, re-sealing with `python -m app.cli rotate-keys`, then dropping the old key)."""
     from cryptography.fernet import Fernet
+    raw = [k.strip() for k in (config.AI_KEY_KEK or '').split(',') if k.strip()]
+    if not raw:
+        raise VaultUnavailable('Personal AI keys cannot be stored on this server yet: the administrator has not set the key-encryption key.')
     try:
-        return Fernet(config.AI_KEY_KEK.encode())
+        return [(k.encode(), Fernet(k.encode())) for k in raw]
     except (ValueError, TypeError) as e:
         raise VaultUnavailable('The server key-encryption key is not valid.') from e
+
+
+def _fernet():
+    from cryptography.fernet import MultiFernet
+    return MultiFernet([f for _, f in _keys()])
+
+
+def subkey_bytes(label: str):
+    """2.12.17 (L-4): 32 bytes derived from each KEK for one purpose (HKDF-SHA256, info=label), first key first. The AI key
+    vault keeps the KEK itself; two-step sign-in and its recovery codes use their own derived keys."""
+    import base64
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+    return [HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=label.encode()).derive(base64.urlsafe_b64decode(k))
+            for k, _ in _keys()]
+
+
+def subkey_fernet(label: str, legacy=False):
+    """A MultiFernet of the derived keys (sealing with the first); legacy=True also opens values sealed with the KEK itself."""
+    import base64
+    from cryptography.fernet import Fernet, MultiFernet
+    fs = [Fernet(base64.urlsafe_b64encode(b)) for b in subkey_bytes(label)]
+    return MultiFernet(fs + ([f for _, f in _keys()] if legacy else []))
 
 
 def available():

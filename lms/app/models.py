@@ -129,6 +129,9 @@ class User(Base):
     mfa_pending: Mapped[bytes | None] = mapped_column(LargeBinary)
     mfa_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     mfa_last_step: Mapped[int | None] = mapped_column(BigInteger)
+    # 2.12.17 (M-1): wrong second-step codes in a row, and until when the second step is locked after too many
+    mfa_failures: Mapped[int] = mapped_column(Integer, default=0, server_default='0')
+    mfa_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     @property
     def mfa_enabled(self):
@@ -1260,3 +1263,18 @@ class PageFeedback(Base):
     comment: Mapped[str | None] = mapped_column(String(1000))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# 2.12.17 (M-2): whenever an account's session_version changes (password change or reset, sign out everywhere, role or
+# account changes, an admin reset), a second-factor secret that was being set up is thrown away: whoever saw it must not
+# be able to wait for the owner to scan it.
+from sqlalchemy import event as _event  # noqa: E402
+from sqlalchemy.orm import Session as _OrmSession  # noqa: E402
+from sqlalchemy.orm.attributes import get_history as _history  # noqa: E402
+
+
+@_event.listens_for(_OrmSession, 'before_flush')
+def _drop_pending_mfa(session, flush_context, instances):
+    for obj in list(session.dirty):
+        if isinstance(obj, User) and obj.mfa_pending is not None and _history(obj, 'session_version').has_changes():
+            obj.mfa_pending = None

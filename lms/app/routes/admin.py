@@ -358,6 +358,11 @@ def people_csv(request: Request, user=Depends(require_admin), db: Session = Depe
     return Response(buf.getvalue(), media_type='text/csv; charset=utf-8', headers={'Content-Disposition': 'attachment; filename="people.csv"'})
 
 
+def privileged(u):
+    """2.12.17 (M-5): accounts whose password reset needs the acting admin's step-up (admins, faculty, TAs)."""
+    return bool(set(u.roles or []) & {'admin', 'faculty', 'ta'}) or bool(getattr(u, 'mfa_enabled', False))
+
+
 def get_person(db, uid):
     u = db.get(User, uid)
     if not u:
@@ -370,7 +375,7 @@ def person(uid: int, request: Request, user=Depends(require_admin), db: Session 
     u = get_person(db, uid)
     logs = list(db.scalars(select(AuditLog).where(or_(AuditLog.target == f'user:{u.id}', AuditLog.actor_id == u.id)).order_by(AuditLog.id.desc()).limit(30)))
     fails = db.query(LoginFailure).filter(func.lower(LoginFailure.username).in_([u.username.lower(), (u.email or '').lower()])).count()
-    return render(request, 'admin/person.html', user=user, u=u, logs=logs, fails=fails, roles=ROLE_NAMES, owner=policy.is_owner(u),
+    return render(request, 'admin/person.html', user=user, u=u, logs=logs, fails=fails, roles=ROLE_NAMES, owner=policy.is_owner(u), privileged=privileged(u), now=now(),
                   email_ok=config.email_configured())
 
 
@@ -488,10 +493,15 @@ def person_delete(uid: int, request: Request, password: str = Form(''), typed: s
 
 
 @router.post('/people/{uid}/reset')
-def person_reset(uid: int, request: Request, mode: str = Form('otp'), user=Depends(require_admin), db: Session = Depends(get_db)):
+def person_reset(uid: int, request: Request, mode: str = Form('otp'), password: str = Form(''), typed: str = Form(''), code: str = Form(''),
+                 user=Depends(require_admin), db: Session = Depends(get_db)):
     u = get_person(db, uid)
     if policy.is_owner(u) and not policy.is_owner(user):
         return back(f'/admin/people/{uid}', request, 'Only the owner can reset the owner\'s password (use "Forgot password").', 'error')
+    if privileged(u) and u.id != user.id:      # 2.12.17 (M-5): taking over a staff account needs the admin's password and code
+        err = check_danger(user, password, typed, f'RESET {u.username}', code)
+        if err:
+            return back(f'/admin/people/{uid}', request, err, 'error')
     if mode == 'email':
         if not config.email_configured() or not u.email:
             return back(f'/admin/people/{uid}', request, 'Email is not configured, or this person has no email.', 'error')
@@ -506,6 +516,8 @@ def person_reset(uid: int, request: Request, mode: str = Form('otp'), user=Depen
     u.session_version += 1
     audit(db, request, user, 'password_reset', f'user:{u.id}', username=u.username)
     db.commit()
+    from .. import notices
+    notices.send(u, 'Your password was reset by an administrator', 'You were given a temporary password and must choose a new one when you sign in.', request)
     return render(request, 'teacher/new_passwords.html', user=user, rows=[(u, pw)], title='Password reset')
 
 
@@ -525,8 +537,12 @@ def person_signout(uid: int, request: Request, user=Depends(require_admin), db: 
 @router.post('/people/{uid}/unlock')
 def person_unlock(uid: int, request: Request, user=Depends(require_admin), db: Session = Depends(get_db)):
     u = get_person(db, uid)
-    n = db.query(LoginFailure).filter(func.lower(LoginFailure.username).in_([u.username.lower(), (u.email or '').lower()])).delete(synchronize_session=False)
-    audit(db, request, user, 'login_unlock', f'user:{u.id}', cleared=n)
+    if policy.is_owner(u) and not policy.is_owner(user):
+        return back(f'/admin/people/{uid}', request, 'Only the owner can unlock the owner.', 'error')
+    n = db.query(LoginFailure).filter(func.lower(LoginFailure.username).in_([u.username.lower(), (u.email or '').lower(), f'mfa:{u.id}'])).delete(synchronize_session=False)
+    was_locked = u.mfa_locked_until is not None or bool(u.mfa_failures)
+    u.mfa_failures, u.mfa_locked_until = 0, None        # 2.12.17 (M-1): also the second-step counter and lock
+    audit(db, request, user, 'login_unlock', f'user:{u.id}', cleared=n, mfa_unlocked=was_locked)
     db.commit()
     return back(f'/admin/people/{uid}', request, f'Login unlocked ({n} failed tries cleared).')
 
@@ -644,7 +660,7 @@ def access_save(request: Request, signup_open: str = Form(''), domains: str = Fo
 def logout_all(request: Request, confirm: str = Form(''), user=Depends(require_admin), db: Session = Depends(get_db)):
     if confirm != 'yes':
         return back('/admin/access', request, 'Tick the box to confirm.', 'error')
-    n = db.query(User).update({User.session_version: User.session_version + 1})
+    n = db.query(User).update({User.session_version: User.session_version + 1, User.mfa_pending: None}, synchronize_session=False)   # 2.12.17 (M-2)
     audit(db, request, user, 'logout_all', None, users=n)
     db.commit()
     return RedirectResponse('/login', status_code=303)

@@ -19,8 +19,8 @@ def mfa_on(monkeypatch):
 
 def enrol(db, u):
     """Turn MFA on for u directly; returns (secret, recovery codes). The code used here is from the previous step."""
-    secret = mfa.start(u)
-    codes = mfa.confirm(db, u, pyotp.TOTP(secret).at(time.time() - 30))
+    secret = mfa.start(u, None)
+    codes = mfa.confirm(db, u, pyotp.TOTP(secret).at(time.time() - 30), None)
     db.commit()
     return secret, codes
 
@@ -115,8 +115,11 @@ def test_wrong_codes_slow_down_and_are_audited(db):
     secret, _ = enrol(db, u)
     c = Client()
     password_step(c, 'teach')
-    for _ in range(config.LOGIN_MAX_PER_USER):
+    for _ in range(config.LOGIN_MAX_PER_USER - 1):
         assert c.post('/login/mfa', {'code': '123456'}).status_code == 401
+    r = c.post('/login/mfa', {'code': '123456'})                              # 2.12.17 (M-1): the 5th ends the half-done sign-in
+    assert r.status_code == 303 and r.headers['location'] == '/login'
+    password_step(c, 'teach')
     r = c.post('/login/mfa', {'code': code_at(secret, 1)})
     assert r.status_code == 429 and 'seconds' in r.text                         # even the right code waits
     assert db.query(AuditLog).filter_by(action='mfa_failed').count() == config.LOGIN_MAX_PER_USER

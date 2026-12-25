@@ -180,6 +180,8 @@ def change_password(request: Request, current: str = Form(''), new: str = Form('
     revoke_tokens(db, user)     # 2.12.14 (S13): links sent before the change stop working
     audit(db, request, user, 'password_change', f'user:{user.id}')
     db.commit()
+    from .. import notices
+    notices.send(user, 'Your password was changed', 'Every other place where you were signed in was signed out.', request)   # 2.12.17 (M-5)
     login_session(request, user)
     flash(request, 'Your password was changed.')
     return RedirectResponse(home_for(user), status_code=303)
@@ -384,6 +386,9 @@ def reset_password(request: Request, token: str = Form(''), new: str = Form(''),
     request.session.pop('reset_token', None)
     audit(db, request, u, 'password_set_by_email' if tok.purpose == 'setup' else 'password_reset_by_email', f'user:{u.id}')
     db.commit()
+    if tok.purpose != 'setup':
+        from .. import notices
+        notices.send(u, 'Your password was reset', 'The password was changed with a reset link sent to this address.', request)
     if pending:
         return render(request, 'message.html', title='Password chosen', text='Thank you. A teacher now approves your account; then you can log in with your email and this password.')
     return render(request, 'message.html', title='Password changed', text='Your new password is set. Log in with it now.', login=True)

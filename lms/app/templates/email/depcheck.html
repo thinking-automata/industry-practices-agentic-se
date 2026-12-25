@@ -1,8 +1,8 @@
 {% extends 'email/_layout.html' %}
 {% block preheader %}Dependency check: something changed{% endblock %}
 {% block heading %}Dependency check{% endblock %}
-{% block body %}<p style="margin:0 0 10px 0;">The weekly check of the LMS's Python packages ({{ version }}, {{ checked_at }}) found a change:</p>
+{% block body %}<p style="margin:0 0 10px 0;">The weekly check of the LMS's Python packages ({{ version }}, {{ checked_at }}) {% if failed %}did not run twice in a row:{% else %}found a change:{% endif %}</p>
 <ul style="margin:0 0 12px 18px;padding:0;">{% for l in lines %}<li style="margin:0 0 6px 0;">{{ l }}</li>{% endfor %}</ul>
-<p style="margin:0 0 10px 0;">For a fixed release: bump requirements.lock (with hashes), run the tests, back up, deploy.</p>
+<p style="margin:0 0 10px 0;">{% if failed %}See /opt/agentic-se/depcheck.log on the server.{% else %}For a fixed release: bump requirements.lock (with hashes), run the tests, back up, deploy.{% endif %}</p>
 {% with link=site_url ~ path, label='Open Admin › System' %}{% include 'email/_button.html' %}{% endwith %}{% endblock %}
-{% block footer_extra %}Sent only when the result changes (a new vulnerability or a newly released fix).{% endblock %}
+{% block footer_extra %}Sent only when the result changes (a new vulnerability or a newly released fix) or the check fails twice in a row.{% endblock %}

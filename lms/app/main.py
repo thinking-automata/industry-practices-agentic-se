@@ -25,6 +25,20 @@ if _weak_secret(config.SECRET_KEY):
     raise RuntimeError('Set SECRET_KEY to at least 32 random characters in the environment (not the example or a placeholder), '
                        'for example: python -c "import secrets; print(secrets.token_urlsafe(48))"')
 
+def _check_mfa_vault():
+    """2.12.17 (re-audit M-3, L-3): with two-step sign-in required, a missing or invalid AI_KEY_KEK would put every admin and
+    teacher on a setup page that cannot work, and enrolled secrets could not be opened: refuse to start instead."""
+    import logging
+    from . import mfa
+    if config.MFA_REQUIRED and not mfa.available():
+        raise RuntimeError('MFA_REQUIRED is on but AI_KEY_KEK is missing or not a valid Fernet key: set it in the server .env '
+                           '(see deploy/env.example), or set MFA_REQUIRED=0 for local development only.')
+    if not config.MFA_REQUIRED and config.COOKIE_SECURE:
+        logging.getLogger(__name__).warning('MFA_REQUIRED is off on a server with secure cookies: admins and teachers sign in with a password only.')
+
+
+_check_mfa_vault()
+
 app = FastAPI(title='Course LMS', version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
 MAX_BODY = 34 * 1024 * 1024   # just under nginx's client_max_body_size (35 MB); the admin's upload policy must fit inside it
 

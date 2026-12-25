@@ -3,7 +3,16 @@ import os
 
 
 def _bool(name, default):
-    return os.environ.get(name, str(default)).strip().lower() in ('1', 'true', 'yes', 'on')
+    """2.12.17 (L-3): only clear words; a typo such as 'ture' stops the app instead of silently meaning False."""
+    raw = os.environ.get(name)
+    v = (raw if raw is not None else '').strip().lower()
+    if v == '':
+        return bool(default)
+    if v in ('1', 'true', 'yes', 'on'):
+        return True
+    if v in ('0', 'false', 'no', 'off'):
+        return False
+    raise RuntimeError(f'{name}={raw!r} is not a yes/no value: use 1/0, true/false, yes/no or on/off.')
 
 
 DATABASE_URL = os.environ.get('DATABASE_URL', 'postgresql+psycopg://lms:lms@localhost:5432/lms')
@@ -34,6 +43,9 @@ LOGIN_MAX_PER_IP = 30       # failed logins per address per window
 LOGIN_WINDOW_MIN = 15
 LOGIN_DELAY_BASE = 5          # 2.12.14 (S3): seconds; doubles with each further failure for one username
 LOGIN_DELAY_MAX = 60
+MFA_FAILS_RELOGIN = 5           # 2.12.17 (M-1): wrong second-step codes in a row before the password is asked again
+MFA_FAILS_LOCK = 20             # ... and before the second step is locked (an admin resets it, or it opens after MFA_LOCK_HOURS)
+MFA_LOCK_HOURS = 24
 SUBMIT_GRACE_MIN = 5        # minutes after a quiz closes (or its time runs out) that a started attempt may still be submitted
 
 # ---- queue, email, AI (all optional: the app works without them) ----
@@ -77,6 +89,8 @@ ARCHIVE_DIR = os.environ.get('ARCHIVE_DIR', '/data/archives')            # semes
 
 # 2.5 personal AI providers (Master Prompt 05). AI_KEY_KEK: a Fernet key (32 url-safe base64 bytes) generated ON THE SERVER and kept
 # only in its .env; without it nobody can save a personal API key (fail closed). Never in git or the image.
+# 2.12.17 (M-3): several keys may be given, comma-separated: the first seals, all of them open (key rotation). Required when
+# MFA_REQUIRED is on: the app refuses to start without a valid one.
 AI_KEY_KEK = os.environ.get('AI_KEY_KEK', '')
 AI_PROVIDER_TIMEOUT = int(os.environ.get('AI_PROVIDER_TIMEOUT', '30'))      # seconds per outbound request
 AI_MAX_RESPONSE_BYTES = int(os.environ.get('AI_MAX_RESPONSE_BYTES', str(2 * 1024 * 1024)))

@@ -46,15 +46,18 @@ def test_a_failed_check_sends_nothing_and_keeps_the_baseline(db):
     depcheck.notify(db, result([]))
     assert depcheck.notify(db, {'checked_at': 'x', 'version': 'v', 'error': 'pip-audit gave no usable result'}) == 'no result'
     assert mailer.OUTBOX == []
+    assert depcheck.notify(db, result([])) == 'no change'                 # 2.12.17: a good result resets the error count
 
 
 def test_admin_system_page_shows_the_result(db, login, tmp_path, monkeypatch):
     f = tmp_path / 'depcheck.json'
-    f.write_text(json.dumps(result([('pillow', '13.0.0', 'GHSA-rr9w-vmjp-9cg9', [])])))
+    data = result([('pillow', '13.0.0', 'GHSA-rr9w-vmjp-9cg9', [])])
+    data['result']['dependencies'][0]['vulns'][0]['aliases'] = ['CVE-2026-137940']     # the advisory checked by hand (S9)
+    f.write_text(json.dumps(data))
     monkeypatch.setenv('DEPCHECK_FILE', str(f))
     make_user(db, 'boss', role='admin')
     page = login('boss').get('/admin/system').text
-    assert 'Dependency check' in page and 'GHSA-rr9w-vmjp-9cg9' in page and 'no fix yet' in page and 'not reachable' in page
+    assert 'Dependency check' in page and 'GHSA-rr9w-vmjp-9cg9' in page and 'no fix yet' in page and 'Not reachable' in page
     f.write_text(json.dumps(result([('pillow', '13.0.0', 'GHSA-rr9w-vmjp-9cg9', ['13.0.1'])])))
     page = login('boss').get('/admin/system').text
     assert '<b>13.0.1</b>: upgrade' in page

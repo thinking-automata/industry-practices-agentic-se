@@ -1,0 +1,10 @@
+{% extends 'email/_layout.html' %}
+{% block preheader %}{{ what }}{% endblock %}
+{% block heading %}Security notice{% endblock %}
+{% block body %}<p style="margin:0 0 10px 0;">প্রিয় {{ name }},</p>
+<p style="margin:0 0 10px 0;"><b>{{ what }}</b></p>
+{% if detail %}<p style="margin:0 0 10px 0;">{{ detail }}</p>{% endif %}
+<p style="margin:0 0 10px 0;color:#5A6472;">When: {{ when }}{% if ip %} · from {{ ip }}{% endif %}</p>
+<p style="margin:0 0 10px 0;">আপনি নিজে এটা করে থাকলে কিছু করতে হবে না। If this was not you, change your password now and tell the course admin.</p>
+{% with link=site_url ~ '/account', label='Open My account' %}{% include 'email/_button.html' %}{% endwith %}{% endblock %}
+{% block footer_extra %}Sent for every change to how you sign in.{% endblock %}

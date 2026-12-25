@@ -8,6 +8,18 @@ clock drift either way), with ten single-use recovery codes.
 * A used step is remembered (users.mfa_last_step): a code at or before it is refused, so a code cannot be replayed.
 * Recovery codes are random (50 bits each) and stored as SHA-256 hashes; each works once.
 * The QR code is drawn here (segno, SVG): the secret never goes to an outside service.
+
+2.12.17 (re-audit of 25 Dec 2026):
+* M-1: a hard limit. Each second-step check holds the account row (SELECT ... FOR UPDATE), so parallel guesses wait their
+  turn. After MFA_FAILS_RELOGIN wrong codes in a row the half-done sign-in is dropped and the password is asked again;
+  after MFA_FAILS_LOCK the second step is locked for MFA_LOCK_HOURS (or until an admin resets it), and the person and the
+  owner admin are emailed.
+* M-2: a secret being set up is sealed together with the browser session it was shown in; another session gets a fresh
+  one, and a password change or any session_version change throws it away (models.py, before_flush).
+* M-3: when the stored secret cannot be opened, recovery codes still work. L-4: TOTP secrets and recovery-code hashes use
+  keys derived from the KEK (HKDF), not the KEK the AI key vault uses; secrets sealed by 2.12.15/16 still open.
+* L-1: a used step and a used recovery code are recorded with a conditional UPDATE; only one request can win.
+* L-2: recovery codes are stored as HMAC-SHA256 with a derived key (older SHA-256 hashes still work, once each).
 """
 import base64
 import hashlib
@@ -17,15 +29,20 @@ import re
 import secrets
 import time
 
-from sqlalchemy import select
+from datetime import timedelta
+
+from sqlalchemy import or_, select, update
+from sqlalchemy.orm import object_session
 
 from . import config
-from .models import MfaRecoveryCode, now
+from .models import MfaRecoveryCode, User, now
 
 STEP = 30
 DRIFT = 1
 RECOVERY_COUNT = 10
 ISSUER = 'Orangebd LMS'
+TOTP_LABEL = 'orangebd-lms/mfa-totp/v1'
+RECOVERY_LABEL = 'orangebd-lms/mfa-recovery/v1'
 
 
 class MfaUnavailable(Exception):
@@ -47,7 +64,7 @@ def required(user):
 def _fernet():
     from .assist import vault
     try:
-        return vault._fernet()
+        return vault.subkey_fernet(TOTP_LABEL, legacy=True)
     except vault.VaultUnavailable as e:
         raise MfaUnavailable('Two-step sign-in cannot be set up on this server yet: the administrator has not set the key-encryption key.') from e
 
@@ -70,6 +87,18 @@ def open_(blob, user_id):
     if kind != 'mfa' or uid != str(user_id):
         raise MfaUnavailable('This second-factor secret belongs to another account.')
     return secret
+
+
+def reseal(user):
+    """Seal an enrolled secret again with the current first key (cli rotate-keys). True when it changed."""
+    if user.mfa_secret is None:
+        return False
+    user.mfa_secret = seal(open_(user.mfa_secret, user.id), user.id)
+    return True
+
+
+def _session_tag(sid):
+    return hashlib.sha256(('mfa-setup:' + str(sid or '')).encode()).hexdigest()[:24]
 
 
 def uri(user, secret):
@@ -110,15 +139,29 @@ def check_code(secret, code, last_step, at=None):
     return None
 
 
+def _claim_step(user, step):
+    """L-1: record the used step only if no other request recorded it (or a later one) first."""
+    db = object_session(user)
+    if db is None:
+        user.mfa_last_step = step
+        return True
+    n = db.execute(update(User).where(User.id == user.id, or_(User.mfa_last_step.is_(None), User.mfa_last_step < step))
+                   .values(mfa_last_step=step).execution_options(synchronize_session=False)).rowcount
+    if n == 1:
+        from sqlalchemy.orm.attributes import set_committed_value
+        set_committed_value(user, 'mfa_last_step', step)       # already stored by the UPDATE
+    return n == 1
+
+
 def verify(user, code):
-    """True and remembers the step when the code is right for this user's enrolled secret."""
+    """True and remembers the step when the code is right for this user's enrolled secret. MfaUnavailable when the stored
+    secret cannot be opened."""
     if not user.mfa_enabled:
         return False
     step = check_code(open_(user.mfa_secret, user.id), code, user.mfa_last_step)
     if step is None:
         return False
-    user.mfa_last_step = step
-    return True
+    return _claim_step(user, step)
 
 
 # ---------------- recovery codes ----------------
@@ -127,8 +170,26 @@ def _norm(code):
     return re.sub(r'[^a-z0-9]', '', str(code or '').lower())
 
 
-def _hash(code):
+def _legacy_hash(code):
     return hashlib.sha256(('mfa-recovery:' + _norm(code)).encode()).hexdigest()
+
+
+def _hashes(code):
+    """L-2: HMAC-SHA256 with each derived recovery key (the first one is used for new codes), then the 2.12.15 hash."""
+    from .assist import vault
+    try:
+        keys = vault.subkey_bytes(RECOVERY_LABEL)
+    except vault.VaultUnavailable:
+        keys = []
+    return [hmac.new(k, _norm(code).encode(), hashlib.sha256).hexdigest() for k in keys] + [_legacy_hash(code)]
+
+
+def _hash(code):
+    from .assist import vault
+    try:
+        return hmac.new(vault.subkey_bytes(RECOVERY_LABEL)[0], _norm(code).encode(), hashlib.sha256).hexdigest()
+    except vault.VaultUnavailable as e:
+        raise MfaUnavailable('Recovery codes cannot be made on this server yet: the administrator has not set the key-encryption key.') from e
 
 
 def new_recovery_codes(db, user):
@@ -146,11 +207,12 @@ def new_recovery_codes(db, user):
 def use_recovery_code(db, user, code):
     if len(_norm(code)) != 10:
         return False
-    h = _hash(code)
+    hs = _hashes(code)
     for row in db.scalars(select(MfaRecoveryCode).where(MfaRecoveryCode.user_id == user.id, MfaRecoveryCode.used_at.is_(None))):
-        if hmac.compare_digest(row.code_hash, h):
-            row.used_at = now()
-            return True
+        if any(hmac.compare_digest(row.code_hash, h) for h in hs):
+            n = db.execute(update(MfaRecoveryCode).where(MfaRecoveryCode.id == row.id, MfaRecoveryCode.used_at.is_(None))
+                           .values(used_at=now()).execution_options(synchronize_session=False)).rowcount
+            return n == 1                                     # L-1: another request used it a moment ago
     return False
 
 
@@ -161,39 +223,97 @@ def recovery_left(db, user):
 
 
 def second_factor_ok(db, user, code):
-    """A TOTP code, or else one unused recovery code. Returns 'totp', 'recovery' or None."""
-    if verify(user, code):
-        return 'totp'
+    """A TOTP code, or else one unused recovery code. Returns 'totp', 'recovery' or None. M-3: when the stored secret cannot
+    be opened (a lost or wrong key), recovery codes are still tried; the failure is audited."""
+    try:
+        if verify(user, code):
+            return 'totp'
+    except MfaUnavailable as e:
+        import logging
+        logging.getLogger(__name__).error('MFA secret for user %s cannot be opened: %s', user.id, e)
+        from .security import audit
+        audit(db, None, user, 'mfa_secret_unreadable', f'user:{user.id}')
     if use_recovery_code(db, user, code):
         return 'recovery'
     return None
 
 
+# ---------------- M-1: the hard limit on wrong codes ----------------
+
+def locked(user):
+    return user.mfa_locked_until is not None and user.mfa_locked_until > now()
+
+
+def hold(db, user):
+    """Hold this account's row until the transaction ends, and read it fresh: one second-step check at a time."""
+    db.execute(select(User.id).where(User.id == user.id).with_for_update())
+    db.refresh(user)
+    if user.mfa_locked_until is not None and not locked(user):    # the lock time has passed: start counting again
+        user.mfa_locked_until, user.mfa_failures = None, 0
+
+
+def check(db, user, code):
+    """One counted second-step check. Call with no other uncommitted work; the caller commits. Returns (how, outcome):
+    how 'totp' / 'recovery' / None; outcome 'ok', 'wrong', 'relogin' (every MFA_FAILS_RELOGIN-th wrong code in a row),
+    'locked' (refused: already locked) or 'just_locked' (this wrong code reached MFA_FAILS_LOCK)."""
+    hold(db, user)
+    if locked(user):
+        return None, 'locked'
+    how = second_factor_ok(db, user, code)
+    if how:
+        user.mfa_failures = 0
+        return how, 'ok'
+    user.mfa_failures = (user.mfa_failures or 0) + 1
+    if user.mfa_failures >= config.MFA_FAILS_LOCK:
+        user.mfa_locked_until = now() + timedelta(hours=config.MFA_LOCK_HOURS)
+        return None, 'just_locked'
+    if user.mfa_failures % config.MFA_FAILS_RELOGIN == 0:
+        return None, 'relogin'
+    return None, 'wrong'
+
+
+def unlock(user):
+    user.mfa_failures, user.mfa_locked_until = 0, None
+
+
 # ---------------- enrolment and removal ----------------
 
-def start(user):
-    """A new secret waiting for its first code (kept sealed on the account, not in the browser)."""
+def start(user, sid):
+    """A new secret waiting for its first code, kept sealed on the account (not in the browser) and bound to the browser
+    session it is shown in (M-2): sid is that session's random id."""
     secret = new_secret()
-    user.mfa_pending = seal(secret, user.id)
+    user.mfa_pending = _fernet().encrypt(f'mfa-setup:{user.id}:{_session_tag(sid)}:{secret}'.encode())
     return secret
 
 
-def pending_secret(user):
-    return open_(user.mfa_pending, user.id) if user.mfa_pending else None
+def pending_secret(user, sid):
+    """The secret being set up, if it was made for this account in this browser session; otherwise None (make a new one)."""
+    from cryptography.fernet import InvalidToken
+    if not user.mfa_pending:
+        return None
+    try:
+        kind, uid, tag, secret = _fernet().decrypt(bytes(user.mfa_pending)).decode().split(':', 3)
+    except (InvalidToken, ValueError):
+        return None
+    if kind != 'mfa-setup' or uid != str(user.id) or not hmac.compare_digest(tag, _session_tag(sid)):
+        return None
+    return secret
 
 
-def confirm(db, user, code):
+def confirm(db, user, code, sid):
     """Turn the pending secret on when the code matches it. Returns the recovery codes, or None."""
-    secret = pending_secret(user)
+    secret = pending_secret(user, sid)
     if not secret:
         return None
     step = check_code(secret, code, None)
     if step is None:
         return None
     user.mfa_secret, user.mfa_pending, user.mfa_enabled_at, user.mfa_last_step = seal(secret, user.id), None, now(), step
+    unlock(user)
     return new_recovery_codes(db, user)
 
 
 def remove(db, user):
     user.mfa_secret = user.mfa_pending = user.mfa_enabled_at = user.mfa_last_step = None
+    unlock(user)
     db.query(MfaRecoveryCode).filter(MfaRecoveryCode.user_id == user.id).delete(synchronize_session=False)

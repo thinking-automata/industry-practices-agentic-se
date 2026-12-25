@@ -10,6 +10,8 @@
         codes and ends its sessions (for the owner admin locked out of their authenticator); audited as mfa_reset_cli
   python -m app.cli depcheck-notify                 2.12.16: after deploy/depcheck.sh wrote status/depcheck.json, email the
         owner admin if a new vulnerability or a newly released fix appeared (nothing when the result is unchanged)
+  python -m app.cli rotate-keys [--dry-run]        2.12.17: seal every two-step secret and stored AI key again with the first
+        key in AI_KEY_KEK (after putting a new key first; old keys still open until they are removed). Prints counts only.
 """
 import argparse
 import sys
@@ -41,6 +43,8 @@ def main(argv=None):
     m = sub.add_parser('mfa-reset')
     m.add_argument('--username', required=True)
     sub.add_parser('depcheck-notify')
+    k = sub.add_parser('rotate-keys')
+    k.add_argument('--dry-run', action='store_true')
     args = p.parse_args(argv)
     db = SessionLocal()
     try:
@@ -97,6 +101,30 @@ def main(argv=None):
             db.commit()
             print(f'{u.username}\ttwo-step sign-in removed; set it up again at the next sign-in')
             return 0
+        if args.cmd == 'rotate-keys':
+            from . import mfa
+            from .assist import vault
+            from .models import AIConnection
+            n_mfa = n_ai = bad = 0
+            for u in db.scalars(select(User).where(User.mfa_secret.is_not(None))):
+                try:
+                    n_mfa += mfa.reseal(u)
+                except mfa.MfaUnavailable:
+                    bad += 1
+            mf = vault._fernet()
+            for c in db.scalars(select(AIConnection).where(AIConnection.key_enc.is_not(None))):
+                try:
+                    c.key_enc = mf.rotate(bytes(c.key_enc))
+                    n_ai += 1
+                except Exception:
+                    bad += 1
+            if args.dry_run:
+                db.rollback()
+            else:
+                audit(db, None, None, 'keys_rotated_cli', None, mfa=n_mfa, ai=n_ai, unreadable=bad)
+                db.commit()
+            print(f'two-step secrets: {n_mfa}\tAI keys: {n_ai}\tunreadable: {bad}' + ('\t(dry run: nothing saved)' if args.dry_run else ''))
+            return 1 if bad else 0
         if args.cmd == 'depcheck-notify':
             from . import depcheck
             print(depcheck.notify(db))

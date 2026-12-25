@@ -1,0 +1,13 @@
+প্রিয় {{ name }},
+
+{{ what }}
+{% if detail %}
+{{ detail }}
+{% endif %}
+When: {{ when }}{% if ip %} · from {{ ip }}{% endif %}
+
+আপনি নিজে এটা করে থাকলে কিছু করতে হবে না। If this was not you, change your password now and tell the course admin.
+My account: {{ site_url }}/account
+
+{{ site_name }} · {{ site_url }}
+Developed by Jahidul Arafat · Orangebd LMS
