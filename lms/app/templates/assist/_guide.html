@@ -3,7 +3,7 @@
 <div id="guide" class="guide" data-csrf="{{ csrf }}" data-path="{{ request.url.path }}" hidden>
   <button type="button" class="guide-launch" id="guide-launch" aria-expanded="false" aria-controls="guide-panel" aria-label="LMS সহায়ক খুলুন (Ctrl+I)">
     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z"/></svg>
-    <span class="guide-launch-text">সহায়ক</span><span class="guide-dot" id="guide-dot" hidden></span>
+    <span class="guide-launch-text" id="guide-launch-text">{{ _('Assistant') }}</span><span class="guide-dot" id="guide-dot" hidden></span>
   </button>
   <section class="guide-panel" id="guide-panel" role="dialog" aria-modal="true" aria-labelledby="guide-title" hidden>
     <div class="guide-resize" id="guide-resize" role="separator" aria-orientation="vertical" aria-label="Panel width" tabindex="0"></div>

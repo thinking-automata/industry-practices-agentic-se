@@ -8,7 +8,8 @@ INTENTS = [
     ('workload', r'\b(how much time|workload|hours|time should|allocate)\b|কত সময়'),
     ('next', r'\b(next|first|priority|highest|start with|most important)\b|কোনটা আগে|প্রথমে'),
     ('today', r'\b(today|tonight|due today)\b|আজ'),
-    ('week', r'\b(this week|week|due|deadline|assignments?|submit)\b|সপ্তাহ|জমা|assignment'),
+    # 2.15.2: "week" alone is not a deadline question ("What does the Week 6 lecture say ...?" is about course material)
+    ('week', r'\b(this week|due|deadline|assignments?|submit)\b|এই সপ্তাহ|জমা|assignment'),
     ('workload', r'\b(how much time|workload|hours|time should|allocate)\b|সময়'),
     ('overdue', r'\b(missed|overdue|late|behind)\b|বাকি পড়ে|মিস'),
     ('team', r'\b(team|meeting|invitation|invite|action items?)\b|টিম|মিটিং'),

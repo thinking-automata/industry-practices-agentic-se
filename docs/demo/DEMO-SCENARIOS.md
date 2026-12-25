@@ -2,16 +2,21 @@
 
 Every scenario uses the real pages and the real rules; nothing is a slide. Start each from the Demo Centre (`/admin/demo`).
 
-## Recording journeys (2.12.13, in the Centre)
+## Recording journeys (2.12.13, in the Centre; 2.15.2 for videos v3)
 
-Two journeys with full feature coverage (videos v2, use-cases-v2). Press a journey in the Centre: each step opens the real page as
-that person, with an overlay in the bottom-left corner (step, what to show, Back, Next, End the journey), twice the size of 2.12.10's
-so it reads in a 1920 px video; it folds to one line. Load the **Week 6** stage: Ava is still unplaced and team formation is open until
-Sunday of week 6. Steps that open one item (Alex's Assignment 01, his practice attempt, Ethan's attempts) find it when they open.
-For AI (S12, S21-S24, T4, T9, T11, T21, T22) the persona needs an AI connection: it survives a stage load or snapshot restore.
-S18 needs an open session: open one as the teacher (Attendance) and type its code as Alex. The approval queue (T5) is empty: sign-ups
-waiting for approval are site-wide, so the demo seeds none. Team "exceptions" (T14) are moving a student and locking one team; the
-"grading lock" (T13) is the administrator's weights lock (Admin, Grading).
+Two journeys with full feature coverage (videos v3: student S1-S27, teacher T1-T24; 2.15.2 added the course timeline as S3 and
+T2). Videos v3 open on the sign-in page: the presenter signs in (local presenter account, password and two-step code), opens the
+Demo Centre from the administrator overview and starts a journey. Each step opens the real page as that person, with an overlay in
+the bottom-left corner (step, what to show, Back, Next, End the journey), twice the size of 2.12.10's so it reads in a 1920 px
+video; it folds to one line. Load the **Week 6** stage: Ava is still unplaced and team formation is open until Sunday of week 6, so
+she must take a free place in S7 for S8 and S9 to show her team. Steps that open one item (Alex's Assignment 01, his practice
+attempt, Ethan's attempts) find it when they open. For AI (S13, S22-S25, T5, T10, T12, T22, T23) the persona needs an AI
+connection: it survives a stage load or snapshot restore. T22 explains the class view: one student's record is restricted data and
+the course does not send it to an outside model. In S25, questions that the demo material answers: "What is due this week?",
+"What are the learning objectives for software design?", "এই সপ্তাহে কী জমা দিতে হবে?", "Scrum-এর ভূমিকাগুলো কী কী?".
+S19 needs an open session: open one as the teacher (Attendance) and type its code as Alex. The approval queue (T6) is empty: sign-ups
+waiting for approval are site-wide, so the demo seeds none. Team "exceptions" (T15) are moving a student and locking one team; the
+"grading lock" (T14) is the administrator's weights lock (Admin, Grading).
 
 ### Student journey: from first sign-in to a working semester
 
@@ -19,58 +24,60 @@ waiting for approval are site-wide, so the demo seeds none. Team "exceptions" (T
 |---|---|---|---|
 | S1 | Ava Rahman | `/student` | First sign-in: Ava signs in for the first time: a welcome dialog offers a short guided tour of the course. |
 | S2 | Ava Rahman | `/student` | Home: what to do now: One next activity, the to-do list ordered by urgency, the latest announcements and recent feedback. |
-| S3 | Ava Rahman | `/student/course` | The course and its teachers: Course details and the teaching staff; with one account Ava can switch between all her courses. |
-| S4 | Ava Rahman | `/student/week/6` | A week, step by step: Objectives, files and links; each "Mark as done" tick moves the week's progress bar. |
-| S5 | Ava Rahman | `/materials` | Learning materials: Every week's files and links in one place; required items stay on the to-do list until marked done. |
-| S6 | Ava Rahman | `/student/team#matrix` | Find a team: The team matrix shows free, taken and locked places: Ava picks a free place and confirms. |
-| S7 | Ava Rahman | `/student/team` | Her team: Members and roles; Ava invites a classmate, who gets the invitation under Notifications. |
-| S8 | Ava Rahman | `/team/meetings` | Team workspace: Meetings with agenda, attendance and minutes that become tasks, the team task board and the team charter. |
-| S9 | Alex Morgan | `/student/task/{task:a1}` | Assignments and feedback: Alex submits work with a file; a marked assignment shows the scored rubric and the teacher's feedback, and he can reply. |
-| S10 | Alex Morgan | `/student/task/{task:a2}` | Returned for revision: The teacher returned Assignment 02 with a note and Alex's own new due date; the earlier version is kept. |
-| S11 | Alex Morgan | `/student/quiz/{quiz:3}` | A graded quiz: Alex takes this week's quiz and submits; results appear when the teacher releases them, as for Quiz 02. |
-| S12 | Alex Morgan | `/student/attempt/{practice-attempt}` | Practice and "Explain my mistake": Practice sets can be retried freely; for a wrong answer the AI explains the mistake. |
-| S13 | Alex Morgan | `/reflections` | Weekly reflection: The reflection saves itself as Alex types and keeps versions; the check-in asks how the course is going. |
-| S14 | Alex Morgan | `/feedback` | Peer and team feedback: Alex rates each teammate; the recipient sees the feedback without knowing who wrote it. |
-| S15 | Alex Morgan | `/discussions` | Discussions: Questions by week, answered ones marked, and threads only Alex's team can see. |
-| S16 | Alex Morgan | `/messages` | Ask your teacher: A private question to the teaching team and the teacher's reply, with the expected reply time. |
-| S17 | Alex Morgan | `/office-hours` | Office hours: Alex books a published slot in one click; the calendar feed in My account adds bookings to his calendar. |
-| S18 | Alex Morgan | `/attendance` | Attendance: In class Alex types the 4-digit code the teacher shows; his attendance history is below. |
-| S19 | Alex Morgan | `/student/progress` | My progress: Results week by week next to the class median, and what is still missing. |
-| S20 | Alex Morgan | `/record` | Student record: The full record of marks and feedback, also as a PDF transcript. |
-| S21 | Alex Morgan | `/assistant/settings` | Set up the AI assistant: Connect a personal OpenRouter key: free models only, a $0 limit, consent, which features may use AI, and Automatic model choice. |
-| S22 | Alex Morgan | `/assistant/summary` | Summarise my day: The LMS lists the facts on its own; with AI on, the assistant words them as a short summary. |
-| S23 | Alex Morgan | `/assistant/plan` | Plan my week: The assistant turns deadlines and free time into a plan for the week. |
-| S24 | Alex Morgan | `/assistant` | Ask the LMS assistant: Questions in English or Bangla; the answer uses the page Alex is on and links to its sources. |
-| S25 | Alex Morgan | `/notifications` | Notifications: The bell collects everything new; email preferences can be set per category. |
-| S26 | Alex Morgan | `/help` | Search, help and language: Ctrl+K searches the whole LMS; Help, the বাংলা switch and the accessibility statement are always one click away. |
+| S3 | Ava Rahman | `/timeline` | To do and the course timeline: Every deadline on one bar: drag the needle or use the arrow keys, and the card shows that week's milestones and what is due. |
+| S4 | Ava Rahman | `/student/course` | The course and its teachers: Course details and the teaching staff; with one account Ava can switch between all her courses. |
+| S5 | Ava Rahman | `/student/week/6` | A week, step by step: Objectives, files and links; each "Mark as done" tick moves the week's progress bar. |
+| S6 | Ava Rahman | `/materials` | Learning materials: Every week's files and links in one place; required items stay on the to-do list until marked done. |
+| S7 | Ava Rahman | `/student/team#matrix` | Find a team: The team matrix shows free, taken and locked places: Ava picks a free place and confirms. |
+| S8 | Ava Rahman | `/student/team` | Her team: Members and roles; Ava invites a classmate, who gets the invitation under Notifications. |
+| S9 | Ava Rahman | `/team/meetings` | Team workspace: Meetings with agenda, attendance and minutes that become tasks, the team task board and the team charter. |
+| S10 | Alex Morgan | `/student/task/{task:a1}` | Assignments and feedback: Alex submits work with a file; a marked assignment shows the scored rubric and the teacher's feedback, and he can reply. |
+| S11 | Alex Morgan | `/student/task/{task:a2}` | Returned for revision: The teacher returned Assignment 02 with a note and Alex's own new due date; the earlier version is kept. |
+| S12 | Alex Morgan | `/student/quiz/{quiz:3}` | A graded quiz: Alex takes this week's quiz and submits; results appear when the teacher releases them, as for Quiz 02. |
+| S13 | Alex Morgan | `/student/attempt/{practice-attempt}` | Practice and "Explain my mistake": Practice sets can be retried freely; for a wrong answer the AI explains the mistake. |
+| S14 | Alex Morgan | `/reflections` | Weekly reflection: The reflection saves itself as Alex types and keeps versions; the check-in asks how the course is going. |
+| S15 | Alex Morgan | `/feedback` | Peer and team feedback: Alex rates each teammate; the recipient sees the feedback without knowing who wrote it. |
+| S16 | Alex Morgan | `/discussions` | Discussions: Questions by week, answered ones marked, and threads only Alex's team can see. |
+| S17 | Alex Morgan | `/messages` | Ask your teacher: A private question to the teaching team and the teacher's reply, with the expected reply time. |
+| S18 | Alex Morgan | `/office-hours` | Office hours: Alex books a published slot in one click; the calendar feed in My account adds bookings to his calendar. |
+| S19 | Alex Morgan | `/attendance` | Attendance: In class Alex types the 4-digit code the teacher shows; his attendance history is below. |
+| S20 | Alex Morgan | `/student/progress` | My progress: Results week by week next to the class median, and what is still missing. |
+| S21 | Alex Morgan | `/record` | Student record: The full record of marks and feedback, also as a PDF transcript. |
+| S22 | Alex Morgan | `/assistant/settings` | Set up the AI assistant: Connect a personal OpenRouter key: free models only, a $0 limit, consent, which features may use AI, and Automatic model choice. |
+| S23 | Alex Morgan | `/assistant/summary` | Summarise my day: The LMS lists the facts on its own; with AI on, the assistant words them as a short summary. |
+| S24 | Alex Morgan | `/assistant/plan` | Plan my week: The assistant turns deadlines and free time into a plan for the week. |
+| S25 | Alex Morgan | `/assistant` | Ask the LMS assistant: Questions in English or Bangla; the answer uses the page Alex is on and links to its sources. |
+| S26 | Alex Morgan | `/notifications` | Notifications: The bell collects everything new; email preferences can be set per category. |
+| S27 | Alex Morgan | `/help` | Search, help and language: Ctrl+K searches the whole LMS; Help, the বাংলা switch, the light or dark theme and the accessibility statement are one click away. |
 
 ### Teacher journey: from course setup to insight
 
 | Step | Person | Page | What to show |
 |---|---|---|---|
 | T1 | Dr Amelia Rahman | `/teacher` | Teacher home: What needs Dr Rahman now, this week, quick create, the start-here checklist and the guided tour. |
-| T2 | Dr Amelia Rahman | `/teacher/course/guided` | Set up the course: Guided setup or an Excel import: weeks and holidays, outcomes, assessment weights, expected reply time. |
-| T3 | Dr Amelia Rahman | `/teacher/course#defaults` | AI for this course: One switch: Off, Teachers only, or Teachers and students; Advanced switches per feature. |
-| T4 | Dr Amelia Rahman | `/assistant/settings` | Her own AI connection: Her personal key, Automatic model choice and the $0 guarantee: only free models are ever used. |
-| T5 | Dr Amelia Rahman | `/teacher/students` | Students: The roster: add one student, import a CSV, share the join code; sign-ups wait for approval. |
-| T6 | Dr Amelia Rahman | `/teacher/materials` | Files and links: Add a file or a link to a week, required or optional; course repositories can be synced too. |
-| T7 | Dr Amelia Rahman | `/teacher/announcements` | Announcements: To everyone or one team, with an optional email. |
-| T8 | Dr Amelia Rahman | `/teacher/task/{task:a3}/rubric` | Assignments and rubrics: A structured rubric from a template, each criterion tagged with course outcomes. |
-| T9 | Dr Amelia Rahman | `/teacher/quizzes` | Quizzes: Write questions here or import Excel or JSON; lock and release; AI drafts quiz questions for review. |
-| T10 | Sarah Ahmed (TA) | `/teacher/grading` | Teaching assistant marking: Sarah marks her tutorial group with rubric levels and her comment bank; marks stay provisional. |
-| T11 | Dr Amelia Rahman | `/teacher/grading` | Review and release: Dr Rahman releases the provisional marks; an AI feedback draft is advisory; work can be returned for revision. |
-| T12 | Dr Amelia Rahman | `/teacher/student/{student:ethan}` | Quiz attempts: Void an attempt with a reason, restore it, or grant an extra attempt. |
-| T13 | Dr Amelia Rahman | `/teacher/overall` | Gradebook: Weighted categories and the overall grade, with XLSX and CSV export. |
-| T14 | Dr Amelia Rahman | `/teacher/teams` | Teams: Formation rules, the matrix, students without a team, and exceptions: move a student or lock one team. |
-| T15 | Dr Amelia Rahman | `/teacher/attendance` | Attendance: Open a session and show the code; tap only the exceptions; totals per student. |
-| T16 | Dr Amelia Rahman | `/teacher/office-hours` | Office hours: Publish slots and see who booked. |
-| T17 | Dr Amelia Rahman | `/teacher/messages` | Messages: Unanswered questions first; reply, or message the students who match a condition. |
-| T18 | Dr Amelia Rahman | `/discussions` | Moderating discussions: Pin, lock and mark answered; the number of unanswered questions is always visible. |
-| T19 | Dr Amelia Rahman | `/teacher/forms` | Reflections and peer feedback: Feedback on reflections, the class check-in totals and the peer-feedback results. |
-| T20 | Dr Amelia Rahman | `/teacher/analysis?scope=course` | Analytics: The class, one team or one student; the at-risk list gives its reasons and exports as CSV. |
-| T21 | Dr Amelia Rahman | `/teacher/analysis?scope=student` | AI explains the numbers: The AI words an explanation of the analytics; similarity checks and AI assessment stay advisory. |
-| T22 | Dr Amelia Rahman | `/assistant/summary` | Teaching summary and assistant: The LMS's own summary of the teaching week, and the assistant chat for teachers. |
-| T23 | Dr Amelia Rahman | `/teacher/course#digest` | Reminders and digest: Automatic reminders to students and the teacher's email digest. |
+| T2 | Dr Amelia Rahman | `/teacher/timeline` | Course timeline: The same timeline for the class: each milestone shows its class totals, such as attempts, submissions and teams formed. |
+| T3 | Dr Amelia Rahman | `/teacher/course/guided` | Set up the course: Guided setup or an Excel import: weeks and holidays, outcomes, assessment weights, expected reply time. |
+| T4 | Dr Amelia Rahman | `/teacher/course#defaults` | AI for this course: One switch: Off, Teachers only, or Teachers and students; Advanced switches per feature. |
+| T5 | Dr Amelia Rahman | `/assistant/settings` | Her own AI connection: Her personal key, Automatic model choice and the $0 guarantee: only free models are ever used. |
+| T6 | Dr Amelia Rahman | `/teacher/students` | Students: The roster: add one student, import a CSV, share the join code; sign-ups wait for approval. |
+| T7 | Dr Amelia Rahman | `/teacher/materials` | Files and links: Add a file or a link to a week, required or optional; course repositories can be synced too. |
+| T8 | Dr Amelia Rahman | `/teacher/announcements` | Announcements: To everyone or one team, with an optional email. |
+| T9 | Dr Amelia Rahman | `/teacher/task/{task:a3}/rubric` | Assignments and rubrics: A structured rubric from a template, each criterion tagged with course outcomes. |
+| T10 | Dr Amelia Rahman | `/teacher/quizzes` | Quizzes: Write questions here or import Excel or JSON; lock and release; AI drafts quiz questions for review. |
+| T11 | Sarah Ahmed (TA) | `/teacher/grading` | Teaching assistant marking: Sarah marks her tutorial group with rubric levels and her comment bank; marks stay provisional. |
+| T12 | Dr Amelia Rahman | `/teacher/grading` | Review and release: Dr Rahman releases the provisional marks; an AI feedback draft is advisory; work can be returned for revision. |
+| T13 | Dr Amelia Rahman | `/teacher/student/{student:ethan}` | Quiz attempts: Void an attempt with a reason, restore it, or grant an extra attempt. |
+| T14 | Dr Amelia Rahman | `/teacher/overall` | Gradebook: Weighted categories and the overall grade, with XLSX and CSV export. |
+| T15 | Dr Amelia Rahman | `/teacher/teams` | Teams: Formation rules, the matrix, students without a team, and exceptions: move a student or lock one team. |
+| T16 | Dr Amelia Rahman | `/teacher/attendance` | Attendance: Open a session and show the code; tap only the exceptions; totals per student. |
+| T17 | Dr Amelia Rahman | `/teacher/office-hours` | Office hours: Publish slots and see who booked. |
+| T18 | Dr Amelia Rahman | `/teacher/messages` | Messages: Unanswered questions first; reply, or message the students who match a condition. |
+| T19 | Dr Amelia Rahman | `/discussions` | Moderating discussions: Pin, lock and mark answered; the number of unanswered questions is always visible. |
+| T20 | Dr Amelia Rahman | `/teacher/forms` | Reflections and peer feedback: Feedback on reflections, the class check-in totals and the peer-feedback results. |
+| T21 | Dr Amelia Rahman | `/teacher/analysis?scope=course` | Analytics: The class, one team or one student; the at-risk list gives its reasons and exports as CSV. |
+| T22 | Dr Amelia Rahman | `/teacher/analysis?scope=course` | AI explains the numbers: "Explain these results": the AI words the class figures; one student's record never goes to an outside model, and AI assessment stays advisory. |
+| T23 | Dr Amelia Rahman | `/assistant/summary` | Teaching summary and assistant: The LMS's own summary of the teaching week, and the assistant chat for teachers. |
+| T24 | Dr Amelia Rahman | `/teacher/course#digest` | Reminders and digest: Automatic reminders to students and the teacher's email digest. |
 
 ## Featured scenarios (one click each)
 

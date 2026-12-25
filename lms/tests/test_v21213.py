@@ -46,11 +46,11 @@ def test_overlay_is_twice_as_large_and_leaves_room():
 
 def test_journeys_cover_use_cases_v2():
     sj, tj = G.JOURNEYS['student'][1], G.JOURNEYS['teacher'][1]
-    assert len(sj) == 26 and len(tj) == 23
-    assert [t.split(' · ')[0] for _, _, t, _ in sj] == [f'S{i}' for i in range(1, 27)]
-    assert [t.split(' · ')[0] for _, _, t, _ in tj] == [f'T{i}' for i in range(1, 24)]
-    assert [k for k, *_ in sj] == ['ava'] * 8 + ['alex'] * 18
-    assert [k for k, *_ in tj] == ['coord'] * 9 + ['ta1'] + ['coord'] * 13
+    assert len(sj) == 27 and len(tj) == 24                        # 2.15.2: + S3 and T2, the course timeline
+    assert [t.split(' · ')[0] for _, _, t, _ in sj] == [f'S{i}' for i in range(1, 28)]
+    assert [t.split(' · ')[0] for _, _, t, _ in tj] == [f'T{i}' for i in range(1, 25)]
+    assert [k for k, *_ in sj] == ['ava'] * 9 + ['alex'] * 18
+    assert [k for k, *_ in tj] == ['coord'] * 10 + ['ta1'] + ['coord'] * 13
     paths = {r.path for r in all_routes() if 'GET' in (getattr(r, 'methods', None) or ())}
 
     def known(p):
@@ -76,10 +76,10 @@ def test_journey_step_opens_the_filled_in_page(db, login, demo):
     make_user(db, 'boss', role='admin')
     a = login('boss')
     a.get('/admin/demo')
-    r = a.post('/demo/guide/student/12')                                  # S12: Alex's practice attempt
+    r = a.post('/demo/guide/student/13')                                  # S13: Alex's practice attempt
     assert r.status_code == 303 and r.headers['location'].startswith('/student/attempt/')
     p = a.get(r.headers['location'])
-    assert p.status_code == 200 and 'S12' in p.text and 'Explain' in p.text
+    assert p.status_code == 200 and 'S13' in p.text and 'Explain' in p.text
 
 
 def test_week6_has_what_the_steps_show(db, demo):

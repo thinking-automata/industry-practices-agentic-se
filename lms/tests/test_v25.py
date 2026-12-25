@@ -116,7 +116,7 @@ def test_builtin_assistant_works_with_no_provider(db, demo, login):
     assert 'Your academic summary' in page and 'Connect your own AI' in page and 'Why:' in page
     a.get('/assistant')
     a.post('/assistant/ask', {'q': 'What should I do first?'})
-    assert 'প্রথমে করুন' in a.get('/assistant').text                 # 2.9: the assistant answers in Bangla by default
+    assert 'Start with' in a.get('/assistant').text                  # 2.15.2: an English question in the English UI gets English (2.9: Bangla)
     a.post('/assistant/ask', {'q': 'এই সপ্তাহে আমার কোন কোন assignment জমা দিতে হবে?'})
     assert 'শেষ সময়' in a.get('/assistant').text or 'কোনো কাজ বাকি নেই' in a.get('/assistant').text
     assert 'Make my plan' in a.get('/assistant/plan').text

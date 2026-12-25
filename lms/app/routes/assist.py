@@ -150,7 +150,9 @@ def _ask(db, request, user, q, path, lang=None):
     q = ' '.join((q or '').split())[:1000]
     cid = request.state.course_id
     role = _role(request, user, db)
-    lang = lang or ('en' if q and not __import__('re').search('[\u0980-\u09FF]', q) and request.cookies.get('guide_lang') == 'en' else 'bn')
+    # 2.15.2: a question in Bangla script is answered in Bangla; otherwise the assistant's chosen language, else the page language
+    pref = request.cookies.get('guide_lang') or getattr(user, 'ui_lang', 'en') or 'en'
+    lang = lang or ('en' if q and not __import__('re').search('[\u0980-\u09FF]', q) and pref == 'en' else 'bn')
     r = guide.answer(db, user, q, role, cid, path, user.has('admin'), lang)
     if q:
         db.add(AIMessage(user_id=user.id, course_id=cid, role='user', text=q))

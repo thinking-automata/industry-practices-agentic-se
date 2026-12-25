@@ -10,7 +10,8 @@
   var $ = function (id) { return document.getElementById(id); };
   var launch = $('guide-launch'), panel = $('guide-panel'), body = $('guide-body'), form = $('guide-ask'), input = $('guide-q');
   var where = $('guide-where'), sugBox = $('guide-suggest'), pagectx = $('guide-pagectx');
-  var lang = localStorage.getItem('guide_lang') || 'bn', data = null, loaded = false, lastFocus = null;
+  var lang = localStorage.getItem('guide_lang') || ((document.documentElement.lang || '').indexOf('bn') === 0 ? 'bn' : 'en'),  // 2.15.2: the page language until one is chosen
+      data = null, loaded = false, lastFocus = null;
   var T = {
     bn: {title: 'সহায়ক', where: 'আপনি এখন: ', empty: 'কিছু জানতে চান?', overview: 'এখন আপনার জন্য', todo: 'করণীয়', none: 'এখন কোনো করণীয় নেই।',
          go: 'পাতা', more: 'আরও', email: 'Email notification', verified: 'নিশ্চিত', unverified: 'নিশ্চিত নয়', verify: 'Verify link পাঠান',
@@ -235,10 +236,10 @@
     sessionStorage.setItem('guide_open', o ? '1' : '0');
     if (o) { (loaded ? Promise.resolve() : load()).then(function () { input.focus(); }); } else if (lastFocus && lastFocus.focus) { lastFocus.focus(); }
   }
-  function setLang(l) {
+  function setLang(l) {   // 2.15.2: the launch button's word follows the language too
     lang = l; localStorage.setItem('guide_lang', l); document.cookie = 'guide_lang=' + l + ';path=/;SameSite=Lax';
     root.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lang') === l ? 'true' : 'false'); });
-    launch.setAttribute('aria-label', t('open')); $('guide-close').setAttribute('aria-label', t('close')); $('guide-collapse').setAttribute('aria-label', t('collapse'));
+    launch.setAttribute('aria-label', t('open')); $('guide-launch-text').textContent = l === 'bn' ? T.bn.title : 'Assistant'; $('guide-close').setAttribute('aria-label', t('close')); $('guide-collapse').setAttribute('aria-label', t('collapse'));
     $('guide-clear').setAttribute('aria-label', t('clear')); $('guide-clear').title = t('clear');
     if (data) render();
   }

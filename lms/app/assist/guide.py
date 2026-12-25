@@ -63,6 +63,7 @@ PAGES = [   # where the user is now (longest prefix wins), in Bangla with Englis
     ('/materials', 'Materials'), ('/reflections', 'Reflections'), ('/forms', 'Reflection'), ('/feedback', 'Peer feedback'),
     ('/discussions', 'Discussions'), ('/timeline', 'Timeline'), ('/account', 'Account'), ('/assistant', 'Assistant')]
 
+TASK_INTENTS = ('next', 'today', 'week', 'overdue', 'workload')
 RX = {
     'email': r'\b(e-?mail|notifications?|notify|subscribe|unsubscribe|alerts?)\b|ইমেইল|ই-মেইল|নোটিফিকেশন|নোটিফাই|জানাবে|জানিও',
     'nav': r'\b(where|open|go to|goto|link|page|find|navigate|take me|show me)\b|কোথায়|কোথায়|কোথা|যাব|যাবো|খুলব|খুলবো|লিংক|লিঙ্ক|পেজ|পাতা|খুঁজে|কোন পাতায়',
@@ -186,7 +187,8 @@ def answer(db, user, q, role, course_id, path, is_admin, lang='bn'):
         return _reply(p['headline'], 'builtin', [(x['text'][:60], x['url']) for x in p['todos'][:3]], chart=p.get('chart'))
     # 3. go to a page: shared by everyone with the same role group (cached)
     hits = _match_nav(q, role, is_admin)
-    if hits and (re.search(RX['nav'], s) or (len(Q.words(q)) <= 3 and not re.search(RX['todo'], s))):
+    # 2.15.2: a short question about one's own work ("What is due this week?") is not a request for the Materials page
+    if hits and (re.search(RX['nav'], s) or (len(Q.words(q)) <= 3 and not re.search(RX['todo'], s) and A.intent(q) not in TASK_INTENTS)):
         scope = Q.scope_key('nav', course_id, group_of(role), is_admin, lang)          # 2.12.14 (S2): the course is in every scope
         got, how = Q.lookup(scope, q, exact=True)
         if got:

@@ -57,7 +57,7 @@ def test_demo_centre_on_locally_lists_journeys_not_steps(db, login, demo):
 
 def test_journeys_follow_one_person_from_a_blank_start():
     sj, tj = G.JOURNEYS['student'][1], G.JOURNEYS['teacher'][1]
-    assert [k for k, *_ in sj[:8]] == ['ava'] * 8                        # 2.12.13: Ava from a blank start, then Alex mid-semester
+    assert [k for k, *_ in sj[:9]] == ['ava'] * 9                        # 2.12.13: Ava from a blank start, then Alex mid-semester
     assert sj[0][2].endswith('First sign-in') and any('#matrix' in p for _, p, *_ in sj)
     assert {k for k, *_ in tj} <= {'coord', 'ta1'} and tj[0][1] == '/teacher'
     assert all(p.startswith('/') and not p.startswith('/admin') for _, p, *_ in sj + tj)
