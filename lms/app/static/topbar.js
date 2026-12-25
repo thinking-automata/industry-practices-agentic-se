@@ -40,6 +40,31 @@
   document.querySelectorAll('[data-confirm]').forEach(function (b) {
     b.addEventListener('click', function (e) { if (!window.confirm(b.getAttribute('data-confirm'))) e.preventDefault(); });
   });
+  // 2.14.0: Light / Dark / System in the account menu. theme.js applied the stored choice before the page painted; a click stores
+  // it in this browser (System removes it, so prefers-color-scheme decides) and tells the page (charts, the sign-in map) to repaint.
+  var themeForm = document.querySelector('.tb-themeform'), themeHead = document.getElementById('tb-theme-h');
+  function storedTheme() { try { return localStorage.getItem('lms-theme') || 'system'; } catch (e) { return 'system'; } }
+  function markTheme(t) {
+    if (!themeForm) return;
+    themeForm.querySelectorAll('[data-theme-set]').forEach(function (b) { b.setAttribute('aria-checked', b.getAttribute('data-theme-set') === t ? 'true' : 'false'); });
+  }
+  if (themeForm) {
+    themeForm.hidden = false; if (themeHead) themeHead.hidden = false;
+    markTheme(storedTheme());
+    themeForm.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-theme-set]'); if (!b) return;
+      var t = b.getAttribute('data-theme-set');
+      try { if (t === 'system') localStorage.removeItem('lms-theme'); else localStorage.setItem('lms-theme', t); } catch (err) { /* not stored */ }
+      if (t === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+      markTheme(t);
+      window.dispatchEvent(new Event('lms-theme'));
+    });
+  }
+  if (window.matchMedia) {
+    var mq = matchMedia('(prefers-color-scheme: dark)');
+    var onSys = function () { if (storedTheme() === 'system') window.dispatchEvent(new Event('lms-theme')); };
+    if (mq.addEventListener) mq.addEventListener('change', onSys);
+  }
 
   // 2.12.9 (Q-8, WCAG 2.1.1): a table that scrolls sideways (phones) can be reached and scrolled with the keyboard
   function scrollables() {

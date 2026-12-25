@@ -93,7 +93,7 @@ def test_request_counter_never_breaks_a_page(monkeypatch):
 
 def test_reduced_motion_and_collector_rules():
     css = open(os.path.join(os.path.dirname(os.path.dirname(__file__)), 'app', 'static', 'style.css')).read()
-    assert '@media (prefers-reduced-motion:reduce){svg.grid .pulse{animation:none}}' in css
+    assert '@media (prefers-reduced-motion:no-preference){svg.grid .pulse:not(.idle){animation:gridflow 1.6s linear infinite}}' in css   # 2.14.0: motion only when allowed
     js = open(os.path.join(os.path.dirname(os.path.dirname(__file__)), 'app', 'static', 'grid.js')).read()
     assert 'prefers-reduced-motion' in js
     sh = open(os.path.join(DEPLOY, 'status.sh')).read()

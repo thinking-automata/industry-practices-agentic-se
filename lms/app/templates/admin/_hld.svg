@@ -2,7 +2,7 @@
 <title id="hldt">High-level design of the Orangebd LMS</title>
 <desc id="hldd">Browser to host nginx with TLS, to the app container; the app and the worker use PostgreSQL, Redis and the local llama.cpp model servers; outbound only to Gmail SMTP and, for personal AI, OpenRouter through the guarded gateway; backups, the status collector, Docker Hub images, the GitHub Pages site and the private assessments repository around it.</desc>
 <defs>
-<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F2F4D"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arr" d="M0,0 L10,5 L0,10 z"/></marker>
 
 </defs>
 <rect x="250" y="60" width="700" height="560" class="o" rx="14"/><text x="266" y="82" class="zone">HOST SERVER (CPU only) · trust boundary 1</text>
@@ -33,7 +33,7 @@
 <path d="M404,470 C430,430 450,280 470,234" class="lo"/><path d="M404,570 C440,560 470,320 500,234" class="lo"/>
 <path d="M986,371 C940,371 940,300 904,226" class="lo"/>
 <path d="M455,215 C330,260 220,280 200,312" class="lo"/>
-<g transform="translate(30,650)"><rect width="1140" height="96" rx="10" fill="#F4F6F8" stroke="#D6D9DE"/>
+<g transform="translate(30,650)"><rect width="1140" height="96" rx="10" class="zbox"/>
 <text x="16" y="26" class="zone">LEGEND</text>
 <path d="M16,48 L70,48" class="l"/><text x="80" y="52" class="s">request or data flow inside the trust boundary</text>
 <path d="M430,48 L484,48" class="lo"/><text x="494" y="52" class="s">outbound, scheduled or read-only flow</text>

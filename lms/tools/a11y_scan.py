@@ -7,6 +7,7 @@ at 1280 px and 375 px. Exit code 1 when any serious or critical violation is fou
 
   A11Y_BASE=http://127.0.0.1:8110 A11Y_STUDENT=... A11Y_TEACHER=... A11Y_PASSWORD=... python tools/a11y_scan.py report.json
 Since 2.12.15 teachers need two-step sign-in: pass the teacher account's TOTP secret in A11Y_TOTP_TEACHER (local test accounts only).
+Since 2.14.0 every page is scanned in the light and the dark theme (A11Y_THEMES=light,dark by default; the browser's colour scheme).
 """
 import base64
 import hashlib
@@ -56,8 +57,8 @@ def main(out):
     with sync_playwright() as p:
         b = p.chromium.launch()
         for who, pages in (('student', STUDENT_PAGES), ('teacher', TEACHER_PAGES)):
-            for width in (1280, 375):
-                ctx = b.new_context(viewport={'width': width, 'height': 900}, bypass_csp=True)   # CSP forbids the injected axe script
+            for theme, width in [(t, w) for t in os.environ.get('A11Y_THEMES', 'light,dark').split(',') for w in (1280, 375)]:
+                ctx = b.new_context(viewport={'width': width, 'height': 900}, bypass_csp=True, color_scheme=theme)   # CSP forbids the injected axe script
                 pg = ctx.new_page()
                 pg.goto(base + '/login')
                 pg.fill('#u', os.environ['A11Y_' + who.upper()])
@@ -79,7 +80,7 @@ def main(out):
                     if path == '/login' and who != 'student':
                         continue
                     if path == '/login':
-                        lp = b.new_context(viewport={'width': width, 'height': 900}, bypass_csp=True).new_page()
+                        lp = b.new_context(viewport={'width': width, 'height': 900}, bypass_csp=True, color_scheme=theme).new_page()
                         lp.goto(base + path)
                         v = scan(lp, axe)
                     else:
@@ -88,13 +89,13 @@ def main(out):
                         if tw.count() and tw.is_visible():
                             tw.click()
                         v = scan(pg, axe) if r and r.status == 200 else [{'id': 'http', 'impact': 'critical', 'help': f'HTTP {r.status if r else "?"}', 'nodes': [], 'count': 1}]
-                    results.append({'who': who, 'width': width, 'path': path, 'violations': v})
+                    results.append({'who': who, 'theme': theme, 'width': width, 'path': path, 'violations': v})
                 ctx.close()
         b.close()
     json.dump({'axe': AXE_VERSION, 'tags': TAGS, 'results': results}, open(out, 'w'), indent=1)
-    bad = [(r['path'], r['width'], v['id'], v['impact'], v['count']) for r in results for v in r['violations'] if v['impact'] in ('serious', 'critical')]
+    bad = [(r['path'], r.get('theme'), r['width'], v['id'], v['impact'], v['count']) for r in results for v in r['violations'] if v['impact'] in ('serious', 'critical')]
     pages = len({(r['who'], r['path']) for r in results})
-    print(f'axe-core {AXE_VERSION}: {pages} pages x 2 widths; serious or critical: {len(bad)}')
+    print(f'axe-core {AXE_VERSION}: {pages} pages x 2 widths x {len({r.get("theme") for r in results})} themes; serious or critical: {len(bad)}')
     for x in sorted(set(bad)):
         print('  ', *x)
     minor = sorted({(v['id'], v['impact']) for r in results for v in r['violations'] if v['impact'] not in ('serious', 'critical')})

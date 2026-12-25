@@ -16,7 +16,7 @@ def test_font_files_licence_and_lazy_loading():
     css = open(os.path.join(FONTS, '..', 'style.css'), encoding='utf-8').read()
     faces = re.findall(r"@font-face\{font-family:'Noto Sans Bengali'[^}]*\}", css)
     assert len(faces) == 2 and all('unicode-range:U+0980-09FF' in f and 'font-display:swap' in f for f in faces)
-    assert 'var(--sans)' in css.split('body{', 1)[1].split('}', 1)[0] and '"Noto Sans Bengali"' in css.split('--sans:', 1)[1].split(';', 1)[0]   # 2.13.2: one sans token
+    assert 'var(--sans)' in css.split('} body{', 1)[1].split('}', 1)[0] and '"Noto Sans Bengali"' in css.split('--sans:', 1)[1].split(';', 1)[0]   # 2.13.2: one sans token
 
 
 def test_email_layout_has_the_web_font(db):

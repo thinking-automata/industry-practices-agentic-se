@@ -29,6 +29,7 @@ STEPS = {
         ('nav a[href="/student/feedback"]', 'Feedback', 'What your teachers and classmates said about your work. Reply to ask about it. Reflections & forms (under More) are the things you fill in.'),
         ('.tabs-more summary, nav a[href="/student/progress"]', 'More, in three groups', 'Communicate (Ask your teacher, Office hours, Discussions), My record (My progress, attendance, peer feedback) and Plan (Reflections & forms, Course info, Plan my week). A phone shows the same groups under More.'),
         ('.tb-lang', 'English or বাংলা', 'অ/EN switches every page between English and বাংলা, on a phone too.'),
+        ('.tb-avatar', 'Light or dark', 'Your account menu has Theme: Light, Dark, or System to follow your device.'),
         ('[data-tour=bell]', 'Notifications', 'Team invitations, answers and reminders. Anything that still needs doing stays marked "Action required".'),
         ('[data-tour=search]', 'Search', 'Find a course page, an activity or an action quickly. Keyboard: Ctrl+K (Cmd+K on a Mac).'),
         ('[data-tour=help]', 'Help', 'Guidance, and this tour again whenever you want it. On a phone, Help and Feedback are the first items of More.'),

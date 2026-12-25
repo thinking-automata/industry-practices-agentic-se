@@ -59,18 +59,14 @@ def test_signin_panel_footer_and_flush_banner(client, path):
         assert 'placeholder=" "' in m.group(1) and f'id="{m.group(2)}"' in m.group(1)
 
 
-def test_signin_css_lower_left_frosted_and_quiet_motion():
-    assert '@media (min-width:600px)' in CSS and 'margin:auto 0 16px clamp(16px,4vw,56px)' in CSS          # lower left on wide screens
-    assert 'backdrop-filter:blur(14px)' in CSS and '@keyframes signin-in' in CSS
-    rm = CSS[CSS.index('@media (prefers-reduced-motion:reduce){body.has-sketch main.narrow'):]
-    assert 'animation:none' in rm.split('}}')[0] + '}'
+def test_signin_css_lower_left_calm_card():
+    # 2.13.2 made the card calm (no glass, no fade-in, no looping border); 2.14.0 moved it onto the tokens (light and dark)
+    assert '@media (min-width:600px){body.has-sketch main.narrow{align-self:flex-start' in CSS               # lower left on wide screens
+    assert 'backdrop-filter' not in CSS and '@keyframes signin-in' not in CSS and 'signin-edge' not in CSS
     assert 'body.has-sketch .skip{position:relative' not in CSS        # the skip link no longer pushes the banner down
-    start = CSS.index('/* sign-in pages 2.2.1 + 2.2.2')
-    nxt = [i for i in (CSS.find('\n/* 2.', start + 10),) if i > 0]
-    sign = CSS[start:nxt[0] if nxt else None]                          # only the sign-in section (later sections have callout yellow)
-    for r, g, b in re.findall(r'rgba?\((\d+),\s*(\d+),\s*(\d+)', sign):
-        r, g, b = int(r), int(g), int(b)
-        assert not (r > g + 25 and r > b + 25), (r, g, b)              # no orange or rust
+    start = CSS.index('/* sign-in pages: the map sketch')
+    sign = CSS[start:CSS.find('\n/* 2.', start + 10)]
+    assert re.findall(r'#[0-9a-fA-F]{3,6}\b|rgba?\(', sign) == []      # tokens only: no orange or rust can sneak in
 
 
 def test_country_view_divisions_random_colours_and_no_capital_label():

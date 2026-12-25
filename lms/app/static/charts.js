@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
-  var COLORS = ['#1F3A5F', '#8A9BB0', '#2F6B3A', '#7A5A12', '#8B2A2A'];
+  var NCOL = 5;   // 2.14.0: series colours come from style.css (.c-f0…4 fill, .c-k0…4 line, .c-t0…4 text), so they follow the theme
   function el(tag, attrs, parent) {
     var e = document.createElementNS(NS, tag);
     for (var k in attrs) e.setAttribute(k, attrs[k]);
@@ -39,15 +39,15 @@
       var n = data.labels.length, pw = W - L - R, ph = H - T - B;
       for (var g = 0; g <= 4; g++) {
         var y = T + ph - ph * g / 4;
-        el('line', {x1: L, x2: W - R, y1: y, y2: y, stroke: '#E1E4E8'}, svg);
-        var t = el('text', {x: L - 6, y: y + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#5C636B'}, svg);
+        el('line', {x1: L, x2: W - R, y1: y, y2: y, class: 'c-grid'}, svg);
+        var t = el('text', {x: L - 6, y: y + 4, 'text-anchor': 'end', 'font-size': 12, class: 'c-tick'}, svg);
         t.textContent = +(max * g / 4).toFixed(1);
       }
-      el('line', {x1: L, x2: W - R, y1: T + ph, y2: T + ph, stroke: '#C5CAD0'}, svg);
+      el('line', {x1: L, x2: W - R, y1: T + ph, y2: T + ph, class: 'c-axis'}, svg);
       var step = pw / Math.max(1, n);
       data.labels.forEach(function (lab, i) {
         if (n > 16 && i % Math.ceil(n / 16)) return;
-        var t = el('text', {x: L + step * (i + 0.5), y: H - B + 16, 'text-anchor': 'middle', 'font-size': 11, fill: '#5C636B'}, svg);
+        var t = el('text', {x: L + step * (i + 0.5), y: H - B + 16, 'text-anchor': 'middle', 'font-size': 12, class: 'c-tick'}, svg);
         t.textContent = lab;
       });
       function show(ev, text) {
@@ -57,12 +57,12 @@
       }
       function hide() { tip.style.display = 'none'; }
       series.forEach(function (s, si) {
-        var color = COLORS[data.series.indexOf(s) % COLORS.length];
+        var ci = data.series.indexOf(s) % NCOL;
         if (kind === 'line') {
           var pts = s.values.map(function (v, i) { return [L + step * (i + 0.5), T + ph - ph * v / max]; });
-          el('polyline', {points: pts.map(function (p) { return p.join(','); }).join(' '), fill: 'none', stroke: color, 'stroke-width': 2}, svg);
+          el('polyline', {points: pts.map(function (p) { return p.join(','); }).join(' '), fill: 'none', class: 'c-k' + ci, 'stroke-width': 2}, svg);
           pts.forEach(function (p, i) {
-            var c = el('circle', {cx: p[0], cy: p[1], r: 5, fill: color, tabindex: 0}, svg);
+            var c = el('circle', {cx: p[0], cy: p[1], r: 5, class: 'c-f' + ci, tabindex: 0}, svg);
             var text = s.name + ' · ' + data.labels[i] + ': ' + s.values[i];
             c.addEventListener('mousemove', function (ev) { show(ev, text); });
             c.addEventListener('mouseleave', hide);
@@ -72,7 +72,7 @@
           var bw = step * 0.8 / series.length;
           s.values.forEach(function (v, i) {
             var x = L + step * i + step * 0.1 + bw * si, h = ph * v / max;
-            var r = el('rect', {x: x, y: T + ph - h, width: Math.max(1, bw - 2), height: h, fill: color, tabindex: 0}, svg);
+            var r = el('rect', {x: x, y: T + ph - h, width: Math.max(1, bw - 2), height: h, class: 'c-f' + ci, tabindex: 0}, svg);
             var text = s.name + ' · ' + data.labels[i] + ': ' + v + (data.notes && data.notes[i] ? ' — ' + data.notes[i] : '');
             r.addEventListener('mousemove', function (ev) { show(ev, text); });
             r.addEventListener('mouseleave', hide);
@@ -85,12 +85,13 @@
     data.series.forEach(function (s, i) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.textContent = '■ ' + s.name;
-      b.style.color = COLORS[i % COLORS.length];
+      var sq = document.createElement('span');   // the coloured square carries the series colour; the name stays in the text colour (AA)
+      sq.className = 'c-t' + (i % NCOL); sq.setAttribute('aria-hidden', 'true'); sq.textContent = '■ ';
+      b.appendChild(sq); b.appendChild(document.createTextNode(s.name));
       b.setAttribute('aria-pressed', 'true');
       b.addEventListener('click', function () {
         hidden[s.name] = !hidden[s.name];
-        b.className = hidden[s.name] ? 'off' : '';
+        b.classList.toggle('off', !!hidden[s.name]);
         b.setAttribute('aria-pressed', hidden[s.name] ? 'false' : 'true');
         render();
       });

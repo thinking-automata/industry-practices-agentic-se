@@ -25,7 +25,7 @@ def test_tokens_one_sans_font_and_no_emoji_icons():
         assert tok in root
     rest = CSS.replace(root, '')
     assert '#11151C' not in rest and '#1A202A' not in rest and '#202733' not in rest
-    assert 'font:16px/1.6 var(--sans)' in CSS
+    assert 'font:var(--fs-md)/1.6 var(--sans)' in CSS   # 2.14.0: the 16 px body is the --fs-md token
     bad = [p for p in glob.glob(os.path.join(ROOT, 'templates', '**', '*.html'), recursive=True)
            if re.search('[✨🔒⚠👍👎]', open(p, encoding='utf-8').read())]
     assert bad == []
@@ -100,4 +100,4 @@ def test_calmer_sign_in_pages():
     c = Client()
     html = c.get('/login').text
     assert 'Signing in from' not in html and 'bdkicker' not in html
-    assert 'animation:none!important' in CSS and 'margin:clamp(24px,10vh,96px) 0 16px clamp(16px,4vw,56px)!important' in CSS
+    assert 'signin-in' not in CSS and 'margin:clamp(24px,10vh,96px) 0 var(--sp3) clamp(16px,4vw,56px)' in CSS   # 2.14.0: the same calm card, on tokens

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="{{ ui_lang or 'en' }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}{{ title or _('Course LMS') }}{% endblock %} · {{ course.code if course else site.name }}</title>
+<meta name="color-scheme" content="light dark"><script src="{{ asset('theme.js') }}"></script>
 <link rel="icon" href="{{ asset('orangebd-logo.png') }}"><link rel="stylesheet" href="{{ asset('style.css') }}"></head><body{% block bodyclass %}{% endblock %}>
 <a class="skip" href="#main">{{ _('Skip to the page content') }}</a>
 {% block backdrop %}{% endblock %}
@@ -46,6 +47,9 @@
         <a role="menuitem" href="/account">{{ _('My account') }}</a>
         <form method="post" action="/account/ui-language" class="tb-langform" aria-label="{{ _('Interface language') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="next" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}">
           <button role="menuitemradio" name="lang" value="en" aria-checked="{{ 'true' if ui_lang != 'bn' else 'false' }}" lang="en">English</button><button role="menuitemradio" name="lang" value="bn" aria-checked="{{ 'true' if ui_lang == 'bn' else 'false' }}" lang="bn">বাংলা</button></form>
+        {# 2.14.0: Light / Dark / System, kept in this browser (localStorage); topbar.js shows it and marks the current choice #}
+        <p class="tb-mh" id="tb-theme-h" hidden>{{ _('Theme') }}</p><div class="tb-themeform" role="group" aria-labelledby="tb-theme-h" hidden>
+          <button type="button" role="menuitemradio" data-theme-set="light" aria-checked="false">{{ _('Light') }}</button><button type="button" role="menuitemradio" data-theme-set="dark" aria-checked="false">{{ _('Dark') }}</button><button type="button" role="menuitemradio" data-theme-set="system" aria-checked="true">{{ _('System') }}</button></div>
         <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button role="menuitem" class="tb-logout">{{ _('Log out') }}</button></form></div></details>{% elif user %}
     <form method="post" action="/logout" class="tb-plainform"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tb-outline">{{ _('Log out') }}</button></form>{% endif %}
   </div>
