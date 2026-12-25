@@ -11,7 +11,7 @@ Local copy, demo personas (synthetic data). "Before" is 2.12.17-rc.1 (the UI/UX 
 Bangla, after only, because these pages could not show Bangla before 2.13.0:
 - [student home](after-student-home-phone-bangla.png)
 - [To do](after-todo-phone-bangla.png)
-- [login](after-login-phone-bangla.png)
+- login: [phone](after-login-phone-bangla.png) · [desktop](after-login-desktop-bangla.png) (2.13.3: fully Bangla, statistics card included)
 
 ## What changed
 These shots show 2.13.0, 2.13.1 and 2.13.2 together. The navigation, To-do and language changes came in 2.13.0.

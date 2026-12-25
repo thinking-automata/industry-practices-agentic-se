@@ -93,7 +93,7 @@ def test_language_button_on_public_pages():
     r = c.post('/ui-language', {'lang': 'bn', 'next': '/login'})
     assert r.status_code == 303 and r.headers['location'] == '/login' and 'ui_lang=bn' in r.headers.get('set-cookie', '')
     html = c.get('/login').text
-    assert '<html lang="bn">' in html and 'Password ভুলে গেছেন?' in html
+    assert '<html lang="bn">' in html and 'পাসওয়ার্ড ভুলে গেছেন?' in html
     assert 'Accessibility বিবৃতি' in c.get('/accessibility').text and 'পুরো নাম' in c.get('/signup').text
     assert c.post('/ui-language', {'lang': 'bn', 'next': '//evil.example'}).headers['location'] == '/'
     assert c.post('/ui-language', {'lang': 'fr', 'next': '/'}).status_code == 400

@@ -3,11 +3,11 @@
 <canvas id="sketch" class="sketch" aria-hidden="true"></canvas><canvas id="fx" class="sketch fx" aria-hidden="true"></canvas><div class="grain" aria-hidden="true"></div>
 <aside class="bdcard" id="bdcard" aria-labelledby="bd-h" hidden>
 <div class="bdduo" aria-hidden="true"><span class="bddisc bdflag"></span><span class="bddisc bdlogo"></span></div>
-<h2 id="bd-h">Eight divisions, one country</h2>
+<h2 id="bd-h">{{ _('Eight divisions, one country') }}</h2>
 <p class="bdlead" aria-live="polite"></p>
 <dl class="bdstats"></dl>
 <p class="bdline" aria-hidden="true"></p>
-<div class="bdbar" role="group" aria-label="Choose a division"></div>
-<p class="bdsrc">BANBEIS, Bangladesh Education Statistics 2025 (primary: DPE APSS 2024); private universities by division: UGC Annual Report 2022</p>
+<div class="bdbar" role="group" aria-label="{{ _('Choose a division') }}"></div>
+<p class="bdsrc">{{ _('BANBEIS, Bangladesh Education Statistics 2025 (primary: DPE APSS 2024); private universities by division: UGC Annual Report 2022') }}</p>
 </aside>
 <script src="{{ asset('login-sketch.js') }}" defer></script>

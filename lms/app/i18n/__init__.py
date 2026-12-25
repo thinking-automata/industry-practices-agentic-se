@@ -108,7 +108,7 @@ STUDENT_TEMPLATES = ['base.html', 'account.html', 'messages/list.html', 'message
     '_matrix.html', '_team_nav.html', 'announcements.html', 'course.html', 'dashboard.html', 'feedback.html', 'invite_review.html',
     'progress.html', 'quiz.html', 'result.html', 'task.html', 'tasks.html', 'team.html', 'team_invite.html', 'week.html')] + [
     # 2.13.0 (F3, F12): the To-do timeline and the public pages (sign-in, sign-up, forgotten password, accessibility statement)
-    'me/timeline.html', 'login.html', 'signup.html', 'forgot.html', 'accessibility.html', '_signin_footer.html']
+    'me/timeline.html', 'login.html', 'signup.html', 'forgot.html', 'accessibility.html', '_signin_footer.html', '_sketch.html']
 PY_SOURCES = ['timeline.py', 'routes/student.py', 'routes/messages.py', 'routes/officehours.py', 'routes/attendance.py', 'officehours.py', 'policy.py']
 # texts that reach a template as data (To-do badges and groups, action buttons, the unit name)
 DYNAMIC = ['Team', 'Overdue', 'Quiz', 'Draft', 'Reflection', 'Document', 'Peer feedback', 'Team task', 'Meeting', 'Assignment',
