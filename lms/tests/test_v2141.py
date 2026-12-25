@@ -8,7 +8,7 @@ from conftest import make_user
 
 # Latin that stays Latin on purpose in Bangla: product and standard names, file and unit abbreviations, keyboard keys, and the
 # English labels of other apps' own menus (Google, Apple, Outlook calendars; WCAG success-criterion names)
-ALLOWED = set('''LMS AI WCAG AA A PDF MB px ID QR TA GitHub 2FAS Google Apple Calendar Outlook iPhone Wi-Fi NVDA Windows TalkBack Android axe-core
+ALLOWED = set('''LMS AI WCAG AA A PDF MB px ID QR TA Mac GitHub 2FAS Google Apple Calendar Outlook iPhone Wi-Fi NVDA Windows TalkBack Android axe-core
 BANBEIS DPE APSS UGC English Ctrl Cmd K I EN gmail orangebd mbstu https github com lang en bn Gate Microsoft Authenticator 2FAS Aegis
 Other calendars From from URL Add calendar Settings Accounts Account Subscribed Subscribe web Choose files Save changed marks
 Focus Not Obscured Dragging Movements Target Size Minimum Consistent Help Redundant Entry Accessible Authentication Web Content
@@ -69,3 +69,37 @@ def test_help_page_in_bangla(content, login):
     s.post('/account/ui-language', {'lang': 'bn', 'next': '/help'})
     html = s.get('/help').text
     assert 'কোথায় কী পাবেন' in html and 'Finding things' not in html and 'পরিচিতি ভ্রমণ' in html
+
+
+# 2.14.2: the guided tours (every role's steps, the buttons, the step counter and the welcome) in Bangla
+def test_tour_texts_are_in_the_bangla_build_check_and_fully_bangla():
+    from app import tours
+    cat = i18n.catalogue()
+    texts = tours.texts()
+    assert set(texts) <= set(i18n.extract())
+    missing = [t for t in texts if t not in cat]
+    assert missing == [], missing[:5]
+    mixed = {t: cat[t] for t in texts if latin_words(cat[t])}
+    assert mixed == {}, list(mixed.items())[:5]
+    for key in ('step', 'paused', 'welcome'):                          # the placeholders tour.js fills in survive translation
+        for ph in re.findall(r'\{\w+\}', tours.UI[key]):
+            assert ph in cat[tours.UI[key]], key
+
+
+def test_tour_script_has_no_english_of_its_own():
+    import os
+    src = open(os.path.join(os.path.dirname(__file__), '..', 'app', 'static', 'tour.js'), encoding='utf-8').read()
+    for word in ('Previous', 'Next', 'Finish', 'Skip tour', 'Resume later', 'Explore on my own', 'Start guided tour', "'Step '", 'Welcome to'):
+        assert f"'{word}'" not in src and word not in src.split('*/', 1)[1].replace("'step'", ''), word
+
+
+def test_student_tour_payload_in_bangla(content, login):
+    make_user(content, 'stu')
+    s = login('stu')
+    s.post('/account/ui-language', {'lang': 'bn', 'next': '/student'})
+    html = s.get('/student?tour=start').text
+    data = html.split('id="tour-data">', 1)[1].split('</script>', 1)[0]
+    import json
+    t = json.loads(data)
+    assert t['ui']['explore'] == 'নিজে ঘুরে দেখব' and t['ui']['step'] == 'ধাপ {n} / {total}'
+    assert t['steps'][0]['title'] == 'আপনার হোম' and all(not latin_words(x['title'] + ' ' + x['text']) for x in t['steps'])

@@ -9,6 +9,9 @@
   var steps = T.steps.filter(function (s) { return document.querySelector(s.target); });
   if (!steps.length) return;
   var i = Math.min(T.step || 0, steps.length - 1), box = null, lit = null, back = null, lastFocus = null;
+  // 2.14.2: every word comes from the page (translated on the server); {n}, {total} and {title} are filled in here
+  var U = T.ui || {};
+  function w(key, vals) { return String(U[key] || key).replace(/\{(\w+)\}/g, function (m, k) { return vals && k in vals ? vals[k] : m; }); }
 
   function save(action, step) {
     var tok = document.querySelector('input[name=csrf]'); var b = new URLSearchParams(); b.set('csrf', tok ? tok.value : ''); b.set('action', action); b.set('step', String(step == null ? i : step));
@@ -57,15 +60,15 @@
     box.className = 'tourbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'false');
     box.setAttribute('aria-labelledby', 'tour-h'); box.setAttribute('aria-describedby', 'tour-p');
     box.innerHTML = '<p class="small muted tourcount"></p><h2 id="tour-h" tabindex="-1"></h2><p id="tour-p"></p><div class="row tourbtns"></div>';
-    box.querySelector('.tourcount').textContent = 'Step ' + (i + 1) + ' of ' + steps.length;
+    box.querySelector('.tourcount').textContent = w('step', {n: i + 1, total: steps.length});
     box.querySelector('h2').textContent = s.title;
     box.querySelector('#tour-p').textContent = s.text;
     var row = box.querySelector('.tourbtns');
-    if (i > 0) row.appendChild(btn('Previous', 'secondary', function () { go(i - 1); }));
-    if (i < steps.length - 1) row.appendChild(btn('Next', 'tnext', function () { go(i + 1); }));
-    else row.appendChild(btn('Finish', 'tnext', function () { close('complete'); }));
-    row.appendChild(btn('Skip tour', 'secondary', function () { close('skip'); }));
-    row.appendChild(btn('Resume later', 'linkbtn', function () { close('later'); }));
+    if (i > 0) row.appendChild(btn(w('previous'), 'secondary', function () { go(i - 1); }));
+    if (i < steps.length - 1) row.appendChild(btn(w('next'), 'tnext', function () { go(i + 1); }));
+    else row.appendChild(btn(w('finish'), 'tnext', function () { close('complete'); }));
+    row.appendChild(btn(w('skip'), 'secondary', function () { close('skip'); }));
+    row.appendChild(btn(w('later'), 'linkbtn', function () { close('later'); }));
     document.body.appendChild(box);
     setTimeout(function () { place(target); box.querySelector('h2').focus(); }, still ? 0 : 260);
     save('step', i);
@@ -77,13 +80,13 @@
     d.setAttribute('aria-labelledby', 'tour-w');
     var resume = T.offer === 'resume';
     d.innerHTML = '<h2 id="tour-w" tabindex="-1"></h2><p></p><div class="row tourbtns"></div>';
-    d.querySelector('h2').textContent = resume ? 'Continue the guided tour?' : 'Welcome to ' + T.title;
-    d.querySelector('p').textContent = resume ? 'You paused the tour at step ' + (i + 1) + '.' : T.welcome;
+    d.querySelector('h2').textContent = resume ? w('resume_q') : w('welcome', {title: T.title});
+    d.querySelector('p').textContent = resume ? w('paused', {n: i + 1}) : T.welcome;
     var row = d.querySelector('.tourbtns');
     function begin(at) { back.remove(); back = null; d.remove(); box = null; document.addEventListener('keydown', keys, true); go(at); }
-    row.appendChild(btn(resume ? 'Continue the tour' : 'Start guided tour', '', function () { begin(resume ? i : 0); }));
-    if (resume) row.appendChild(btn('Start again', 'secondary', function () { begin(0); }));
-    row.appendChild(btn('Explore on my own', 'secondary', function () { back.remove(); back = null; d.remove(); save('skip', 0); if (lastFocus && lastFocus.focus) lastFocus.focus(); }));
+    row.appendChild(btn(resume ? w('continue') : w('start'), '', function () { begin(resume ? i : 0); }));
+    if (resume) row.appendChild(btn(w('again'), 'secondary', function () { begin(0); }));
+    row.appendChild(btn(w('explore'), 'secondary', function () { back.remove(); back = null; d.remove(); save('skip', 0); if (lastFocus && lastFocus.focus) lastFocus.focus(); }));
     document.body.appendChild(back); document.body.appendChild(d);
     d.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { e.preventDefault(); back.remove(); back = null; d.remove(); save('later', i); }

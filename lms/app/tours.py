@@ -63,6 +63,22 @@ STEPS = {
 }
 
 
+# 2.14.2: the tour's own words (buttons, step counter, welcome) travel with the steps, translated on the server like every page
+# string ({n}, {total} and {title} are filled in by tour.js), so tour.js holds no English of its own
+UI = {'step': 'Step {n} of {total}', 'previous': 'Previous', 'next': 'Next', 'finish': 'Finish', 'skip': 'Skip tour', 'later': 'Resume later',
+      'resume_q': 'Continue the guided tour?', 'paused': 'You paused the tour at step {n}.', 'welcome': 'Welcome to {title}',
+      'continue': 'Continue the tour', 'start': 'Start guided tour', 'again': 'Start again', 'explore': 'Explore on my own'}
+
+
+def texts():
+    """Every English tour text, for the Bangla build check (i18n.extract)."""
+    out = list(UI.values()) + list(TITLES.values()) + list(WELCOME.values())
+    for steps in STEPS.values():
+        for _, a, b in steps:
+            out += [a, b]
+    return out
+
+
 def eligible(user, tour):
     return {'student': user.is_student, 'faculty': user.is_grader, 'admin': user.has('admin')}.get(tour, False)
 
@@ -90,9 +106,10 @@ def payload(db, user, tour, ask=None):
     if not o:
         return None
     p = progress(db, user, tour)
-    return {'tour': tour, 'offer': o, 'title': TITLES[tour], 'welcome': WELCOME[tour], 'version': VERSION,
-            'step': p.step if (p and o == 'resume') else 0,
-            'steps': [{'target': t, 'title': a, 'text': b} for t, a, b in STEPS[tour]]}
+    from .i18n import gettext as _t
+    return {'tour': tour, 'offer': o, 'title': _t(TITLES[tour]), 'welcome': _t(WELCOME[tour]), 'version': VERSION,
+            'step': p.step if (p and o == 'resume') else 0, 'ui': {k: _t(v) for k, v in UI.items()},
+            'steps': [{'target': t, 'title': _t(a), 'text': _t(b)} for t, a, b in STEPS[tour]]}
 
 
 def record(db, user, tour, action, step=0):

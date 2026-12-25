@@ -150,4 +150,6 @@ def extract():
     for rel in PY_SOURCES:
         out += [m.replace("\\'", "'") for m in _MSG.findall(open(os.path.join(root, rel), encoding='utf-8').read())]
     out += DYNAMIC
+    from .. import tours        # 2.14.2: the guided tours (steps, buttons, welcome) for every role
+    out += tours.texts()
     return [m for m in dict.fromkeys(out) if re.search(r'[A-Za-z]', m)]
