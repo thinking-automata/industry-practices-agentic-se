@@ -54,7 +54,7 @@ Releases 2.13.0-rc.1, 2.13.1-rc.1 and 2.13.2-rc.1. "Fixed" means changed, tested
 | F10 button vocabulary | Partly fixed in 2.13.0 (global `.linkbtn`, danger and secondary); the rest planned 2.13.2 |
 | F11 always-open reply forms | Planned 2.13.2 |
 | F12 status words and group labels | Fixed in 2.13.0: Timeline groups, filters and notes translated; a closed quiz reads "closed · not attempted" |
-| F13 My progress denominators and chart | Planned 2.13.1 (tables and numbers) |
+| F13 My progress denominators and chart | Partly fixed in 2.13.1: one denominator ("2/2 due so far · 5 in total") and the "assignments and quizzes" sub-label; the chart changes planned 2.13.2 |
 | F14 empty Week sections | Planned 2.13.2 |
 | F15 team list after joining; empty `th` | Empty `th` fixed in 2.13.0; the collapsed team list planned 2.13.2 |
 | F16 step state for screen readers | Fixed in 2.13.0 |
@@ -64,7 +64,7 @@ Releases 2.13.0-rc.1, 2.13.1-rc.1 and 2.13.2-rc.1. "Fixed" means changed, tested
 | F20 auth card position and fade-in | Planned 2.13.2 |
 | F21 decorative public patterns | Planned 2.13.2 |
 | F22 side bars and hero tiles | Planned 2.13.2 |
-| F23 typography and tabular numbers | Planned 2.13.1 (tabular numbers) and 2.13.2 (one sans font) |
+| F23 typography and tabular numbers | Tabular numbers fixed in 2.13.1; one sans font planned 2.13.2 |
 | F24 Team invite list | Fixed in 2.13.0: only classmates who can be invited; everyone else in a closed disclosure |
 
 **Teacher and admin pages**
@@ -72,18 +72,18 @@ Releases 2.13.0-rc.1, 2.13.1-rc.1 and 2.13.2-rc.1. "Fixed" means changed, tested
 | Finding | Status |
 |---|---|
 | F1 wrong navigation on shared pages | Fixed in 2.13.0 |
-| F2 bulk release | Planned 2.13.1 |
+| F2 bulk release | Fixed in 2.13.1: tick boxes with names, "Release the ticked marks" and "Release all from <marker> (n)"; faculty only, each release audited and the student told |
 | F3 raw browser buttons | Fixed in 2.13.0 |
 | F4 "None" join code | Fixed in 2.13.0 (admin course list and course page) |
-| F5 one marking form | Planned 2.13.1 |
-| F6 counts and ordering | Planned 2.13.1 |
-| F7 phone tables | Planned 2.13.1 |
+| F5 one marking form | Fixed in 2.13.1: one form, marks pre-filled, `inputmode=decimal`, "Save changed marks" at top and bottom, only changed marks saved, bad values named; TA marks saved as provisional |
+| F6 counts and ordering | Fixed in 2.13.1: counts in the Grading headings, not marked (late first) then provisional, a state filter; a "To mark" column on Assignments; Attendance lowest first. The count on More was not added (the dashboard's "Needs you now" already counts waiting work) |
+| F7 phone tables | Fixed in 2.13.1: `table.stack` (one card per row, labelled cells) on Grading, Assignments, the task marking table, Students, Attendance, Quizzes, Courses and Audit; sticky first column on `.matrix`; `nowrap` on IDs and dates |
 | F8 destructive actions | Planned 2.13.2 |
 | F9 System warnings | Planned 2.13.2 |
 | F10 audit log readability | Planned 2.13.2 |
-| F11 long tables | Planned 2.13.1 |
-| F12 paging | Planned 2.13.1 |
-| F13 group-row tables | Planned 2.13.1 |
+| F11 long tables | Fixed in 2.13.1: tabular numbers, right-aligned `.num`, sticky `thead` below the top bar, the duplicate username/email column merged on Teacher › Students. Sort links and a filter bar on Teacher › Students were not added |
+| F12 paging | Fixed in 2.13.1: Audit and People in pages of 100, "Showing 1–100 of N", filters kept |
+| F13 group-row tables | Fixed in 2.13.1: Quizzes and Courses are one table each with group rows; Edit sits with the actions; Lock and Unlock say what they do to screen readers |
 | F14 lists before create forms | Planned 2.13.2 |
 | F15 conditional fields | Planned 2.13.2 |
 | F16 course setup nav and unsaved notice | Planned 2.13.2 |
@@ -98,6 +98,8 @@ Releases 2.13.0-rc.1, 2.13.1-rc.1 and 2.13.2-rc.1. "Fixed" means changed, tested
 | F25 small details | Planned 2.13.2 |
 
 **Checks for 2.13.0-rc.1:** tools/a11y_scan.py, 26 pages at 1280 and 375 px: 0 serious or critical. The 80-capture axe run: before, 24 critical (select-name), 20 minor and 4 moderate; after, only 2 serious on Assignments (the ZIP link names), fixed and then re-checked by the a11y_scan.py run above. Bangla captures at 390 px: student home, To do, Team and the sign-in page.
+
+**Checks for 2.13.1-rc.1:** 607 tests; tools/a11y_scan.py 0 serious or critical; the 80-capture axe run found only 2 moderate (two pager landmarks with the same name on Audit), fixed by naming the bottom one.
 
 ## Main themes
 1. **Navigation consistency.**

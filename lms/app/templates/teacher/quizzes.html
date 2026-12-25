@@ -5,17 +5,16 @@
 {% if feature('quizzes') %}<p class="small"><a href="/teacher/ai/questions">AI question drafts</a></p>{% endif %}
 <p class="muted">New quizzes arrive locked. Unlock a quiz in class; set a window and attempts on its page.</p>
 {% if user.is_staff %}<p><a class="btn" href="/teacher/author/new">Write a new quiz</a> <a class="btn secondary" href="/teacher/author-import">Import (.json or .xlsx)</a></p>{% endif %}
-{% for week, rows in by_week|dictsort %}
-<h2>{{ unit(week) }}</h2>
-<table><tr><th>Quiz</th><th>Kind</th><th>State</th><th>Attempts allowed</th><th>Submitted</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
-{% for q, state, n in rows %}<tr><td><a href="/teacher/quiz/{{ q.id }}">{{ q.title }}</a>{% if q.is_sample %} <span class="sample">sample</span>{% endif %}</td>
-<td>{{ 'graded' if q.kind == 'graded' else 'practice set ' ~ q.set_no }}{% if q.source != 'repo' %} · <a href="/teacher/author/{{ q.id }}">edit</a>{% endif %}</td><td>{{ badge(state) }}</td><td>{{ q.max_attempts }}</td><td>{{ n }}</td>
-<td>{% if q.present %}<form class="inline" method="post" action="/teacher/quiz/{{ q.id }}/{{ 'unlock' if q.locked else 'lock' }}"><input type="hidden" name="csrf" value="{{ csrf }}">
-<button class="btn small {{ '' if q.locked else 'secondary' }}">{{ 'Unlock' if q.locked else 'Lock' }}</button></form>{% endif %}</td></tr>{% endfor %}
-</table>
-{% if rows|selectattr('0.kind', 'equalto', 'practice')|list %}
-<div class="row"><form class="inline" method="post" action="/teacher/week/{{ week }}/practice/unlock"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn secondary small">Unlock all week {{ week }} practice sets</button></form>
-<form class="inline" method="post" action="/teacher/week/{{ week }}/practice/lock"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn secondary small">Lock them</button></form></div>
-{% endif %}
-{% else %}<p class="muted">No quizzes yet. Write one or import one above.</p>{% endfor %}
+{# 2.13.1 (staff F13): ONE table with a row per week, so the columns line up; edit sits with the actions; Lock says what it does #}
+{% if by_week %}<table class="grouped stack"><thead><tr><th scope="col">Quiz</th><th scope="col">Kind</th><th scope="col">State</th><th scope="col" class="num">Attempts allowed</th><th scope="col" class="num">Submitted</th><th scope="col"><span class="sr-only">{{ _('Actions') }}</span></th></tr></thead>
+{% for week, rows in by_week|dictsort %}<tbody><tr class="grp"><th scope="colgroup" colspan="6"><span id="w{{ week }}">{{ unit(week) }}</span>
+{% if rows|selectattr('0.kind', 'equalto', 'practice')|list %}<span class="row grpacts"><form class="inline" method="post" action="/teacher/week/{{ week }}/practice/unlock"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn secondary small">Unlock all week {{ week }} practice sets</button></form>
+<form class="inline" method="post" action="/teacher/week/{{ week }}/practice/lock"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn secondary small">Lock them</button></form></span>{% endif %}</th></tr>
+{% for q, state, n in rows %}<tr><td data-label="Quiz"><a href="/teacher/quiz/{{ q.id }}">{{ q.title }}</a>{% if q.is_sample %} <span class="sample">sample</span>{% endif %}</td>
+<td data-label="Kind">{{ 'graded' if q.kind == 'graded' else 'practice set ' ~ q.set_no }}</td><td data-label="State">{{ badge(state) }}</td><td data-label="Attempts" class="num">{{ q.max_attempts }}</td><td data-label="Submitted" class="num">{{ n }}</td>
+<td data-label=""><span class="row">{% if q.present %}<form class="inline" method="post" action="/teacher/quiz/{{ q.id }}/{{ 'unlock' if q.locked else 'lock' }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+<button class="btn small {{ '' if q.locked else 'secondary' }}" title="{{ 'Students can open it in its window' if q.locked else 'Students can no longer open it' }}">{{ 'Unlock' if q.locked else 'Lock' }}<span class="sr-only"> {{ q.title }}{{ ': students can open it' if q.locked else ': students can no longer open it' }}</span></button></form>{% endif %}
+{% if q.source != 'repo' %}<a class="btn small secondary" href="/teacher/author/{{ q.id }}">Edit<span class="sr-only"> {{ q.title }}</span></a>{% endif %}</span></td></tr>{% endfor %}</tbody>
+{% endfor %}</table>
+{% else %}<p class="muted">No quizzes yet. Write one or import one above.</p>{% endif %}
 {% endblock %}

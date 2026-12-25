@@ -7,10 +7,10 @@
 <td>{% if s.email_verified %}<form class="inline" method="post" action="/teacher/student/{{ s.id }}/approve"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small">Approve</button></form>{% endif %}
 <form class="inline" method="post" action="/teacher/student/{{ s.id }}/reject"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small danger">Remove</button></form></td></tr>{% endfor %}</table>
 <h2>Class</h2>{% endif %}
-<table><tr><th>Student ID</th><th>Name</th><th>Username</th><th>Email</th><th>Team</th><th>Status</th><th>Last login</th></tr>
-{% for s in students %}<tr><td><a href="/teacher/student/{{ s.id }}">{{ s.student_id or '–' }}</a></td><td><a href="/teacher/student/{{ s.id }}">{{ s.full_name }}</a></td><td>{{ s.username }}</td><td>{{ s.email or '' }}</td><td>{{ s.team or '' }}</td>
-<td>{% if s.is_preview %}<span class="badge">staff preview</span> {% endif %}{% if not s.active %}<span class="badge bad">deactivated</span>{% elif s.must_change_password %}<span class="badge">first login pending</span>{% else %}<span class="badge ok">active</span>{% endif %}</td><td>{{ s.last_login_at|dt }}</td></tr>
-{% else %}<tr><td colspan="7" class="muted">No students yet.</td></tr>{% endfor %}</table>
+<table class="stack"><thead><tr><th scope="col">Student ID</th><th scope="col">Name</th><th scope="col">Username / email</th><th scope="col">Team</th><th scope="col">Status</th><th scope="col">Last login</th></tr></thead><tbody>
+{% for s in students %}<tr><td data-label="Student ID" class="nowrap"><a href="/teacher/student/{{ s.id }}">{{ s.student_id or '–' }}</a></td><td data-label="Name"><a href="/teacher/student/{{ s.id }}">{{ s.full_name }}</a></td><td data-label="Username" class="small">{{ s.username }}{% if s.email and s.email != s.username %}<br>{{ s.email }}{% endif %}</td><td data-label="Team">{{ s.team or '' }}</td>
+<td data-label="Status">{% if s.is_preview %}<span class="badge">staff preview</span> {% endif %}{% if not s.active %}<span class="badge bad">deactivated</span>{% elif s.must_change_password %}<span class="badge">first login pending</span>{% else %}<span class="badge ok">active</span>{% endif %}</td><td data-label="Last login" class="nowrap">{{ s.last_login_at|dt }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">No students yet.</td></tr>{% endfor %}</tbody></table>
 
 <div class="grid">
 <div class="card"><h2 class="h3">Add one student</h2>

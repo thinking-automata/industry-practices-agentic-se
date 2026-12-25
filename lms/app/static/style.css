@@ -711,3 +711,30 @@ h2.h3{font-size:18px;margin:0 0 6px}
 .linkbtn{background:none;border:0;color:var(--accent);cursor:pointer;font:inherit;font-size:14px;padding:2px 4px;text-decoration:underline;text-underline-offset:2px}
 .linkbtn:hover{text-decoration-thickness:2px}.linkbtn.danger{color:var(--bad)}
 .btn.danger:hover{background:#F7EDED}.btn.secondary:hover{background:#F1F3F6}
+/* 2.13.1: the table system (staff F7, F11; student F23). Numbers line up; headers stay in view on long tables; on a phone a
+   table.stack becomes one card per row with each cell labelled (data-label), so actions never sit off-screen. */
+td,th,.stat b,.an-num,.score{font-variant-numeric:tabular-nums}
+th.num,td.num{text-align:right;white-space:nowrap}
+.nowrap{white-space:nowrap}
+thead th{position:sticky;top:48px;z-index:2;background:var(--card)}
+.count{font-family:inherit;font-size:.7em;color:var(--muted);font-weight:normal}
+a.attn{font-weight:600}
+.matrix th:first-child,.matrix td:first-child{position:sticky;left:0;z-index:1;background:var(--paper);box-shadow:1px 0 0 var(--line)}
+.matrix thead th:first-child{z-index:3}
+.matrix th{white-space:nowrap}
+.pager{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.pager a,.pager span.cur{padding:4px 10px;border:1px solid var(--line);background:var(--paper);text-decoration:none;min-height:24px}
+.pager span.cur{background:var(--fg);color:#fff;border-color:var(--fg)}
+table.grouped tr.grp th{background:#E9ECEF;text-align:left;font-family:var(--serif);font-weight:normal;font-size:16px}
+@media (max-width:700px){
+  main table.stack{display:block;overflow:visible;border:0}
+  table.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}
+  table.stack tr{border:1px solid var(--line);background:var(--paper);margin:0 0 10px;padding:6px 10px}
+  table.stack td{border:0;padding:2px 0;text-align:left!important;white-space:normal;position:relative}
+  table.stack td[data-label]:not([data-label=""]){padding-left:7.2em;min-height:24px}
+  table.stack td[data-label]:not([data-label=""])::before{content:attr(data-label);position:absolute;left:0;top:3px;width:6.8em;color:var(--muted);font-size:13px;line-height:1.4}
+  table.stack tr.grp{background:#E9ECEF}
+  thead th{position:static}
+}
+.grpacts{display:inline-flex;margin-left:12px;font-family:Inter,'Noto Sans Bengali',system-ui,sans-serif;font-size:14px}

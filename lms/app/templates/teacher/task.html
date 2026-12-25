@@ -8,16 +8,18 @@
 <p class="row"><a class="btn secondary small" href="/teacher/task/{{ t.id }}/submissions.zip">Download all submissions (ZIP with CSV)</a></p>
 <h2>Students</h2>
 <p class="row msgrow"><a class="btn small secondary" href="/teacher/message?group=task:{{ t.id }}:missing">Message students who have not submitted</a> <a class="btn small secondary" href="/teacher/message?group=task:{{ t.id }}:ungraded">… submitted, not graded</a> <a class="btn small secondary" href="/teacher/message?group=task:{{ t.id }}:below:50">… below 50%</a></p>
-<table><tr><th>Student</th><th>Submitted</th><th>Files</th><th>Grade</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
-{% for s in studs %}{% set sub = subs.get(s.id) %}<tr><td>{{ s.student_id or s.username }} · {{ s.full_name }}</td>
-<td>{% if sub %}{{ sub.submitted_at|dt }}{% if sub.is_late %} <span class="badge late">late</span>{% endif %}{% else %}<span class="muted">not yet</span>{% endif %}</td>
-<td>{{ sub.files|length if sub else '' }}</td><td>{% if sub and sub.grade is not none %}{{ effective_grade(sub)|num }} / {{ t.max_points|num }}{% endif %}</td>
-<td>{% if sub and (sub.text or sub.files) %}<a href="/teacher/submission/{{ sub.id }}">{{ 'View' if sub.graded_at else 'Grade' }}</a>{% endif %}
-<form class="inline row" method="post" action="/teacher/task/{{ t.id }}/grade/{{ s.id }}"><input type="hidden" name="csrf" value="{{ csrf }}">
-<input type="number" step="any" min="0" max="{{ t.max_points }}" name="grade" aria-label="Grade for {{ s.full_name }}" placeholder="mark"><button class="btn small secondary">Save</button></form>
-{% if s.is_preview %} <span class="badge">staff preview</span>{% endif %}</td></tr>{% endfor %}
-{% for uid, sub in subs.items() if uid not in studs|map(attribute='id')|list %}<tr><td>{{ sub.user.full_name }} <span class="muted">(no longer assigned)</span></td><td>{{ sub.submitted_at|dt }}</td><td>{{ sub.files|length }}</td><td></td><td><a href="/teacher/submission/{{ sub.id }}">View</a></td></tr>{% endfor %}
-</table>
+{# 2.13.1 (staff F5): ONE marking form, marks pre-filled, decimal keypad on phones; only changed marks are saved #}
+<form method="post" action="/teacher/task/{{ t.id }}/marks" id="marks"><input type="hidden" name="csrf" value="{{ csrf }}">
+<p class="row"><button class="btn small">Save changed marks</button> <span class="small muted">{{ 'Your marks are provisional until faculty release them.' if not user.is_staff else 'Saved marks are released to the student.' }}</span></p>
+<table class="stack"><thead><tr><th scope="col">Student</th><th scope="col">Submitted</th><th scope="col" class="num">Files</th><th scope="col" class="num">Grade</th><th scope="col">Mark (0–{{ t.max_points|num }})</th><th scope="col"><span class="sr-only">{{ _('Actions') }}</span></th></tr></thead><tbody>
+{% for s in studs %}{% set sub = subs.get(s.id) %}{% set cur = (sub.grade|num) if sub and sub.grade is not none else ((sub.prov_grade|num) if sub and sub.prov_grade is not none and not user.is_staff else '') %}<tr><td data-label="Student"><span class="nowrap">{{ s.student_id or s.username }}</span> · {{ s.full_name }}{% if s.is_preview %} <span class="badge">staff preview</span>{% endif %}</td>
+<td data-label="Submitted">{% if sub and sub.submitted_at %}<span class="nowrap">{{ sub.submitted_at|dt }}</span>{% if sub.is_late %} <span class="badge late">late</span>{% endif %}{% else %}<span class="muted">not yet</span>{% endif %}</td>
+<td data-label="Files" class="num">{{ sub.files|length if sub else '' }}</td><td data-label="Grade" class="num">{% if sub and sub.grade is not none %}{{ effective_grade(sub)|num }} / {{ t.max_points|num }}{% elif sub and sub.prov_grade is not none %}<span class="muted">{{ sub.prov_grade|num }} provisional</span>{% endif %}</td>
+<td data-label="Mark"><input type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" class="input-narrow markin" name="m_{{ s.id }}" value="{{ cur }}" aria-label="Mark for {{ s.full_name }}" autocomplete="off"><input type="hidden" name="o_{{ s.id }}" value="{{ cur }}"></td>
+<td data-label="">{% if sub and (sub.text or sub.files) %}<a href="/teacher/submission/{{ sub.id }}">{{ 'View' if sub.graded_at else 'Grade' }}<span class="sr-only"> {{ s.full_name }}</span></a>{% endif %}</td></tr>{% endfor %}
+{% for uid, sub in subs.items() if uid not in studs|map(attribute='id')|list %}<tr><td data-label="Student">{{ sub.user.full_name }} <span class="muted">(no longer assigned)</span></td><td data-label="Submitted">{{ sub.submitted_at|dt }}</td><td data-label="Files" class="num">{{ sub.files|length }}</td><td data-label="Grade"></td><td data-label="Mark"></td><td data-label=""><a href="/teacher/submission/{{ sub.id }}">View</a></td></tr>{% endfor %}
+</tbody></table>
+<p><button class="btn small">Save changed marks</button></p></form>
 <p class="muted small">Counts towards: {{ categories.get(t.category, t.category) }}. You can mark a student here even without a portal submission (participation, viva, Demo Day).</p>
 <h2 id="similarity">Similarity check (local embeddings)</h2>
 <p class="muted small">Compares the text of every submission. A high similarity is a reason to look closer, never proof of copying.</p>

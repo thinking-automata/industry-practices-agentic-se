@@ -11,7 +11,8 @@
 {% if rows %}<table><tr><th>When</th><th>Title</th><th>Recorded</th></tr>{% for s in rows %}<tr><td><a href="/teacher/attendance/{{ s.id }}">{{ s.starts_at|dt }}</a></td><td>{{ s.title }}</td><td>{{ 'yes' if s.taken else 'not yet' }}</td></tr>{% endfor %}</table>
 {% else %}<p class="muted">No sessions yet.</p>{% endif %}
 <h2>Per student</h2>
-<table><tr><th>Student</th><th>Present</th><th>Late</th><th>Absent</th><th>Attendance</th></tr>
-{% for s in studs %}{% set d = summ.get(s.id) %}<tr><td>{{ s.full_name }}</td><td>{{ d.present if d else 0 }}</td><td>{{ d.late if d else 0 }}</td><td>{{ d.absent if d else 0 }}</td>
-<td>{% if d and d.percent is not none %}{{ d.percent }}%{% if min_percent is not none and d.percent < min_percent %} <span class="badge late">below {{ min_percent }}%</span>{% endif %}{% else %}—{% endif %}</td></tr>{% endfor %}</table>
+<p class="small muted">Lowest attendance first.</p>
+<table class="stack"><thead><tr><th scope="col">Student</th><th scope="col" class="num">Present</th><th scope="col" class="num">Late</th><th scope="col" class="num">Absent</th><th scope="col" class="num">Attendance</th></tr></thead><tbody>
+{% for s in studs %}{% set d = summ.get(s.id) %}<tr><td data-label="Student">{{ s.full_name }}</td><td data-label="Present" class="num">{{ d.present if d else 0 }}</td><td data-label="Late" class="num">{{ d.late if d else 0 }}</td><td data-label="Absent" class="num">{{ d.absent if d else 0 }}</td>
+<td data-label="Attendance" class="num">{% if d and d.percent is not none %}{{ d.percent }}%{% if min_percent is not none and d.percent < min_percent %} <span class="badge late">below {{ min_percent }}%</span>{% endif %}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table>
 {% endblock %}

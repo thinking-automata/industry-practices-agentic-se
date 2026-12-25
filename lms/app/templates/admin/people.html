@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% set title = 'People' %}
-{% block content %}
+{% from '_macros.html' import pager %}{% block content %}
 <h1>People</h1>
 <form method="get" action="/admin/people" class="filters card">
 <label>Search<br><input type="text" name="q" value="{{ f.q }}" placeholder="name, email, ID"></label>
@@ -9,7 +9,8 @@
 <label>Email confirmed<br><select name="verified"><option value="">any</option><option {{ 'selected' if f.verified == 'yes' }}>yes</option><option {{ 'selected' if f.verified == 'no' }}>no</option></select></label>
 <label>Last login<br><select name="login"><option value="">any</option><option value="never" {{ 'selected' if f.login == 'never' }}>never</option><option value="7d" {{ 'selected' if f.login == '7d' }}>over 7 days ago</option></select></label>
 <button class="btn small">Filter</button> <a class="small" href="/admin/people">clear</a> · <a class="small" href="/admin/people.csv">Export everyone (CSV)</a></form>
-<table><tr><th>Name</th><th>Username / email</th><th>Roles</th><th>Team</th><th>Status</th><th>Last login</th></tr>
+{{ pager(pg, request) }}
+<table><thead><tr><th scope="col">Name</th><th scope="col">Username / email</th><th scope="col">Roles</th><th scope="col">Team</th><th scope="col">Status</th><th scope="col">Last login</th></tr></thead>
 {% for u in rows %}<tr><td><a href="/admin/people/{{ u.id }}">{{ u.full_name }}</a>{% if u.email == owner_email %} <span class="badge">owner</span>{% endif %}</td>
 <td class="small">{{ u.username }}{% if u.email and u.email != u.username %}<br>{{ u.email }}{% endif %}{% if u.student_id %}<br>ID {{ u.student_id }}{% endif %}</td>
 <td class="small">{{ u.roles|join(', ') }}{% if u.is_preview %} · preview{% endif %}</td><td class="small">{{ u.team or '' }}{% if u.section %} / {{ u.section }}{% endif %}</td>

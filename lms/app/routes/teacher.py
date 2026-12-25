@@ -176,7 +176,7 @@ def _attention(db):
 
 
 @router.get('/grading')
-def grading(request: Request, group: str = '', user=Depends(require_staff), db: Session = Depends(get_db)):
+def grading(request: Request, group: str = '', show: str = 'all', user=Depends(require_staff), db: Session = Depends(get_db)):
     atts = list(db.scalars(select(Attempt).join(Quiz, Quiz.id == Attempt.quiz_id)
                            .where(Quiz.course_id == cid(), Attempt.needs_grading.is_(True), Attempt.status == 'submitted').order_by(Attempt.submitted_at)))
     subs = list(db.scalars(select(Submission).join(Task, Task.id == Submission.task_id)
@@ -190,8 +190,50 @@ def grading(request: Request, group: str = '', user=Depends(require_staff), db: 
     if group != 'all':
         subs = [s for s in subs if s.user.section == group]
     to_approve = [s for s in subs if s.prov_grade is not None] if user.is_staff else []
-    return render(request, 'teacher/grading.html', user=user, atts=atts, subs=subs, group=group, groups=groups, mine=mine, to_approve=to_approve,
-                  is_ta=not user.is_staff)
+    # 2.13.1 (staff F6): what needs attention first: not marked (late first), then provisional; a filter by state
+    subs.sort(key=lambda s: (s.prov_grade is not None, not s.is_late, s.submitted_at or now()))
+    counts = {'all': len(subs), 'unmarked': sum(1 for s in subs if s.prov_grade is None), 'late': sum(1 for s in subs if s.is_late),
+              'provisional': sum(1 for s in subs if s.prov_grade is not None)}
+    show = show if show in counts else 'all'
+    shown = [s for s in subs if show == 'all' or (show == 'unmarked' and s.prov_grade is None) or (show == 'late' and s.is_late)
+             or (show == 'provisional' and s.prov_grade is not None)]
+    markers = sorted({(s.prov_user.id, s.prov_user.full_name) for s in to_approve if s.prov_user}, key=lambda m: m[1])
+    return render(request, 'teacher/grading.html', user=user, atts=atts, subs=shown, counts=counts, show=show, group=group, groups=groups, mine=mine,
+                  to_approve=to_approve, markers=markers, is_ta=not user.is_staff)
+
+
+@router.post('/grading/release')
+async def grading_release(request: Request, marker: str = Form(''), user=Depends(require_staff), db: Session = Depends(get_db)):
+    """2.13.1 (staff F2): release provisional marks in one step: the ticked ones, or all from one marker. Faculty only; each
+    release is audited and the student is told in the LMS, exactly as when one mark is approved on its own page."""
+    if not user.is_staff:
+        raise HTTPException(403)
+    form = await request.form()
+    ids = {int(x) for x in form.getlist('sid') if str(x).isdigit()}
+    q = select(Submission).join(Task, Task.id == Submission.task_id).where(Task.course_id == cid(), Submission.graded_at.is_(None),
+                                                                          Submission.prov_grade.is_not(None), logic.awaiting_marking())
+    if marker.isdigit():
+        q = q.where(Submission.prov_by == int(marker))
+    elif ids:
+        q = q.where(Submission.id.in_(ids))
+    else:
+        flash(request, 'Tick the marks to release, or choose a marker.', 'error')
+        return RedirectResponse('/teacher/grading', status_code=303)
+    from .. import automation as _auto
+    n = 0
+    for s in db.scalars(q):
+        if s.user_id == user.id:
+            continue
+        s.grade, s.feedback = s.prov_grade, s.prov_feedback or s.feedback
+        s.graded_by, s.graded_at = user.id, now()
+        audit(db, request, user, 'submission_grade', f'submission:{s.id}', student=s.user.username, task=s.task_id, before=None, after=s.grade,
+              approved_provisional=True, bulk=True)
+        _auto.notify(db, s.user, 'notice', f'grade:{s.id}:{s.grade}', f'Your mark for {s.task.title} is released: {s.grade:g} / {s.task.max_points:g}.',
+                     f'/student/task/{s.task_id}', email=False)
+        n += 1
+    db.commit()
+    flash(request, f'{n} provisional mark{"s" if n != 1 else ""} approved and released.' if n else 'No provisional mark was released.', 'ok' if n else 'error')
+    return RedirectResponse('/teacher/grading', status_code=303)
 
 
 # ---------------- students ----------------
@@ -726,8 +768,10 @@ def attempt_script(aid: int, fmt: str, user=Depends(require_staff), db: Session 
 def tasks_page(request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
     tasks = list(db.scalars(select(Task).where(Task.course_id == cid()).order_by(Task.active.desc(), Task.week, Task.due_at, Task.id)))
     counts = dict(db.execute(select(Submission.task_id, func.count()).group_by(Submission.task_id)).all())
+    to_mark = dict(db.execute(select(Submission.task_id, func.count()).where(Submission.graded_at.is_(None), Submission.submitted_at.is_not(None),
+                                                                           logic.awaiting_marking()).group_by(Submission.task_id)).all())   # 2.13.1 (staff F6)
     teams = sorted({s.team for s in students(db) if s.team})
-    return render(request, 'teacher/tasks.html', user=user, tasks=tasks, counts=counts, teams=teams, late_default=policy.course_default('late_penalty'), categories=settings.categories(db), ai_ok=policy.ai_on(),
+    return render(request, 'teacher/tasks.html', user=user, tasks=tasks, counts=counts, to_mark=to_mark, teams=teams, late_default=policy.course_default('late_penalty'), categories=settings.categories(db), ai_ok=policy.ai_on(),
                   expected={t.id: len(logic.students_for_task(db, t)) for t in tasks})
 
 

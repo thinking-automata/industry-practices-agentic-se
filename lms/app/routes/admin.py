@@ -334,13 +334,16 @@ def people_query(db, q='', role='', team='', status='', verified='', login=''):
 
 
 @router.get('/people')
-def people(request: Request, q: str = '', role: str = '', team: str = '', status: str = '', verified: str = '', login: str = '',
+def people(request: Request, q: str = '', role: str = '', team: str = '', status: str = '', verified: str = '', login: str = '', page: int = 1,
            user=Depends(require_admin), db: Session = Depends(get_db)):
-    rows = people_query(db, q.strip(), role, team, status, verified, login)
+    from ..web import paginate
+    allrows = people_query(db, q.strip(), role, team, status, verified, login)
+    pg = paginate(len(allrows), page)                                # 2.13.1 (staff F12): pages of 100
+    rows = allrows[pg['start']:pg['end']]
     teams = sorted({u.team for u in db.scalars(select(User)) if u.team})
     locked = {lf for lf, in db.execute(select(LoginFailure.username).where(LoginFailure.at > now() - timedelta(minutes=config.LOGIN_WINDOW_MIN))
                                        .group_by(LoginFailure.username).having(func.count() >= config.LOGIN_MAX_PER_USER))}
-    return render(request, 'admin/people.html', user=user, rows=rows, f=dict(q=q, role=role, team=team, status=status, verified=verified, login=login),
+    return render(request, 'admin/people.html', user=user, rows=rows, pg=pg, f=dict(q=q, role=role, team=team, status=status, verified=verified, login=login),
                   teams=teams, roles=ROLE_NAMES, locked=locked, email_ok=config.email_configured())
 
 
@@ -1036,10 +1039,14 @@ def audit_query(db, action='', actor='', target='', since='', until=''):
 
 
 @router.get('/audit')
-def audit_page(request: Request, action: str = '', actor: str = '', target: str = '', since: str = '', until: str = '',
+def audit_page(request: Request, action: str = '', actor: str = '', target: str = '', since: str = '', until: str = '', page: int = 1,
                user=Depends(require_admin), db: Session = Depends(get_db)):
-    rows = list(db.scalars(audit_query(db, action, actor, target, since, until).limit(500)))
-    return render(request, 'admin/audit.html', user=user, rows=rows, f=dict(action=action, actor=actor, target=target, since=since, until=until))
+    from ..web import paginate
+    q = audit_query(db, action, actor, target, since, until)
+    total = db.scalar(select(func.count()).select_from(q.order_by(None).subquery())) or 0
+    pg = paginate(total, page)                                       # 2.13.1 (staff F12): pages of 100, newest first
+    rows = list(db.scalars(q.offset(pg['start']).limit(pg['per'])))
+    return render(request, 'admin/audit.html', user=user, rows=rows, pg=pg, f=dict(action=action, actor=actor, target=target, since=since, until=until))
 
 
 @router.get('/audit.csv')

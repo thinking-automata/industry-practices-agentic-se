@@ -69,3 +69,13 @@
 <div class="callout co-{{ k }}" role="note"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="{{ icons[k] }}"/></svg>
 <div class="co-body">{% if title %}<p class="co-title">{% if label %}<span class="sr-only">{{ names[k] }}: </span>{% endif %}{{ title }}</p>{% elif label %}<span class="sr-only">{{ names[k] }}: </span>{% endif %}{{ caller() }}</div></div>
 {%- endmacro %}
+
+{# 2.13.1 (staff F12): "Showing 1–100 of N" and page links that keep the current filters #}
+{% macro pager(pg, request, label='Pages') -%}
+{%- set qs = request.query_params.items()|rejectattr(0, 'equalto', 'page')|list -%}
+{%- set base = '?' ~ (qs|urlencode ~ '&' if qs else '') -%}
+<nav class="pager" aria-label="{{ label }}"><span class="small muted">Showing {{ pg.start + 1 if pg.total else 0 }}–{{ pg.end }} of {{ pg.total }}</span>
+{%- if pg.pages > 1 %}{% if pg.page > 1 %}<a href="{{ base }}page={{ pg.page - 1 }}" rel="prev">‹ Previous</a>{% endif %}
+{% for n in range(1, pg.pages + 1) %}{% if n == pg.page %}<span class="cur" aria-current="page">{{ n }}</span>{% elif n <= 2 or n > pg.pages - 2 or (n - pg.page)|abs <= 2 %}<a href="{{ base }}page={{ n }}">{{ n }}</a>{% elif n == 3 or n == pg.pages - 2 %}<span class="muted">…</span>{% endif %}{% endfor %}
+{% if pg.page < pg.pages %}<a href="{{ base }}page={{ pg.page + 1 }}" rel="next">Next ›</a>{% endif %}{% endif %}</nav>
+{%- endmacro %}

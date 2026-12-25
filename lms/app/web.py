@@ -37,6 +37,14 @@ def _overdue(when, done=False, still_open=True):
 
 
 templates.env.globals['overdue'] = _overdue
+
+
+def paginate(total, page, per=100):
+    """2.13.1 (staff F12): {page, pages, per, start, end, total} for 'Showing 1–100 of N' and the pager macro."""
+    pages = max(1, -(-total // per))
+    page = min(max(1, page), pages)
+    start = (page - 1) * per
+    return {'page': page, 'pages': pages, 'per': per, 'start': start, 'end': min(start + per, total), 'total': total}
 from . import textmd as _textmd  # noqa: E402
 templates.env.filters['md'] = _textmd.render                # 2.12.11: teacher-written Markdown, rendered safely
 

@@ -85,6 +85,40 @@ def overall_page(request: Request, user=Depends(require_staff), db: Session = De
     return render(request, 'teacher/overall.html', user=user, students=studs, weights=weights, res=res)
 
 
+def _set_mark(db, request, user, t, s, g, feedback=''):
+    """One student's mark on a task, with or without a portal submission. A teaching assistant's mark is provisional until
+    faculty release it (2.4); faculty marks are released at once and the student is told in the LMS."""
+    sub = db.scalar(select(Submission).where(Submission.task_id == t.id, Submission.user_id == s.id))
+    before = sub.grade if sub else None
+    if not sub:
+        sub = Submission(task_id=t.id, user_id=s.id, text='', is_late=False)
+        db.add(sub)
+    if not user.is_staff:
+        sub.prov_grade, sub.prov_by, sub.prov_at = g, user.id, now()
+        if feedback.strip():
+            sub.prov_feedback = feedback.strip()[:10000]
+        db.flush()
+        audit(db, request, user, 'submission_provisional', f'submission:{sub.id}', student=s.username, task=t.id, mark=g, without_submission=not sub.text)
+        return 'provisional'
+    sub.grade, sub.graded_by, sub.graded_at = g, user.id, now()
+    if feedback.strip():
+        sub.feedback = feedback.strip()[:10000]
+    db.flush()
+    audit(db, request, user, 'submission_grade', f'submission:{sub.id}', student=s.username, task=t.id, before=before, after=g, without_submission=not sub.text)
+    if before != g:
+        from .. import automation as _auto
+        _auto.notify(db, s, 'notice', f'grade:{sub.id}:{g}', f'Your mark for {t.title} is released: {g:g} / {t.max_points:g}.', f'/student/task/{t.id}', email=False)
+    return 'released'
+
+
+def _parse_mark(raw, t):
+    try:
+        g = float(raw.strip().replace(',', '.'))
+    except ValueError:
+        return None
+    return g if 0 <= g <= t.max_points else None
+
+
 @router.post('/task/{tid}/grade/{uid}')
 def grade_without_submission(tid: int, uid: int, request: Request, grade: str = Form(''), feedback: str = Form(''),
                              user=Depends(require_staff), db: Session = Depends(get_db)):
@@ -92,24 +126,46 @@ def grade_without_submission(tid: int, uid: int, request: Request, grade: str = 
     t, s = scoped(db, Task, tid), db.get(User, uid)
     if not t or not s or not s.is_student or not logic.task_visible(t, s):
         raise HTTPException(404)
-    try:
-        g = float(grade)
-    except ValueError:
-        return back(f'/teacher/task/{tid}', request, 'The grade must be a number.', 'error')
-    if not 0 <= g <= t.max_points:
-        return back(f'/teacher/task/{tid}', request, f'Grade must be 0 to {t.max_points:g}.', 'error')
-    sub = db.scalar(select(Submission).where(Submission.task_id == tid, Submission.user_id == uid))
-    before = sub.grade if sub else None
-    if not sub:
-        sub = Submission(task_id=tid, user_id=uid, text='', is_late=False)
-        db.add(sub)
-    sub.grade, sub.graded_by, sub.graded_at = g, user.id, now()
-    if feedback.strip():
-        sub.feedback = feedback.strip()[:10000]
-    db.flush()
-    audit(db, request, user, 'submission_grade', f'submission:{sub.id}', student=s.username, task=tid, before=before, after=g, without_submission=True)
+    g = _parse_mark(grade, t)
+    if g is None:
+        return back(f'/teacher/task/{tid}', request, f'The grade must be a number from 0 to {t.max_points:g}.', 'error')
+    how = _set_mark(db, request, user, t, s, g, feedback)
     db.commit()
-    return back(f'/teacher/task/{tid}', request, f'{s.full_name}: {g:g} / {t.max_points:g} saved.')
+    return back(f'/teacher/task/{tid}', request, f'{s.full_name}: {g:g} / {t.max_points:g} ' + ('saved as a provisional mark.' if how == 'provisional' else 'saved.'))
+
+
+@router.post('/task/{tid}/marks')
+async def save_marks(tid: int, request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    """2.13.0 (staff F5): ONE form for the whole marking column. Only the marks that changed are saved; a wrong value is reported
+    by name and nothing else is lost (the other changed marks are saved)."""
+    t = scoped(db, Task, tid)
+    if not t:
+        raise HTTPException(404)
+    form = await request.form()
+    saved, bad, prov = [], [], 0
+    for key in form.keys():
+        if not key.startswith('m_'):
+            continue
+        new, old = (form.get(key) or '').strip(), (form.get('o_' + key[2:]) or '').strip()
+        if new == old or not new:
+            continue
+        try:
+            s = db.get(User, int(key[2:]))
+        except ValueError:
+            continue
+        if not s or not s.is_student or not logic.task_visible(t, s):
+            continue
+        g = _parse_mark(new, t)
+        if g is None:
+            bad.append(s.full_name)
+            continue
+        prov += _set_mark(db, request, user, t, s, g) == 'provisional'
+        saved.append(s.full_name)
+    db.commit()
+    if bad:
+        flash(request, f'Not saved (must be a number from 0 to {t.max_points:g}): ' + ', '.join(bad) + '.', 'error')
+    msg = (f'{len(saved)} mark{"s" if len(saved) != 1 else ""} saved' + (' as provisional marks' if prov else '') + '.') if saved else 'No mark changed.'
+    return back(f'/teacher/task/{tid}', request, msg if saved or not bad else None)
 
 
 # ---------------- announcements ----------------

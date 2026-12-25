@@ -35,6 +35,7 @@ def sessions_page(request: Request, user=Depends(require_staff), db: Session = D
     studs = _students(db)
     summ = AT.summary(db, cid(), [s.id for s in studs])
     mp = AT.min_percent(db)
+    studs = sorted(studs, key=lambda s: (summ.get(s.id, {}).get('percent') is None, summ.get(s.id, {}).get('percent') or 0, s.full_name))   # 2.13.1 (staff F6): lowest first
     below = [s for s in studs if mp is not None and summ.get(s.id, {}).get('percent') is not None and summ[s.id]['percent'] < mp]
     return render(request, 'attendance/sessions.html', user=user, rows=rows, studs=studs, summ=summ, min_percent=mp, below=below,
                   default_start=local_input(now().replace(minute=0, second=0, microsecond=0)))

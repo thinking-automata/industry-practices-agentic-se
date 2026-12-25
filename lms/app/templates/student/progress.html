@@ -10,8 +10,8 @@
 <div class="an-field an-actions"><button class="btn">{{ _('Show') }}</button></div></form>
 <dl class="an-kpis">
 <div class="an-kpi"><dt>{{ _('My grade so far') }}</dt><dd class="an-num">{{ (head.overall ~ '%') if head.overall is not none else '–' }}</dd><dd class="muted small">{{ _('released, marked work in the course weighting') }}</dd></div>
-<div class="an-kpi"><dt>{{ _('Submitted') }}</dt><dd class="an-num">{{ head.due_submitted }}/{{ head.due }}</dd><dd class="muted small">{{ _('assignments already due') }}</dd></div>
-<div class="an-kpi"><dt>{{ _('Still open for me') }}</dt><dd class="an-num">{{ head.outstanding|length }}</dd></div>
+<div class="an-kpi"><dt>{{ _('Submitted') }}</dt><dd class="an-num">{{ head.due_submitted }}/{{ head.due }}</dd><dd class="muted small">{{ _('due so far') }} · {{ head.set }} {{ _('in total') }}</dd></div>
+<div class="an-kpi"><dt>{{ _('Still open for me') }}</dt><dd class="an-num">{{ head.outstanding|length }}</dd><dd class="muted small">{{ _('assignments and quizzes') }}</dd></div>
 </dl>
 <section class="an-view" aria-labelledby="mp-title"><h2 id="mp-title">{{ dict(cats)[view] }}</h2>
 {% if P.kpis %}<p class="small">{% for k, v in P.kpis %}<b>{{ k }}:</b> {{ v }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
