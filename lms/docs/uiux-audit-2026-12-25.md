@@ -99,6 +99,8 @@ Releases 2.13.0-rc.1, 2.13.1-rc.1 and 2.13.2-rc.1. "Fixed" means changed, tested
 
 **Checks for 2.13.0-rc.1:** tools/a11y_scan.py, 26 pages at 1280 and 375 px: 0 serious or critical. The 80-capture axe run: before, 24 critical (select-name), 20 minor and 4 moderate; after, only 2 serious on Assignments (the ZIP link names), fixed and then re-checked by the a11y_scan.py run above. Bangla captures at 390 px: student home, To do, Team and the sign-in page.
 
+**2.13.2-rc.2** applies the house look-and-feel rules (`.claude/skills/lms-look-and-feel`) to the 2.13.x changes: no raw hex in the header block or the new rules (all tokens), no new text under 13 px, More-menu headings without uppercase or letter-spacing (14 px in Bangla), two radius tokens and one shadow token. Before/after screenshots: docs/uiux-2.13.2/.
+
 **Checks for 2.13.2-rc.1:** 618 tests; tools/a11y_scan.py 0 serious or critical; the 80-capture axe run found nothing at any level.
 
 **Design system (2.13.2):** chrome colours are tokens (`--chrome-bg` and four more), with `--attn` (#B35200) only for counts of waiting work, `--radius` and a four-step spacing scale; one `--sans` font token.
