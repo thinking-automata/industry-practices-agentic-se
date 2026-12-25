@@ -1,0 +1,15 @@
+{# 2.15.0: the interactive course timeline. Built by static/coursetl.js from the JSON block (made and translated on the server,
+   app/coursetl.py); shown only when the script runs. The list under it is the whole page without the script and for screen readers. #}
+{% if ctl %}<section class="ctl" id="ctl" aria-labelledby="ctl-h" hidden>
+<h2 id="ctl-h" class="h3">{{ ctl_heading }}</h2>
+<div class="ctl-legend"></div>
+<div class="ctl-scroller"><div class="ctl-track"><div class="ctl-bar"></div><div class="ctl-ticks"></div>
+<div class="ctl-needle" role="slider" tabindex="0"><div class="ctl-flag"></div><div class="ctl-line"></div><div class="ctl-knob"></div></div></div></div>
+<div class="ctl-card" aria-live="polite"><div class="ctl-pointer"></div>
+<div class="ctl-head"><h3 class="ctl-title"></h3><span class="ctl-when"></span></div>
+<div><span class="ctl-chip"></span></div>
+<ol class="ctl-points"></ol><p class="ctl-empty muted small" hidden></p>
+<div class="ctl-tags"></div><p class="ctl-more small"></p></div>
+<p class="ctl-hint"><span>{{ _('Drag the marker') }}</span><span><kbd>←</kbd> <kbd>→</kbd> {{ _('half a week') }}</span><span><kbd>{{ 'Home' }}</kbd> <kbd>{{ 'End' }}</kbd> {{ _('start and end') }}</span><span>{{ _('Select a dot to jump to that date') }}</span></p>
+</section>
+<script type="application/json" id="ctl-data">{{ ctl|tojson }}</script><script src="{{ asset('coursetl.js') }}" defer></script>{% endif %}

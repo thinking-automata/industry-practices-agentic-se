@@ -22,7 +22,7 @@
 <section class="card" data-tour="week"><h2>This week</h2>
 {% if week %}<ul class="timeline compact">{% for when, what, url in week %}<li><span class="tlwhen">{{ when|dt }}</span><span class="tlwhat"><a href="{{ url }}">{{ what }}</a></span></li>{% endfor %}</ul>
 {% else %}<p class="muted">Nothing falls due in the next 7 days.</p>{% endif %}
-<p class="small"><a href="/teacher/overview">Class overview: quizzes and every student, week by week</a></p></section>
+<p class="small"><a href="/teacher/overview">Class overview: quizzes and every student, week by week</a> · <a href="/teacher/timeline">{{ _('Course timeline') }}</a></p></section>
 </div>
 <section data-tour="quick"><h2>Create</h2>
 {% if user.is_staff and not course.read_only %}<p class="row quick"><a class="btn small secondary" href="/teacher/tasks#new">New assignment</a> <a class="btn small secondary" href="/teacher/author/new">Write a quiz</a> <a class="btn small secondary" href="/teacher/announcements">Post an announcement</a> <a class="btn small secondary" href="/materials">Add learning material</a></p>

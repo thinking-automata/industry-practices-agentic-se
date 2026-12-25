@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% set title = _('Course timeline') %}
+{% block content %}
+{# 2.15.0: the course's weeks, deadlines and quiz windows on one bar; the card shows class totals for the week under the marker
+   (check-ins only from 3 answers). The week-by-week list below is the same information without the script. #}
+<h1>{{ _('Course timeline') }}</h1>
+<p class="muted small">{{ _('Weeks, deadlines and quiz windows in course time, with class totals for each week. No student is named here.') }}</p>
+{% if ctl %}{% set ctl_heading = _('Weeks and deadlines') %}{% include '_coursetl.html' %}
+<h2>{{ _('Week by week') }}</h2>
+{% for p in ctl.phases %}{% if p.points %}<h3 class="h3">{{ p.title }} <span class="small muted">{{ p.when }}</span></h3>
+<ul class="plain">{% for x in p.points %}<li><a href="{{ x.url }}">{{ x.text }}</a> <span class="small muted">{{ x.when }}</span> · <span class="small">{{ x.label }}</span></li>{% endfor %}</ul>{% endif %}{% endfor %}
+{% else %}<p class="note">{{ _('The timeline needs the term\'s start date. Ask the administrator to set it under Admin › Terms.') }}</p>{% endif %}
+{% endblock %}

@@ -6,6 +6,7 @@ from datetime import timedelta
 from sqlalchemy import select
 
 from . import ctx, logic, policy, teams
+from .i18n import gettext as _t
 from .models import Attempt, Course, CourseMember, Submission, Task, now
 
 KINDS = [('assignment', 'Assignments'), ('quiz', 'Quizzes'), ('reflection', 'Reflections and documents'), ('feedback', 'Peer feedback'),
@@ -44,12 +45,15 @@ def _course_items(db, user, course):
             out.append({'when': x.due_at, 'kind': 'assignment', 'title': x.title, 'url': f'/student/task/{x.id}', 'done': done, 'open': still,
                         'note': 'submitted' if done else (('overdue' if still else 'missed') if x.due_at < t else 'due'), 'course': code, 'cid': course.id})
     if policy.feature('quizzes'):
-        for q in week_quizzes(db):
+        qs = week_quizzes(db)
+        tried = set(db.scalars(select(Attempt.quiz_id).where(Attempt.quiz_id.in_([q.id for q in qs]), Attempt.user_id == user.id,
+                                                              Attempt.status == 'submitted'))) if qs else set()   # 2.15.0: one query
+        for q in qs:
             if not q.closes_at or logic.quiz_state(q) in ('removed', 'locked'):
                 continue
-            used = db.scalar(select(Attempt.id).where(Attempt.quiz_id == q.id, Attempt.user_id == user.id, Attempt.status == 'submitted').limit(1))
+            used = q.id in tried
             closed = q.closes_at < t
-            out.append({'when': q.closes_at, 'kind': 'quiz', 'title': q.title + (' (graded)' if q.kind == 'graded' else ' (practice)'),
+            out.append({'when': q.closes_at, 'kind': 'quiz', 'title': q.title + ' ' + (_t('(graded)') if q.kind == 'graded' else _t('(practice)')),   # 2.15.0: in Bangla too
                         'url': f'/student/quiz/{q.id}', 'done': bool(used), 'open': not closed,
                         'note': 'attempted' if used else ('closed · not attempted' if closed else 'closes'), 'course': code, 'cid': course.id,
                         'start': q.opens_at})
@@ -58,7 +62,7 @@ def _course_items(db, user, course):
         for i in F.student_items(db, user, my_team):
             if i['due']:
                 st = F.status_text(i)
-                out.append({'when': i['due'], 'kind': 'reflection', 'title': i['t'].title + (f' · week {i["week"]}' if i['week'] else ''),
+                out.append({'when': i['due'], 'kind': 'reflection', 'title': i['t'].title + (' · ' + _t('week {n}').format(n=i['week']) if i['week'] else ''),
                             'url': i['url'], 'done': st.startswith('Submitted'), 'note': st.lower(), 'course': code, 'cid': course.id})
     if policy.feature('peer_feedback'):
         for f, rows in peer.todo(db, user):
@@ -78,11 +82,11 @@ def _course_items(db, user, course):
         r = teams.rules(db)
         d = teams.deadline(r)
         if d and teams.formation_state(r) == 'open':
-            out.append({'when': d, 'kind': 'team', 'title': 'Team formation closes', 'url': '/student/team', 'done': bool(my_team),
+            out.append({'when': d, 'kind': 'team', 'title': _t('Team formation closes'), 'url': '/student/team', 'done': bool(my_team),
                         'note': 'you are in a team' if my_team else 'join or create a team', 'course': code, 'cid': course.id})
         for inv in teams.pending(db, to_user_id=user.id, kind='invite'):
             if inv.expires_at and not my_team:
-                out.append({'when': inv.expires_at, 'kind': 'team', 'title': f'Invitation to {inv.team} expires', 'url': f'/invite/{inv.id}',
+                out.append({'when': inv.expires_at, 'kind': 'team', 'title': _t('Invitation to {team} expires').format(team=inv.team), 'url': f'/invite/{inv.id}',
                             'done': False, 'open': inv.expires_at >= t, 'note': 'answer it', 'course': code, 'cid': course.id})
     return out
 

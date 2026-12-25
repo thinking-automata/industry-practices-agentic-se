@@ -120,8 +120,8 @@ STUDENT_TEMPLATES = ['base.html', 'account.html', 'messages/list.html', 'message
     'progress.html', 'quiz.html', 'result.html', 'task.html', 'tasks.html', 'team.html', 'team_invite.html', 'week.html')] + [
     # 2.13.0 (F3, F12): the To-do timeline and the public pages (sign-in, sign-up, forgotten password, accessibility statement)
     'me/timeline.html', 'login.html', 'signup.html', 'forgot.html', 'accessibility.html', '_signin_footer.html', '_sketch.html',
-    'me/help.html', '_divisions.html']   # 2.14.1: the help page too; 2.14.3: the division figures in the sign-in box
-PY_SOURCES = ['timeline.py', 'routes/student.py', 'routes/messages.py', 'routes/officehours.py', 'routes/attendance.py', 'officehours.py', 'policy.py']
+    'me/help.html', '_divisions.html', '_coursetl.html']   # 2.14.1: the help page too; 2.14.3: the division figures in the sign-in box
+PY_SOURCES = ['timeline.py', 'coursetl.py', 'routes/student.py', 'routes/messages.py', 'routes/officehours.py', 'routes/attendance.py', 'officehours.py', 'policy.py']
 # texts that reach a template as data (To-do badges and groups, action buttons, the unit name)
 DYNAMIC = ['Team', 'Overdue', 'Quiz', 'Draft', 'Reflection', 'Document', 'Peer feedback', 'Team task', 'Meeting', 'Assignment',
            'Office hours', 'Revise', 'Material', 'Feedback', 'Reminder', 'This week', 'Later', 'Submit it now', 'Answer',

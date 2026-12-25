@@ -7,6 +7,7 @@
 {% if courses|length > 1 %}<label for="tc">{{ _('Course') }}</label> <select id="tc" name="course"><option value="0">{{ _('All my courses') }}</option>{% for c in courses %}<option value="{{ c.id }}"{% if f_course == c.id %} selected{% endif %}>{{ c.code }}</option>{% endfor %}</select>{% endif %}
 <label for="tk">{{ _('Show') }}</label> <select id="tk" name="kind"><option value="">{{ _('Everything') }}</option>{% for k, lab in kinds %}<option value="{{ k }}"{% if f_kind == k %} selected{% endif %}>{{ _(lab) }}</option>{% endfor %}</select>
 <button class="btn small secondary">{{ _('Apply') }}</button></form>
+{% set ctl_heading = (_('Course timeline') ~ (': ' ~ ctl_course.code if courses|length > 1 and ctl_course else '')) %}{% include '_coursetl.html' %}
 {% if groups %}{% for g, rows in groups %}<h2 class="tlgroup{{ ' late-t' if g == 'Overdue' }}{{ ' missed-t' if g == 'Missed' }}">{{ _(g) }} <span class="small muted">({{ rows|length }})</span></h2>
 <ul class="timeline">{% for i in rows %}<li class="tl-{{ i.kind }}{{ ' done' if i.done }}"><span class="tlwhen">{{ i.when|dt }}</span>
 <span class="tlwhat"><a href="{{ i.url }}">{{ i.title }}</a>{% if courses|length > 1 %} <span class="small muted">{{ i.course }}</span>{% endif %}</span>

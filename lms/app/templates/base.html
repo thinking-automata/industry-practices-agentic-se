@@ -69,7 +69,7 @@
      + ([('/teacher/quizzes', _('Quizzes'), '/teacher/quiz')] if feature('quizzes') else []) + ([('/teacher/teams', _('Teams'), '/teacher/teams')] if feature('teams') else [])
      + ([('/teacher/forms', _('Reflections & forms'), '/teacher/f')] if feature('reflections') or feature('templates') or feature('peer_feedback') else []) %}
   {% set more = [(_('Communicate'), ([('/discussions', _('Discussions'), '/discussions')] if feature('discussions') else []) + [('/teacher/announcements', _('Announcements'), '/teacher/announcements'), ('/teacher/messages', _('Messages'), '/teacher/messages'), ('/teacher/office-hours', _('Office hours'), '/teacher/office-hours')]),
-                 (_('Class'), [('/teacher/attendance', _('Attendance'), '/teacher/attendance'), ('/teacher/analysis', _('Analytics'), '/teacher/analysis')]),
+                 (_('Class'), [('/teacher/timeline', _('Timeline'), '/teacher/timeline'), ('/teacher/attendance', _('Attendance'), '/teacher/attendance'), ('/teacher/analysis', _('Analytics'), '/teacher/analysis')]),
                  (_('Course'), [('/teacher/materials', _('Materials'), '/teacher/materials'), ('/teacher/course', _('Course setup'), '/teacher/course')])]
      + ([(_('Assistant'), [('/assistant/summary', _('Summarise my day'), None)])] if ai_for_me else []) %}
 {% elif (user.is_student or view_as) and course %}

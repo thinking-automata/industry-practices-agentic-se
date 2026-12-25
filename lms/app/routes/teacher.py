@@ -1104,3 +1104,14 @@ def start_here_done(item: str, request: Request, user=Depends(require_staff), db
     audit(db, request, user, 'start_here_done', f'course:{c.id}', item=item)
     db.commit()
     return RedirectResponse('/teacher', status_code=303)
+
+
+# ---------------- 2.15.0: the interactive course timeline (class totals only) ----------------
+
+@router.get('/timeline')
+def course_timeline(request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    from .. import coursetl
+    from ..models import Course
+    c = db.get(Course, cid())
+    ctl = coursetl.teacher(db, c) if c else None
+    return render(request, 'teacher/timeline.html', user=user, ctl=ctl)

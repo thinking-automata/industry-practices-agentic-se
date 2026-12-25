@@ -73,8 +73,15 @@ def timeline(request: Request, course: int = 0, kind: str = '', user=Depends(req
         course = 0
     kind = kind if kind in dict(TL.KINDS) else ''
     rows = TL.items(db, user, course or None, kind or None)
+    # 2.15.0: the interactive course timeline above the list, for one course: the chosen one, else the current one, else the first
+    from .. import coursetl, ctx as _ctx
+    pick = next((c for c in mine if c.id == (course or _ctx.course_id())), mine[0] if mine else None)
+    ctl = None
+    if pick is not None:
+        with _ctx.using(pick.id):
+            ctl = coursetl.student(db, user, pick)
     return render(request, 'me/timeline.html', user=user, groups=TL.group(rows, tz()), courses=mine, f_course=course, f_kind=kind,
-                  kinds=TL.KINDS, tzname=str(tz()), n=len(rows))
+                  kinds=TL.KINDS, tzname=str(tz()), n=len(rows), ctl=ctl, ctl_course=pick)
 
 
 # ---------------- guided tours and help ----------------
