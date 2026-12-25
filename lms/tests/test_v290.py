@@ -62,15 +62,16 @@ def test_router_builtin_answers_in_bangla(db):
     assert r['card'] == 'email' and r['source'] == 'builtin' and _bn(r['text'])
     r = guide.answer(db, u, 'আমার Team page কোথায়?', 'STUDENT', c.id, '/student', False)
     assert any(l['url'] == '/student/team' for l in r['links']) and r['cached'] is None
-    r2 = guide.answer(db, make_user(db, 'gstud2', role='student') or _student(db, 'gstud2'), 'Team page কোথায় আমার', 'STUDENT', c.id, '/x', False)
-    assert r2['cached'] == 'exact'                                                     # navigation answers are shared
+    r2 = guide.answer(db, make_user(db, 'gstud2', role='student') or _student(db, 'gstud2'), 'আমার Team page কোথায়?', 'STUDENT', c.id, '/x', False)
+    assert r2['cached'] == 'exact'                          # navigation answers (the LMS's own) are shared, for the same question
     r = guide.answer(db, u, 'আমার অগ্রগতি দেখাও', 'STUDENT', c.id, '/student', False)
     assert r['chart'] and r['chart']['bars'] and _bn(r['text'])
     r = guide.answer(db, u, 'আমার এই সপ্তাহের Deadline কী কী?', 'STUDENT', c.id, '/student', False)
     assert r['source'] == 'builtin'
 
 
-def test_course_material_answers_are_shared_and_call_ai_once(db, monkeypatch):
+def test_course_material_ai_answers_stay_with_the_asker(db, monkeypatch):
+    """2.12.14 (S2): an AI-written answer is cached for its asker only; classmates get their own."""
     c = db.scalar(select(Course).where(Course.code == 'CSE-AgenticSE'))
     a, b = _student(db, 'ka'), _student(db, 'kb')
     monkeypatch.setattr(G, 'ready', lambda db, user, f: (True, None))
@@ -84,8 +85,10 @@ def test_course_material_answers_are_shared_and_call_ai_once(db, monkeypatch):
         return {'ok': True, 'data': {'answer': 'Industry-তে Client, Product, Team ও Delivery।', 'sourceIds': ['S1'], 'uncertain': False}}
     monkeypatch.setattr(G, 'run', fake_run)
     r1 = guide.answer(db, a, 'How does industry really work?', 'STUDENT', c.id, '/materials', False)
-    r2 = guide.answer(db, b, 'how does the industry really work', 'STUDENT', c.id, '/materials', False)
-    assert r1['source'] == 'ai' and r2['cached'] in ('exact', 'near') and calls == ['bn']      # one AI call for both students
+    r1b = guide.answer(db, a, 'How does industry really work?', 'STUDENT', c.id, '/materials', False)
+    r2 = guide.answer(db, b, 'How does industry really work?', 'STUDENT', c.id, '/materials', False)
+    assert r1['source'] == 'ai' and r1b['cached'] == 'exact' and r2['source'] == 'ai' and not r2.get('cached')
+    assert calls == ['bn', 'bn']                                     # the asker's repeat is cached; the classmate is not served it
     assert r1['links'] == [{'title': 'Week 1: Goals', 'url': '/student/week/1'}]
 
 

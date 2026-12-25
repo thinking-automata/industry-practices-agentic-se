@@ -233,7 +233,9 @@ def create_student(db, request, actor, student_id, full_name, email, username, t
     from .. import courses
     existing = courses.user_by_email(db, email) or courses.user_by_email(db, username)
     if existing:
-        courses.enrol(db, existing, cid(), 'student', student_id=student_id or None, team=team or None)
+        m, created = courses.enrol(db, existing, cid(), 'student', student_id=student_id or None, team=team or None)
+        if created:
+            m.linked = True                         # S6: linking an existing account gives no control over it
         audit(db, request, actor, 'student_enrol', f'user:{existing.id}', username=existing.username, linked=True)
         return existing, None
     pw = random_password()
@@ -308,10 +310,13 @@ def account_control(db, actor, s):
         return True
     if set(s.roles or []) - {'student'}:
         return False
-    theirs = {m.course_id for m in db.scalars(select(CourseMember).where(CourseMember.user_id == s.id))}
+    ms = list(db.scalars(select(CourseMember).where(CourseMember.user_id == s.id)))
+    theirs = {m.course_id for m in ms}
     mine = {m.course_id for m in db.scalars(select(CourseMember).where(CourseMember.user_id == actor.id, CourseMember.role == 'faculty',
                                                                        CourseMember.active.is_(True)))}
-    return theirs <= mine
+    # 2.12.14 (S6): never an account with no course at all (the empty set is a subset of everything), and never one that only
+    # reached the teacher's courses by being linked: then it was created elsewhere, and only an admin may take it over.
+    return bool(theirs) and theirs <= mine and any(not m.linked for m in ms)
 
 
 @router.get('/student/{sid}')

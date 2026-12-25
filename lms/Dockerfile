@@ -1,12 +1,14 @@
 # Course LMS image. Build from the REPO ROOT (the image carries the quiz files from weeks/):
 #   docker build -f lms/Dockerfile -t jahidularafat/agentic-se-lms:dev .
-FROM python:3.12-slim AS base
+# 2.12.14 (S9): the base image is pinned by digest (python:3.12-slim, multi-arch index)
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core && rm -rf /var/lib/apt/lists/* \
  && useradd --system --uid 10001 --create-home lms && mkdir -p /data/uploads /data/archives /content && chown -R lms /data
 WORKDIR /srv
-COPY lms/requirements.txt .
-RUN pip install -r requirements.txt
+COPY lms/requirements.txt lms/requirements.lock ./
+# every package, direct or not, is pinned with its hashes (pip-compile --generate-hashes from requirements.txt)
+RUN pip install 'pip>=26.2' && pip install --require-hashes -r requirements.lock
 COPY lms/alembic.ini lms/entrypoint.sh ./
 COPY lms/migrations ./migrations
 COPY lms/app ./app

@@ -163,6 +163,8 @@ def template(request: Request, user=Depends(require_staff), db: Session = Depend
         ws.append([label, ins.get(k) or ''])
     _style(ws, [26, 120])
     buf = io.BytesIO()
+    from ..exports import safe_workbook
+    safe_workbook(wb)
     wb.save(buf)
     return Response(buf.getvalue(), media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                     headers={'Content-Disposition': f'attachment; filename="{re.sub(r"[^A-Za-z0-9._-]", "-", c.code)}-course-setup.xlsx"'})
@@ -303,7 +305,7 @@ def summary(db, c, ch):
 @router.post('/teacher/course/import')
 async def import_upload(request: Request, file: UploadFile = File(...), user=Depends(require_staff), db: Session = Depends(get_db)):
     c = _course(db, request)
-    data = await file.read()
+    data = await file.read(5_000_001)                 # 2.12.14 (S18): never more than the limit is read
     if not data or len(data) > 5_000_000 or not (file.filename or '').lower().endswith('.xlsx'):
         flash(request, 'Upload the course setup template as an .xlsx file (at most 5 MB).', 'error')
         return RedirectResponse('/teacher/course/guided?step=0', status_code=303)

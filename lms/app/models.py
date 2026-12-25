@@ -90,6 +90,9 @@ class CourseMember(Base):
     section: Mapped[str | None] = mapped_column(String(60))
     team_role: Mapped[str | None] = mapped_column(String(60))              # 2.2: the student's role in their team (course roles, rotating)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # 2.12.14 (S6): a teacher linked an account that already existed (enrol by email): that never gives the teacher control of
+    # the account itself (password, email, name)
+    linked: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     course: Mapped['Course'] = relationship()
     user: Mapped['User'] = relationship()
@@ -516,6 +519,16 @@ class LoginFailure(Base):
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     username: Mapped[str] = mapped_column(String(200), index=True)
     ip: Mapped[str] = mapped_column(String(64), index=True)
+
+
+class UserSession(Base):
+    """2.12.14 (S4): one signed-in browser. The cookie carries a random id; only its hash is stored. Logging out deletes the
+    row, so a copied cookie stops working; a session also ends after SESSION_MAX_HOURS however active it is."""
+    __tablename__ = 'user_sessions'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)           # sha256 of the cookie's session id
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class EmailToken(Base):

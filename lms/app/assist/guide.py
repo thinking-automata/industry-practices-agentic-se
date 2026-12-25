@@ -187,13 +187,13 @@ def answer(db, user, q, role, course_id, path, is_admin, lang='bn'):
     # 3. go to a page: shared by everyone with the same role group (cached)
     hits = _match_nav(q, role, is_admin)
     if hits and (re.search(RX['nav'], s) or (len(Q.words(q)) <= 3 and not re.search(RX['todo'], s))):
-        scope = Q.scope_key('nav', group_of(role), is_admin, lang)
-        got, how = Q.lookup(scope, q)
+        scope = Q.scope_key('nav', course_id, group_of(role), is_admin, lang)          # 2.12.14 (S2): the course is in every scope
+        got, how = Q.lookup(scope, q, exact=True)
         if got:
             return dict(got, cached=how, scope=scope)
         text = ('এই পাতাগুলো দেখুন:' if bn else 'These pages:') + ''.join(f'\n• {t}: {b}' for _, t, b, _ in hits)
         r = _reply(text, 'builtin', [(t, u) for _, t, _, u in hits])
-        Q.store(scope, q, r, 'shared')
+        Q.store(scope, q, r, 'shared', exact=True)
         return dict(r, scope=scope)
     # 4. my tasks: the LMS's own records (personal; never shared)
     if role == 'STUDENT':
@@ -209,30 +209,40 @@ def answer(db, user, q, role, course_id, path, is_admin, lang='bn'):
     # 5. course material: one answer per course, role group, language and content version, shared by everyone (no personal data)
     excerpts = K.search(db, course_id, q) if course_id else []
     ai_ok = G.ready(db, user, 'chat')[0] and G.course_policy(db, course_id, 'chat')
+    # 2.12.14 (S2): an answer an AI wrote is kept for its asker only (a question can carry instructions the model follows);
+    # only the LMS's own excerpt list is shared, and only for exactly the same question.
     if excerpts:
-        scope = Q.scope_key('kb', course_id, group_of(role), lang, _content_version(db, course_id), 'ai' if ai_ok else 'builtin')
+        version = _content_version(db, course_id)
+        if ai_ok:
+            uscope = Q.scope_key('kbu', user.id, course_id, lang, version)
+
+            def compute_ai():
+                r = _ai(db, user, q, role, course_id, excerpts, lang)
+                if r is not None:
+                    Q.store(uscope, q, r, 'user', exact=True)
+                return r
+            r, how = Q.single_flight(uscope, q, compute_ai, exact=True)
+            if r is not None:
+                return dict(r, cached=how, scope=uscope)
+        scope = Q.scope_key('kb', course_id, group_of(role), lang, version, 'builtin')
 
         def compute():
-            r = None
-            if ai_ok:
-                r = _ai(db, user, q, role, course_id, excerpts, lang)
-            if r is None:
-                r = _reply(('Course material-এ এগুলো পেলাম:' if bn else 'I found this in your course material:')
-                           + ''.join(f'\n• {e["title"]}' for e in excerpts), 'builtin', [(e['title'], e['url']) for e in excerpts])
-            Q.store(scope, q, r, 'shared')
+            r = _reply(('Course material-এ এগুলো পেলাম:' if bn else 'I found this in your course material:')
+                       + ''.join(f'\n• {e["title"]}' for e in excerpts), 'builtin', [(e['title'], e['url']) for e in excerpts])
+            Q.store(scope, q, r, 'shared', exact=True)
             return r
-        r, how = Q.single_flight(scope, q, compute)
+        r, how = Q.single_flight(scope, q, compute, exact=True)
         return dict(r, cached=how, scope=scope)
     # 6. anything else: the user's own AI if connected (cached per language), else guidance
     if ai_ok:
-        scope = Q.scope_key('general', group_of(role), lang)
+        scope = Q.scope_key('general', user.id, course_id, lang)                       # 2.12.14 (S2): per user, per course
 
         def compute():
             r = _ai(db, user, q, role, course_id, [], lang)
             if r is not None:
-                Q.store(scope, q, r, 'shared')
+                Q.store(scope, q, r, 'user', exact=True)
             return r
-        r, how = Q.single_flight(scope, q, compute)
+        r, how = Q.single_flight(scope, q, compute, exact=True)
         if r is not None:
             return dict(r, cached=how, scope=scope)
     return _reply(('এটা আমি LMS-এর তথ্য থেকে উত্তর দিতে পারছি না। নিচের কোনোটা চেষ্টা করুন, অথবা Teacher-কে জিজ্ঞেস করুন।' if bn else

@@ -18,7 +18,7 @@ from collections import OrderedDict
 
 THRESHOLD = 0.8
 RECENT = 200
-TTL = {'shared': 6 * 3600, 'personal': 120}
+TTL = {'shared': 6 * 3600, 'personal': 120, 'user': 3600}
 BN_DIGITS = str.maketrans('০১২৩৪৫৬৭৮৯', '0123456789')
 FILLER = set('please plz pls kindly can could would you tell me i the a an is are to of for about my what whats do does how hi hello '
              'dear sir madam thanks thank একটু দয়া করে প্লিজ কি কী আমাকে আমি বলুন বলেন বলো জানাও জানান দিন দাও তো একটা ভাই আপু '
@@ -36,6 +36,21 @@ def words(q):
 
 def key_of(ws):
     return hashlib.sha256(' '.join(sorted(ws)).encode()).hexdigest()[:32]
+
+
+def full_key(q):
+    """2.12.14 (S2): the whole question, normalised only for case, width and spacing. Every other character (another script,
+    punctuation, an instruction added at the end) gives a different key, so a shared answer is reused only for the same text."""
+    import unicodedata
+    t = ' '.join(unicodedata.normalize('NFKC', q or '').lower().translate(BN_DIGITS).split())
+    return 'f' + hashlib.sha256(t.encode()).hexdigest()[:31]
+
+
+def _akey(scope, question, exact):
+    if exact:
+        return f'lms:qcache:a:{scope}:{full_key(question)}' if (question or '').strip() else None
+    ws = words(question)
+    return f'lms:qcache:a:{scope}:{key_of(ws)}' if ws else None
 
 
 def _redis():
@@ -114,16 +129,19 @@ def scope_key(kind, *parts):
     return kind + ':' + hashlib.sha256('|'.join(str(p) for p in parts).encode()).hexdigest()[:20]
 
 
-def lookup(scope, question):
-    """(answer or None, how): how is 'exact', 'near' or None."""
+def lookup(scope, question, exact=False):
+    """(answer or None, how): how is 'exact', 'near' or None. exact: only the same full question (no near duplicates)."""
     ws = words(question)
-    if not ws:
+    k = _akey(scope, question, exact)
+    if not k:
         return None, None
-    k = f'lms:qcache:a:{scope}:{key_of(ws)}'
     hit = _get(k)
     if hit is not None:
         _count('hits')
         return hit, 'exact'
+    if exact or not ws:
+        _count('misses')
+        return None, None
     best, best_k = 0.0, None
     for toks, kk in _recent(scope):
         t = set(toks)
@@ -139,23 +157,23 @@ def lookup(scope, question):
     return None, None
 
 
-def store(scope, question, answer, kind='shared'):
-    ws = words(question)
-    if not ws:
+def store(scope, question, answer, kind='shared', exact=False):
+    k = _akey(scope, question, exact)
+    if not k:
         return
     ttl = TTL.get(kind, 300)
-    k = f'lms:qcache:a:{scope}:{key_of(ws)}'
     _set(k, answer, ttl)
-    _remember(scope, ws, k, ttl)
+    if not exact:
+        _remember(scope, words(question), k, ttl)
 
 
-def single_flight(scope, question, compute, wait=12.0):
+def single_flight(scope, question, compute, wait=12.0, exact=False):
     """Run compute() once for concurrent identical questions; the others wait for its stored answer (then compute themselves
     if it never came). Returns (answer, cached_how)."""
-    hit, how = lookup(scope, question)
+    hit, how = lookup(scope, question, exact)
     if hit is not None:
         return hit, how
-    k = f'lms:qcache:lock:{scope}:{key_of(words(question))}'
+    k = 'lms:qcache:lock:' + (_akey(scope, question, exact) or f'{scope}:-').split('lms:qcache:a:', 1)[-1]
     r = _redis()
     got = True
     if r is not None:
@@ -171,7 +189,7 @@ def single_flight(scope, question, compute, wait=12.0):
         end = time.time() + wait
         while time.time() < end:
             time.sleep(0.4)
-            hit, how = lookup(scope, question)
+            hit, how = lookup(scope, question, exact)
             if hit is not None:
                 _count('waited')
                 return hit, 'waited'
@@ -191,9 +209,11 @@ def expire(scope, question, text):
     """2.11.2: a 👎 on a reused answer removes it from the cache, but only if the stored answer is the one that was shown."""
     if not scope or not question:
         return False
-    k = f'lms:qcache:a:{scope}:{key_of(words(question))}'
-    hit = _get(k)
-    if not hit or (hit.get('text') or '') != (text or ''):
+    for k in (_akey(scope, question, True), _akey(scope, question, False)):
+        hit = _get(k) if k else None
+        if hit and (hit.get('text') or '') == (text or ''):
+            break
+    else:
         return False
     r = _redis()
     if r is not None:

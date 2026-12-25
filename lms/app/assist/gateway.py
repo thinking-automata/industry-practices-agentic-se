@@ -8,9 +8,9 @@ Anything that fails returns ok=False with a reason; the caller shows the Layer 1
 import json
 import time
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from .. import ctx
+from .. import config, ctx
 from ..models import AICache, AIConnection, AIUsage, Attempt, now
 from . import prompts, schemas, vault
 from .providers import ProviderError, adapter
@@ -39,6 +39,7 @@ FAIL_TEXT = {
     'invalid_output': 'The AI reply did not pass the LMS checks, so the built-in text is shown.',
     'charged': 'The provider reported a charge, so personal AI was switched off. Nothing more will be sent.',
     'busy': 'An identical request is already running.',
+    'daily_cap': 'You have reached today\'s limit of AI requests. The LMS\'s own answers still work; AI is back tomorrow.',
     'consent': 'The data-sharing notice for personal AI changed. Confirm it in AI settings to use your AI again; the built-in assistant works meanwhile.',
     'all_busy': 'Free AI models are busy right now; here is your built-in summary. Try the ✨ button again in a few minutes.',
     'model_policy': 'No provider of your free model accepts this request under the data rules (for restricted data the LMS allows only providers that do not keep prompts). Choose another free model in AI settings; your built-in assistant is ready.',
@@ -130,6 +131,10 @@ def run(db, user, feature, course_id, role, context, ids=(), request='', criteri
                                               AICache.version == version))
         if hit:
             return {'ok': True, 'data': hit.payload, 'model': hit.model, 'cost_status': 'cached', 'cached': True, 'at': hit.created_at}
+    from datetime import timedelta as _td
+    used_today = db.scalar(select(func.count()).select_from(AIUsage).where(AIUsage.user_id == user.id, AIUsage.at > now() - _td(days=1))) or 0
+    if used_today >= config.AI_DAILY_CAP:                      # 2.12.14 (S8): a daily cap per person (rolling 24 hours)
+        return {'ok': False, 'reason': 'daily_cap', 'text': FAIL_TEXT['daily_cap']}
     key_ = (user.id, feature, version)
     if _inflight.get(key_, 0) > time.time() - 60:
         return {'ok': False, 'reason': 'busy', 'text': FAIL_TEXT['busy']}

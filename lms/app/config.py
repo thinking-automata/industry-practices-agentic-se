@@ -10,6 +10,7 @@ DATABASE_URL = os.environ.get('DATABASE_URL', 'postgresql+psycopg://lms:lms@loca
 SECRET_KEY = os.environ.get('SECRET_KEY', '')
 COOKIE_SECURE = _bool('COOKIE_SECURE', True)
 SESSION_HOURS = int(os.environ.get('SESSION_HOURS', '12'))
+SESSION_MAX_HOURS = int(os.environ.get('SESSION_MAX_HOURS', '24'))   # 2.12.14 (S4): absolute end of a session, however active
 CONTENT_DIR = os.environ.get('CONTENT_DIR', os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 # graded quizzes come only from this PRIVATE folder (synced from the private assessments repo), never from CONTENT_DIR
 ASSESSMENTS_DIR = os.environ.get('ASSESSMENTS_DIR', '/assessments')
@@ -30,6 +31,8 @@ PRACTICE_SETS = 3
 LOGIN_MAX_PER_USER = 5      # failed logins per username per window
 LOGIN_MAX_PER_IP = 30       # failed logins per address per window
 LOGIN_WINDOW_MIN = 15
+LOGIN_DELAY_BASE = 5          # 2.12.14 (S3): seconds; doubles with each further failure for one username
+LOGIN_DELAY_MAX = 60
 SUBMIT_GRACE_MIN = 5        # minutes after a quiz closes (or its time runs out) that a started attempt may still be submitted
 
 # ---- queue, email, AI (all optional: the app works without them) ----
@@ -53,6 +56,7 @@ LLM_MODEL = os.environ.get('LLM_MODEL', 'qwen2.5-1.5b-instruct')
 EMBED_URL = os.environ.get('EMBED_URL', '')                    # llama.cpp server started with --embedding
 EMBED_MODEL = os.environ.get('EMBED_MODEL', 'nomic-embed-text-v1.5')
 AI_TIMEOUT = int(os.environ.get('AI_TIMEOUT', '240'))
+AI_DAILY_CAP = int(os.environ.get('AI_DAILY_CAP', '200'))       # 2.12.14 (S8): AI requests per person per 24 hours
 SIMILARITY_FLAG = float(os.environ.get('SIMILARITY_FLAG', '0.92'))
 
 

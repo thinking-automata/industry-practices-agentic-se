@@ -5,14 +5,27 @@
 set -eu
 DIR=/opt/agentic-se
 REQ=$DIR/backups/.model-requested
-[ -f "$REQ" ] || exit 0
+[ -e "$REQ" ] || exit 0
 cd "$DIR"
-FILE=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["file"])' "$REQ" 2>/dev/null || true)
-ALIAS=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["alias"])' "$REQ" 2>/dev/null || true)
+# 2.12.14 (S20): never follow a link the app planted, and check each value WHOLE (grep checks line by line, so a value with a
+# line break could have added a line to .env). Only values that pass are printed; nothing from the request is logged.
+if [ -L "$REQ" ] || [ ! -f "$REQ" ]; then rm -f "$REQ"; echo "$(date -Is) model switch refused: not a plain file" >> "$DIR/model.log"; exit 0; fi
+VALS=$(python3 -c '
+import json, re, sys
+try:
+    d = json.load(open(sys.argv[1]))
+    f, a = d["file"], d["alias"]
+except Exception:
+    sys.exit(1)
+if isinstance(f, str) and isinstance(a, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.gguf", f) and re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,59}", a):
+    print(f, a)
+else:
+    sys.exit(1)' "$REQ" 2>/dev/null || true)
 rm -f "$REQ"
-if ! printf '%s' "$FILE" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.gguf$' || [ ! -f "models/$FILE" ] \
-   || ! printf '%s' "$ALIAS" | grep -Eq '^[a-z0-9][a-z0-9._-]{0,59}$'; then
-  echo "$(date -Is) model switch refused: '$FILE' '$ALIAS'" >> "$DIR/model.log"
+FILE=${VALS% *}
+ALIAS=${VALS#* }
+if [ -z "$VALS" ] || [ ! -f "models/$FILE" ] || [ -L "models/$FILE" ]; then
+  echo "$(date -Is) model switch refused" >> "$DIR/model.log"
   exit 0
 fi
 grep -v '^LLM_MODEL_FILE=\|^LLM_MODEL_ALIAS=' .env > .env.tmp

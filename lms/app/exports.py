@@ -23,6 +23,17 @@ def cell(v):
     return v
 
 
+def safe_workbook(wb):
+    """2.12.14 (S10): no cell of a generated workbook is a formula. openpyxl turns any text starting with "=" into a formula;
+    stored as text it shows as typed and never runs. (Text cells starting with + - @ are not evaluated in .xlsx files.)"""
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for c in row:
+                if c.data_type == 'f':
+                    c.data_type = 's'
+    return wb
+
+
 class SafeWriter:
     def __init__(self, buf):
         self.w = csv.writer(buf)
@@ -40,7 +51,7 @@ def slug(text):
 
 
 def student_label(u: User):
-    return f'{u.student_id or u.username}-{slug(u.full_name)}'
+    return f'{slug(u.student_id or u.username)}-{slug(u.full_name)}'      # 2.12.14 (S17): no "../" or "/" from an ID in a ZIP path
 
 
 def script_items(attempt: Attempt):
@@ -265,7 +276,7 @@ def task_zip(db: Session, task: Task):
                 z.writestr(f'{root}/{label}/answer.txt', s.text)
             used = set()
             for f in s.files:
-                name = f.original_name
+                name = logic.clean_filename(f.original_name)             # S17: a plain file name, never a path
                 while name in used:
                     name = '_' + name
                 used.add(name)

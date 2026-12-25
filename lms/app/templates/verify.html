@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% set title = 'Confirm your email' %}
+{% block mainclass %}narrow{% endblock %}
+{% block bodyclass %} class="has-sketch"{% endblock %}
+{% block backdrop %}{% include '_sketch.html' %}{% endblock %}
+{% block footer %}{% include '_signin_footer.html' %}{% endblock %}
+{% block content %}
+<h1>Confirm your email</h1>
+<p>Press the button to confirm that this address is yours.</p>
+<form method="post" action="/verify"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="token" value="{{ token }}">
+<p><button class="btn">Confirm my email</button></p></form>
+{% endblock %}

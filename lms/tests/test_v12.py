@@ -243,8 +243,12 @@ def test_signup_domains_verify_and_approval(db, login):
     assert len(mailer.OUTBOX) == 1 and mailer.OUTBOX[0]['To'] == 'new.student@student.mbstu.ac.bd'
     assert Client().login('new.student@student.mbstu.ac.bd', 'a-good-password').status_code == 401
     link = link_from(mailer.OUTBOX[0])
-    assert 'Email confirmed' in c.get(link).text
-    assert 'not valid' in c.get(link).text                     # one use only
+    tok = link.split('token=', 1)[1]
+    assert 'Confirm my email' in c.get(link).text              # 2.12.14 (S1): opening the link changes nothing
+    db.refresh(u)
+    assert not u.email_verified
+    assert 'Email confirmed' in c.post('/verify', {'token': tok}).text
+    assert 'not valid' in c.post('/verify', {'token': tok}).text   # one use only
     make_user(db, 'teach', role='faculty')
     t = login('teach')
     assert 'Sign-ups waiting for approval' in t.get('/teacher/students').text
@@ -261,8 +265,14 @@ def test_signup_links_to_roster_record(db, login):
     c.get('/signup')
     c.post('/signup', {'email': 'rahim@gmail.com', 'full_name': 'Rahim U', 'password': 'rahims-own-password', 'confirm': 'rahims-own-password'})
     assert db.query(User).filter_by(email='rahim@gmail.com').count() == 1
-    c.get(link_from(mailer.OUTBOX[-1]))
-    r = Client().login('rahim@gmail.com', 'rahims-own-password')
+    # 2.12.14 (S1): the sign-up password is never applied; the mailbox holder chooses the password through the emailed link
+    m = Client()
+    page = m.get(link_from(mailer.OUTBOX[-1]))
+    assert 'Choose your password' in page.text and 'token=' not in str(page.url)
+    assert Client().login('rahim@gmail.com', 'rahims-own-password').status_code == 401
+    tok = re.search(r'name="token" value="([^"]+)"', page.text).group(1)
+    m.post('/reset', {'token': tok, 'new': 'rahims-chosen-password', 'confirm': 'rahims-chosen-password'})
+    r = Client().login('rahim@gmail.com', 'rahims-chosen-password')
     assert r.status_code == 303 and r.headers['location'] == '/student'
 
 
@@ -383,7 +393,7 @@ def test_ai_assessment_draft_then_accept(content, login, fake_ai):
     assert 'ai_assess_answer' in acts and 'ai_accept' in acts and 'ai_settings' in acts
 
 
-def test_ai_final_mode_on_task(content, login, fake_ai):
+def test_ai_final_mode_on_task(content, login, fake_ai, monkeypatch):
     stu = make_user(content, 'stu')
     make_user(content, 'teach', role='faculty')
     t = Task(course_id=1, title='Essay', description='Explain ownership.', max_points=2, ai_enabled=True, ai_mode='final', rubric='1 point each.')
@@ -395,7 +405,13 @@ def test_ai_final_mode_on_task(content, login, fake_ai):
     sub = content.query(Submission).one()
     te = login('teach')
     te.get(f'/teacher/submission/{sub.id}')
-    te.post(f'/teacher/submission/{sub.id}/ai')
+    te.post(f'/teacher/submission/{sub.id}/ai')                  # 2.12.14 (S7): an uncalibrated model only drafts
+    content.expire_all()
+    sub = content.get(Submission, sub.id)
+    assert sub.grade is None and sub.ai_score == 1.5
+    from app.assist import grading
+    monkeypatch.setattr(grading, 'calibrated', lambda model: (True, 'passed'))
+    te.post(f'/teacher/submission/{sub.id}/ai')                  # a calibrated model may write the final mark
     content.expire_all()
     sub = content.get(Submission, sub.id)
     assert sub.grade == 1.5 and sub.ai_score == 1.5 and sub.graded_at and sub.feedback

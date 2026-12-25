@@ -29,7 +29,7 @@
 <fieldset><legend>AI assessment (local model)</legend>
 <label class="plain"><input type="checkbox" name="ai_enabled" value="1"> Allow "AI assessment" on this assignment's submissions</label><br>
 <label class="plain"><input type="radio" name="ai_mode" value="draft" checked> AI score is a draft; a teacher confirms it (recommended)</label><br>
-<label class="plain"><input type="radio" name="ai_mode" value="final"> AI score is final (a teacher can still change it)</label>
+<label class="plain"><input type="radio" name="ai_mode" value="final"> AI score is final (a teacher can still change it); only a model that passed the rubric calibration writes final marks, any other gives a draft</label>
 {% if not ai_ok %}<p class="muted small">The local AI is not configured on this server yet.</p>{% endif %}</fieldset>
 <p><button class="btn">Assign assignment</button></p></form>
 {% endblock %}

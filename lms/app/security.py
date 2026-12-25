@@ -38,13 +38,31 @@ def random_password(n=14):
     return '-'.join(raw[i:i + 5] for i in range(0, n, 5))
 
 
+_COMMON = None
+
+
+def common_passwords():
+    """2.12.14 (S12): the 10,000 most common passwords (SecLists), lower-case, loaded once."""
+    global _COMMON
+    if _COMMON is None:
+        import os
+        path = os.path.join(os.path.dirname(__file__), 'data', 'common-passwords.txt')
+        try:
+            with open(path, encoding='utf-8') as fh:
+                _COMMON = frozenset(line.strip().lower() for line in fh if line.strip() and not line.startswith('#'))
+        except OSError:
+            _COMMON = frozenset()
+        _COMMON = _COMMON | {'password123', '1234567890', 'qwertyuiop'}
+    return _COMMON
+
+
 def password_problem(pw, user=None):
     if len(pw) < 10:
         return 'Use at least 10 characters.'
     if len(pw) > 200:
         return 'Use at most 200 characters.'
-    if pw.lower() in ('password123', '1234567890', 'qwertyuiop') or len(set(pw)) < 5:
-        return 'This password is too easy to guess.'
+    if pw.lower() in common_passwords() or len(set(pw)) < 5:
+        return 'This password is too easy to guess: it is on the list of the most common passwords.'
     if user and pw.lower() in {(user.username or '').lower(), (user.student_id or '').lower(), (user.email or '').lower()}:
         return 'Do not use your username, email or student ID as your password.'
     return None
@@ -52,14 +70,51 @@ def password_problem(pw, user=None):
 
 # ---------------- sessions ----------------
 
-def login_session(request: Request, user: User):
-    request.session.clear()
+def _sid_hash(sid):
+    import hashlib
+    return hashlib.sha256(str(sid).encode()).hexdigest()
+
+
+def login_session(request: Request, user: User, db: Session = None):
+    """2.12.14 (S4): a new server-side session row; the cookie holds only its random id. Ends at logout, at 'sign out
+    everywhere', when the account changes (session_version) and after SESSION_MAX_HOURS."""
     import time as _t
-    request.session.update({'uid': user.id, 'sv': user.session_version, 'csrf': secrets.token_urlsafe(32), 'seen': int(_t.time())})
-
-
-def logout_session(request: Request):
+    from datetime import timedelta as _td
+    from sqlalchemy.orm import object_session
+    from .models import UserSession
+    old = request.session.get('sid')
     request.session.clear()
+    db = db or object_session(user)
+    if old:
+        db.query(UserSession).filter(UserSession.id == _sid_hash(old)).delete(synchronize_session=False)
+    db.query(UserSession).filter(UserSession.user_id == user.id, UserSession.expires_at < now()).delete(synchronize_session=False)
+    sid = secrets.token_urlsafe(32)
+    db.add(UserSession(id=_sid_hash(sid), user_id=user.id, created_at=now(), expires_at=now() + _td(hours=config.SESSION_MAX_HOURS)))
+    db.commit()
+    request.session.update({'uid': user.id, 'sv': user.session_version, 'sid': sid, 'csrf': secrets.token_urlsafe(32), 'seen': int(_t.time())})
+
+
+def end_sessions(db: Session, user: User):
+    from .models import UserSession
+    db.query(UserSession).filter(UserSession.user_id == user.id).delete(synchronize_session=False)
+
+
+def logout_session(request: Request, db: Session = None):
+    sid = request.session.get('sid')
+    request.session.clear()
+    if not sid:
+        return
+    from .models import UserSession
+    own = db is None
+    if own:
+        from .db import SessionLocal
+        db = SessionLocal()
+    try:
+        db.query(UserSession).filter(UserSession.id == _sid_hash(sid)).delete(synchronize_session=False)
+        db.commit()
+    finally:
+        if own:
+            db.close()
 
 
 def csrf_token(request: Request):
@@ -158,6 +213,12 @@ def current_user(request: Request, db: Session = Depends(get_db)):
     if not user or not user.active or user.session_version != request.session.get('sv'):
         request.session.clear()
         return None
+    from .models import UserSession
+    sid = request.session.get('sid')
+    row = db.get(UserSession, _sid_hash(sid)) if sid else None
+    if row is None or row.user_id != user.id or row.expires_at < now():     # S4: logged out, or past the absolute limit
+        request.session.clear()
+        return None
     import time as _t
     from . import policy
     idle = int(policy.get('access').get('session_minutes') or 720) * 60
@@ -249,10 +310,24 @@ def require_staff(request: Request, user: User = Depends(require_user), db: Sess
     raise HTTPException(403, 'This page is for teachers.')
 
 
+def reauth_ok(user: User, password: str):
+    """2.12.14 (S14): a password typed again (dangerous actions, password change): at most LOGIN_MAX_PER_USER wrong tries per
+    window for this account; after that even the right password waits for the window to pass."""
+    from .db import SessionLocal
+    with SessionLocal() as db:
+        if tries_blocked(db, 'reauth', str(user.id)):
+            return False, 'Too many wrong passwords. Wait 15 minutes and try again.'
+        if verify_password(password or '', user.password_hash):
+            return True, None
+        count_try(db, 'reauth', str(user.id))
+    return False, 'Your password is not right.'
+
+
 def check_danger(user: User, password: str, typed: str, expected: str):
     """Dangerous admin actions need the admin's password again and a typed confirmation. Returns an error text or None."""
-    if not verify_password(password or '', user.password_hash):
-        return 'Your password is not right.'
+    ok, err = reauth_ok(user, password)
+    if not ok:
+        return err
     if (typed or '').strip() != expected:
         return f'Type exactly: {expected}'
     return None
@@ -270,11 +345,37 @@ def client_ip(request: Request):
     return (request.client.host if request.client else '') or '?'
 
 
-def login_blocked(db: Session, username: str, ip: str):
+def login_wait(db: Session, username: str, ip: str):
+    """2.12.14 (S3): seconds before the next login try may run (0: go now). One address: a hard limit per window. One
+    username: no lockout (anyone could lock anyone out); after LOGIN_MAX_PER_USER failures each further try waits longer,
+    5 s, 10 s, 20 s ... up to LOGIN_DELAY_MAX, so guessing stays slow while the owner can still log in."""
+    import math
     since = now() - timedelta(minutes=config.LOGIN_WINDOW_MIN)
-    by_user = db.scalar(select(func.count()).select_from(LoginFailure).where(LoginFailure.username == username.lower(), LoginFailure.at > since))
     by_ip = db.scalar(select(func.count()).select_from(LoginFailure).where(LoginFailure.ip == ip, LoginFailure.at > since))
-    return by_user >= config.LOGIN_MAX_PER_USER or by_ip >= config.LOGIN_MAX_PER_IP
+    if by_ip >= config.LOGIN_MAX_PER_IP:
+        return config.LOGIN_WINDOW_MIN * 60
+    n, last = db.execute(select(func.count(), func.max(LoginFailure.at)).where(LoginFailure.username == username.lower(), LoginFailure.at > since)).one()
+    if n < config.LOGIN_MAX_PER_USER or last is None:
+        return 0
+    delay = min(config.LOGIN_DELAY_MAX, config.LOGIN_DELAY_BASE * 2 ** (n - config.LOGIN_MAX_PER_USER))
+    return max(0, math.ceil(delay - (now() - last).total_seconds()))
+
+
+def login_blocked(db: Session, username: str, ip: str):
+    return login_wait(db, username, ip) > 0
+
+
+def tries_blocked(db: Session, kind: str, ip: str, limit=None):
+    """2.12.14 (S3): sign-up and forgot-password tries per address, in their own namespace (never mixed with logins)."""
+    key = f'{kind}:{ip}'[:64]
+    since = now() - timedelta(minutes=config.LOGIN_WINDOW_MIN)
+    n = db.scalar(select(func.count()).select_from(LoginFailure).where(LoginFailure.username == key, LoginFailure.ip == key, LoginFailure.at > since))
+    return n >= (limit or config.LOGIN_MAX_PER_USER)
+
+
+def count_try(db: Session, kind: str, ip: str):
+    key = f'{kind}:{ip}'[:64]
+    record_login_failure(db, key, key)
 
 
 def record_login_failure(db: Session, username: str, ip: str):
@@ -338,8 +439,11 @@ def use_token(db: Session, raw, purpose, consume=True):
     return tok
 
 
-def mail_rate_ok(db: Session, user: User, per_hour):
+def mail_rate_ok(db: Session, user: User, per_hour, purposes=None):
+    """2.12.14 (S1): counted per kind of link, so sign-up mails cannot use up an account's password-reset mails."""
     from datetime import timedelta as _td
     from .models import EmailToken
-    n = db.scalar(select(func.count()).select_from(EmailToken).where(EmailToken.user_id == user.id, EmailToken.created_at > now() - _td(hours=1)))
-    return n < per_hour
+    q = select(func.count()).select_from(EmailToken).where(EmailToken.user_id == user.id, EmailToken.created_at > now() - _td(hours=1))
+    if purposes:
+        q = q.where(EmailToken.purpose.in_(purposes))
+    return db.scalar(q) < per_hour

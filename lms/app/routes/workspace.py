@@ -223,9 +223,13 @@ def task_create(request: Request, title: str = Form(''), description: str = Form
 
 
 @router.post('/team/tasks/{tid}')
-def task_update(tid: int, request: Request, title: str | None = Form(None), description: str | None = Form(None),
-                assignee: str | None = Form(None), due: str | None = Form(None), status: str | None = Form(None),
-                back: str = Form(''), user=Depends(require_student), db: Session = Depends(get_db)):
+async def task_update(tid: int, request: Request, user=Depends(require_student), db: Session = Depends(get_db)):
+    # 2.12.14: read the form itself: a field that was sent empty clears it, a field not sent stays (FastAPI 0.16x turns an
+    # empty value of an optional Form parameter into "not sent")
+    form = await request.form()
+    field = lambda k: form.get(k) if k in form else None   # noqa: E731
+    title, description, assignee, due, status = (field(k) for k in ('title', 'description', 'assignee', 'due', 'status'))
+    back = form.get('back') or ''
     try:
         team = _my_team(db, user, 'workspace')
     except _NoTeam:

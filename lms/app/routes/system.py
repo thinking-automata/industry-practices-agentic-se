@@ -39,11 +39,11 @@ def _facts(db):
     """Facts read from the running code and database, so the page cannot drift from the system."""
     from sqlalchemy import text
     from .. import __version__
-    from ..main import app
+    from ..main import all_routes
     from ..models import Base
     tables = sorted((t.name, len(t.columns)) for t in Base.metadata.sorted_tables)
     routes = {}
-    for r in app.routes:
+    for r in all_routes():
         mod = getattr(getattr(r, 'endpoint', None), '__module__', '') or ''
         if mod.startswith('app.routes.'):
             routes[mod.split('.')[-1]] = routes.get(mod.split('.')[-1], 0) + 1

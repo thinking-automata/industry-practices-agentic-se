@@ -67,6 +67,8 @@ def template_xlsx():
         for i, col in enumerate(cols):
             sh.column_dimensions[chr(65 + i)].width = max(14, len(col) + 4, len(str(EXAMPLE[name][i])) + 2)
     buf = io.BytesIO()
+    from .exports import safe_workbook
+    safe_workbook(wb)
     wb.save(buf)
     return buf.getvalue()
 

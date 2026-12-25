@@ -157,6 +157,8 @@ def bank_template():
     for i, w in enumerate([6, 13, 50, 60, 28, 7, 6, 14, 40, 40, 13, 20]):
         qs.column_dimensions[chr(65 + i)].width = w
     buf = io.BytesIO()
+    from .exports import safe_workbook
+    safe_workbook(wb)
     wb.save(buf)
     return buf.getvalue()
 

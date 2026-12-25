@@ -99,6 +99,8 @@ def thread_post(conv_id: int, request: Request, body: str = Form(''), user=Depen
     c = _get(db, user, conv_id)
     request.state.course_id = c.course_id
     read_only_guard(request, db)
+    if not C.can_write(db, user, c.course_id, c.student_id):   # S15: removed from the course: read only
+        raise HTTPException(403, 'You are no longer in this course, so you can read this conversation but not write in it.')
     body = body.strip()
     if not body:
         flash(request, _t('Write a message first.'), 'error')
@@ -117,6 +119,8 @@ def thread_state(conv_id: int, request: Request, action: str = Form(''), user=De
     c = _get(db, user, conv_id)
     request.state.course_id = c.course_id
     read_only_guard(request, db)
+    if not C.can_write(db, user, c.course_id, c.student_id):   # S15: removed from the course: read only
+        raise HTTPException(403, 'You are no longer in this course, so you can read this conversation but not write in it.')
     if action not in ('close', 'reopen'):
         raise HTTPException(400)
     C.set_state(db, user, c, closed=action == 'close')

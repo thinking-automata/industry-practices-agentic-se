@@ -12,8 +12,18 @@ from .routes import admin, admin_courses, assist, auth, system, authoring, commo
 from .security import LoginRequired, NoCourse, PasswordChangeRequired
 from .web import render
 
-if not config.SECRET_KEY or len(config.SECRET_KEY) < 32:
-    raise RuntimeError('Set SECRET_KEY (at least 32 random characters) in the environment.')
+def _weak_secret(k):
+    """2.12.14 (S19): too short, the example value, an obvious placeholder, or too few different characters. The local and test
+    keys say so in their text and are allowed only when COOKIE_SECURE is off (plain-http development)."""
+    low = (k or '').lower()
+    if len(k or '') < 32 or len(set(k)) < 12 or low.startswith('change-me') or 'example' in low or 'changeme' in low:
+        return True
+    return config.COOKIE_SECURE and any(w in low for w in ('local-development', 'not-for-production', 'test-secret'))
+
+
+if _weak_secret(config.SECRET_KEY):
+    raise RuntimeError('Set SECRET_KEY to at least 32 random characters in the environment (not the example or a placeholder), '
+                       'for example: python -c "import secrets; print(secrets.token_urlsafe(48))"')
 
 app = FastAPI(title='Course LMS', version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
 MAX_BODY = 34 * 1024 * 1024   # just under nginx's client_max_body_size (35 MB); the admin's upload policy must fit inside it
@@ -60,6 +70,18 @@ for r in (auth.router, common.router, courses.router, admin_courses.router, cour
     app.include_router(r)
 
 
+def all_routes():
+    """Every route, flat. 2.12.14: FastAPI 0.16x keeps each included router as one entry in app.routes."""
+    def walk(rs):
+        for r in rs:
+            sub = getattr(r, 'original_router', None)
+            if sub is not None:
+                yield from walk(sub.routes)
+            else:
+                yield r
+    return list(walk(app.routes))
+
+
 @app.exception_handler(LoginRequired)
 async def _login(request: Request, exc):
     return RedirectResponse('/login?next=' + request.url.path, status_code=303)
@@ -82,12 +104,29 @@ async def _invalid(request: Request, exc):
                   detail='A field has a value of the wrong kind (for example text where a number belongs). Go back, correct it and send it again.')
 
 
+def _audit_denied(request: Request, detail):
+    """2.12.14 (S21): every 403 is written to the audit log (who, which path), so denied attempts can be seen."""
+    from .db import SessionLocal
+    from .models import AuditLog
+    from .security import client_ip
+    try:
+        uid = request.session.get('uid') if 'session' in request.scope else None
+        with SessionLocal() as db:
+            db.add(AuditLog(actor_id=uid, action='forbidden', target=request.url.path[:200], course_id=getattr(request.state, 'course_id', None),
+                            detail={'method': request.method, 'detail': (detail or '')[:200]}, ip=client_ip(request)))
+            db.commit()
+    except Exception:                              # logging must never turn a 403 into a 500
+        pass
+
+
 @app.exception_handler(HTTPException)
 async def _http(request: Request, exc: HTTPException):
     titles = {403: 'Not allowed', 404: 'Not found', 400: 'Something is wrong with the request', 429: 'Too many tries', 413: 'Too large'}
     detail = exc.detail if isinstance(exc.detail, str) else ''
     if exc.status_code == 404 and detail == 'Not Found':
         detail = 'This page does not exist, or you do not have access to it.'
+    if exc.status_code == 403:
+        _audit_denied(request, detail)
     return render(request, 'error.html', status_code=exc.status_code, title=titles.get(exc.status_code, 'Error'), detail=detail)
 
 

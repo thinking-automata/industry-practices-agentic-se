@@ -62,6 +62,18 @@ def is_staff_of(db, user, course_id):
                                                         CourseMember.role.in_(('faculty', 'ta')), CourseMember.active.is_(True))))
 
 
+def is_student_of(db, user_id, course_id):
+    return bool(db.scalar(select(CourseMember.id).where(CourseMember.user_id == user_id, CourseMember.course_id == course_id,
+                                                        CourseMember.role == 'student', CourseMember.active.is_(True))))
+
+
+def can_write(db, user, course_id, student_id):
+    """2.12.14 (S15): a student writes only while still in the course; staff only while staff of it (admins always)."""
+    if user.id == student_id:
+        return is_student_of(db, user.id, course_id)
+    return is_staff_of(db, user, course_id)
+
+
 def can_open(db, user, c):
     """Only the student and the course's staff (and administrators)."""
     return c is not None and (user.id == c.student_id or is_staff_of(db, user, c.course_id))

@@ -1,6 +1,6 @@
 প্রিয় {{ name }},
 
-আপনার Account {{ username }}-এর Password reset করার অনুরোধ এসেছে।
+{% if setup %}আপনার Account {{ username }} শিক্ষক আগেই তৈরি করেছেন। কেউ এই address দিয়ে sign up করেছে: আপনি হলে নিচের Link-এ Password বেছে নিন। Sign-up form-এ লেখা Password ব্যবহার হয় না।{% else %}আপনার Account {{ username }}-এর Password reset করার অনুরোধ এসেছে।{% endif %}
 
 Choose a new password: {{ link }}
 

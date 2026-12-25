@@ -18,7 +18,7 @@ from conftest import make_user
 from app import config, ctx, logic
 from app.assist import vault
 from app.demo import content as C, guide as G, service as D
-from app.main import app
+from app.main import all_routes, app
 from app.models import (AIConnection, AttendanceMark, BankComment, ClassSession, Conversation, CourseResource, OfficeSlot, PeerForm,
                         PeerResponse, Quiz, Submission, Task, Thread, User, now)
 
@@ -51,7 +51,7 @@ def test_journeys_cover_use_cases_v2():
     assert [t.split(' · ')[0] for _, _, t, _ in tj] == [f'T{i}' for i in range(1, 24)]
     assert [k for k, *_ in sj] == ['ava'] * 8 + ['alex'] * 18
     assert [k for k, *_ in tj] == ['coord'] * 9 + ['ta1'] + ['coord'] * 13
-    paths = {r.path for r in app.routes if 'GET' in (getattr(r, 'methods', None) or ())}
+    paths = {r.path for r in all_routes() if 'GET' in (getattr(r, 'methods', None) or ())}
 
     def known(p):
         p = G.TOKEN.sub('1', p.split('#')[0].split('?')[0])

@@ -1,5 +1,4 @@
 """2.11.2: feedback on the assistant's answers (👍/👎 with a reason) and on pages ("Was this page helpful?"), and Admin › Feedback."""
-import csv
 import hashlib
 import io
 from datetime import timedelta
@@ -135,7 +134,8 @@ def resolve(kind: str, fid: int, request: Request, user=Depends(require_admin), 
 def export(kind: str = '', role: str = '', helpful: str = '', page: str = '', state: str = '', user=Depends(require_admin),
            db: Session = Depends(get_db)):
     buf = io.StringIO()
-    w = csv.writer(buf)
+    from ..exports import SafeWriter
+    w = SafeWriter(buf)                         # 2.12.14 (S16): formula-safe, like every other CSV
     w.writerow(['kind', 'when', 'role', 'helpful', 'where', 'reason / comment', 'answer (first 160 characters)', 'model', 'resolved'])
     for r in _filtered(db, kind, role, helpful, page, state):
         w.writerow([r['kind'], r['at'].isoformat(), r['role'] or '', 'yes' if r['helpful'] else 'no', r['where'], r['detail'], r['answer'],

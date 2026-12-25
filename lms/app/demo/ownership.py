@@ -18,7 +18,7 @@ from sqlalchemy import Date, DateTime, func, or_, select, text
 
 from ..db import Base
 
-SKIP = {'audit_log', 'email_log', 'login_failures', 'settings', 'archives', 'demo_envs', 'demo_snapshots', 'alembic_version'}
+SKIP = {'audit_log', 'email_log', 'login_failures', 'user_sessions', 'settings', 'archives', 'demo_envs', 'demo_snapshots', 'alembic_version'}
 ACTOR = {'graded_by', 'created_by', 'author_id', 'updated_by', 'voided_by', 'saved_by', 'submitted_by', 'feedback_by', 'assignee_id',
          'prov_by', 'actor_id', 'granted_by', 'facilitator_id', 'recorder_id', 'cloned_from'}
 

@@ -62,6 +62,16 @@ def _info(db, user, item, item_id):
     return info
 
 
+def _may_write(request, db, user, info):
+    """2.12.14 (S15): writing needs a current place in the item's course, and the course must not be read-only."""
+    from .. import convos as C
+    from ..security import read_only_guard
+    request.state.course_id = info['course_id']
+    read_only_guard(request, db)
+    if not C.can_write(db, user, info['course_id'], info['student_id']):
+        raise HTTPException(403, 'You are no longer in this course, so you can read this thread but not reply.')
+
+
 @router.get('/replies/{item}/{item_id}')
 def thread_page(item: str, item_id: int, request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
     info = _info(db, user, item, item_id)
@@ -79,6 +89,7 @@ def thread_post(item: str, item_id: int, request: Request, body: str = Form(''),
     info = _info(db, user, item, item_id)
     if request.session.get('view_as'):
         raise HTTPException(403, 'Viewing as a student changes nothing.')
+    _may_write(request, db, user, info)
     body = body.strip()
     if not body:
         flash(request, 'Write a reply first.', 'error')
@@ -93,6 +104,7 @@ def thread_post(item: str, item_id: int, request: Request, body: str = Form(''),
 @router.post('/replies/{item}/{item_id}/delete/{rid}')
 def thread_delete(item: str, item_id: int, rid: int, request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
     info = _info(db, user, item, item_id)
+    _may_write(request, db, user, info)
     r = db.get(FeedbackReply, rid)
     if r is None or r.item != item or r.item_id != item_id or r.author_id != user.id:
         raise HTTPException(404)

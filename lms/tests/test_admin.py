@@ -9,7 +9,7 @@ from datetime import timedelta
 import pytest
 
 from app import config, mailer, policy
-from app.main import app
+from app.main import all_routes, app
 from app.models import Archive, Attempt, AuditLog, EmailLog, Feedback, LoginFailure, Quiz, Submission, Task, User, now
 from conftest import PASSWORD, Client, make_user
 from test_quizzes import full_answers, unlock
@@ -26,7 +26,7 @@ def owner(db):
 
 def admin_routes():
     out = []
-    for r in app.routes:
+    for r in all_routes():
         path = getattr(r, 'path', '')
         if path.startswith('/admin'):
             for m in r.methods:

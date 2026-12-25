@@ -110,5 +110,7 @@ def xlsx(db: Session):
             c.font = Font(bold=True, color='FFFFFF') if wsx is ws else Font(bold=True)
     import io
     buf = io.BytesIO()
+    from .exports import safe_workbook
+    safe_workbook(wb)
     wb.save(buf)
     return buf.getvalue()

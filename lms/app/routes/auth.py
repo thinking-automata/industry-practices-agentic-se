@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 from .. import mailer
 from ..db import get_db
 from ..models import User, now
-from ..security import (audit, clear_login_failures, client_ip, csrf_protect, current_user, flash, hash_password, login_blocked,
-                        login_session, logout_session, password_problem, record_login_failure, require_user, verify_password)
+from ..security import (audit, clear_login_failures, end_sessions, reauth_ok, client_ip, count_try, csrf_protect, current_user, flash, hash_password, login_session,
+                        login_wait, logout_session, password_problem, record_login_failure, require_user, tries_blocked, verify_password)
 from ..web import render
 
 router = APIRouter(dependencies=[Depends(csrf_protect)])
@@ -48,13 +48,19 @@ def login_page(request: Request, next: str = '', user=Depends(current_user)):
 def login(request: Request, username: str = Form(''), password: str = Form(''), next: str = Form(''), db: Session = Depends(get_db)):
     username = username.strip()[:200]
     ip = client_ip(request)
-    if login_blocked(db, username, ip):
+    wait = login_wait(db, username, ip)
+    if wait:
+        audit(db, request, None, 'login_throttled', None, username=username[:120], wait=wait)
+        db.commit()
         return render(request, 'login.html', status_code=429, next=next, username=username,
-                      error='Too many failed tries. Wait 15 minutes, or ask your teacher to reset your password.')
+                      error=f'Too many failed tries. Wait {wait} seconds and try again, or use "Forgot password".' if wait <= 120
+                      else 'Too many failed tries from this network. Wait 15 minutes.')
     user = db.scalar(select(User).where(or_(func.lower(User.username) == username.lower(), func.lower(User.email) == username.lower())))
     ok = verify_password(password, user.password_hash if user else None) and not (user and user.demo_env_id)   # demo personas: Demo Centre only
     if not user or not ok or not user.active:
         record_login_failure(db, username, ip)
+        audit(db, request, None, 'login_failed', f'user:{user.id}' if user else None, username=username[:120])   # S21
+        db.commit()
         if user and ok and user.approval == 'pending':
             msg = 'Your account waits for a teacher to approve it.' if user.email_verified else 'Confirm your email first: open the link we sent you.'
         else:
@@ -71,8 +77,12 @@ def login(request: Request, username: str = Form(''), password: str = Form(''), 
 
 
 @router.post('/logout')
-def logout(request: Request):
-    logout_session(request)
+def logout(request: Request, db: Session = Depends(get_db)):
+    uid = request.session.get('uid')
+    if uid:
+        audit(db, request, db.get(User, uid), 'logout', f'user:{uid}')   # S21
+        db.commit()
+    logout_session(request, db)
     return RedirectResponse('/login', status_code=303)
 
 
@@ -122,9 +132,10 @@ def calendar_reset(request: Request, user=Depends(require_user), db: Session = D
 @router.post('/account/signout-everywhere')
 def signout_everywhere(request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
     user.session_version += 1                 # ends every session of this user, this one too
+    end_sessions(db, user)
     audit(db, request, user, 'sign_out_everywhere', f'user:{user.id}')
     db.commit()
-    logout_session(request)
+    logout_session(request, db)
     return RedirectResponse('/login', status_code=303)
 
 
@@ -137,8 +148,9 @@ def password_page(request: Request, user=Depends(require_user)):
 def change_password(request: Request, current: str = Form(''), new: str = Form(''), confirm: str = Form(''),
                     user=Depends(require_user), db: Session = Depends(get_db)):
     error = None
-    if not verify_password(current, user.password_hash):
-        error = 'Your current password is not right.'
+    ok, err = reauth_ok(user, current)               # 2.12.14 (S14): limited guesses at the current password
+    if not ok:
+        error = err if 'Too many' in err else 'Your current password is not right.'
     elif new != confirm:
         error = 'The two new passwords are not the same.'
     elif new == current:
@@ -150,6 +162,7 @@ def change_password(request: Request, current: str = Form(''), new: str = Form('
     user.password_hash = hash_password(new)
     user.must_change_password = False
     user.session_version += 1   # signs out every other session of this user
+    revoke_tokens(db, user)     # 2.12.14 (S13): links sent before the change stop working
     audit(db, request, user, 'password_change', f'user:{user.id}')
     db.commit()
     login_session(request, user)
@@ -172,6 +185,11 @@ def send_link(user, purpose, raw, pending=False):
     if purpose == 'verify':
         enqueue('app.tasks.send_email', user.email, 'Confirm your email for ' + mailer.site_name(), 'verify',
                 {'name': user.full_name, 'link': f'{config.SITE_URL}/verify?token={raw}', 'hours': config.VERIFY_HOURS, 'pending': pending})
+    elif purpose == 'setup':
+        # 2.12.14 (S1): a sign-up for an account a teacher already created: only the mailbox holder chooses its password
+        enqueue('app.tasks.send_email', user.email, 'Choose your password for ' + mailer.site_name(), 'reset',
+                {'name': user.full_name, 'username': user.username, 'link': f'{config.SITE_URL}/reset?token={raw}',
+                 'minutes': config.VERIFY_HOURS * 60, 'setup': True})
     else:
         enqueue('app.tasks.send_email', user.email, 'Reset your password for ' + mailer.site_name(), 'reset',
                 {'name': user.full_name, 'username': user.username, 'link': f'{config.SITE_URL}/reset?token={raw}', 'minutes': config.RESET_MINUTES})
@@ -210,30 +228,23 @@ def signup(request: Request, email: str = Form(''), full_name: str = Form(''), s
         return fail('Write your full name.')
     if password != confirm:
         return fail('The two passwords are not the same.')
-    if login_blocked(db, 'signup:' + client_ip(request), client_ip(request)):
+    if tries_blocked(db, 'signup', client_ip(request)):
         return fail('Too many tries from this network. Wait 15 minutes.')
-    record_login_failure(db, 'signup:' + client_ip(request), 'signup')  # counts sign-up tries per network (not real failures)
+    count_try(db, 'signup', client_ip(request))       # sign-up tries per network, apart from login failures (S3)
     existing = db.scalar(select(User).where(or_(func.lower(User.email) == email, func.lower(User.username) == email)))
     if existing:
+        # 2.12.14 (S1, S5): a sign-up never changes an existing account and never carries a password. The password typed here
+        # is discarded; a roster student gets a link at their own address to choose a password (and, when the admin turned
+        # automatic linking off, to ask for approval). Sign-up mails have their own quota (one an hour), so they cannot use up
+        # the account's password-reset mails.
         roster = existing.is_student and not existing.email_verified and existing.last_login_at is None
-        if roster and existing.approval == 'approved' and not policy.get('access')['auto_link_roster']:
-            # the admin turned off automatic linking: confirm the email, then a teacher approves
-            existing.approval, existing.active = 'pending', False
-            raw = new_token(db, existing, 'verify', config.VERIFY_HOURS * 60, {'password_hash': hash_password(password)})
-            audit(db, request, None, 'signup_roster_pending', f'user:{existing.id}')
+        if roster and existing.approval == 'approved' and mail_rate_ok(db, existing, 1, purposes=('setup',)):
+            pending = not policy.get('access')['auto_link_roster']
+            raw = new_token(db, existing, 'setup', config.VERIFY_HOURS * 60, {'pending': True} if pending else None)
+            audit(db, request, None, 'signup_roster_pending' if pending else 'signup_roster', f'user:{existing.id}')
             db.commit()
-            send_link(existing, 'verify', raw, pending=True)
-        elif roster and existing.approval == 'approved':
-            # a teacher already added this student: verifying the email links the sign-up to that record
-            prob = password_problem(password, existing)
-            if prob:
-                return fail(prob)
-            if mail_rate_ok(db, existing, config.MAIL_PER_HOUR):
-                raw = new_token(db, existing, 'verify', config.VERIFY_HOURS * 60, {'password_hash': hash_password(password)})
-                audit(db, request, None, 'signup_roster', f'user:{existing.id}')
-                db.commit()
-                send_link(existing, 'verify', raw)
-        elif existing.approval == 'pending' and not existing.email_verified and mail_rate_ok(db, existing, config.MAIL_PER_HOUR):
+            send_link(existing, 'setup', raw)
+        elif existing.approval == 'pending' and not existing.email_verified and mail_rate_ok(db, existing, 1, purposes=('verify',)):
             raw = new_token(db, existing, 'verify', config.VERIFY_HOURS * 60)
             db.commit()
             send_link(existing, 'verify', raw, pending=True)
@@ -267,16 +278,22 @@ def signup(request: Request, email: str = Form(''), full_name: str = Form(''), s
 
 
 @router.get('/verify')
-def verify(request: Request, token: str = '', db: Session = Depends(get_db)):
+def verify_page(request: Request, token: str = '', db: Session = Depends(get_db)):
+    """2.12.14 (S1): opening the link changes nothing (mail scanners open links); the button below confirms."""
+    if not use_token(db, token, 'verify', consume=False):
+        return render(request, 'message.html', status_code=400, title='Link not valid',
+                      text='This link has expired or was already used. Sign up again to get a new one.')
+    return render(request, 'verify.html', token=token)
+
+
+@router.post('/verify')
+def verify(request: Request, token: str = Form(''), db: Session = Depends(get_db)):
     tok = use_token(db, token, 'verify')
     if not tok:
         return render(request, 'message.html', status_code=400, title='Link not valid',
                       text='This link has expired or was already used. Sign up again to get a new one.')
     u = tok.user
-    u.email_verified = True
-    if tok.payload and tok.payload.get('password_hash'):
-        u.password_hash, u.must_change_password = tok.payload['password_hash'], False
-        u.session_version += 1
+    u.email_verified = True                     # a password in an old token's payload is never applied (S1)
     db.query(EmailToken).filter(EmailToken.user_id == u.id, EmailToken.purpose == 'verify', EmailToken.used_at.is_(None)).delete()
     audit(db, request, u, 'email_verified', f'user:{u.id}')
     db.commit()
@@ -296,11 +313,11 @@ def forgot(request: Request, email: str = Form(''), db: Session = Depends(get_db
     email = email.strip().lower()[:200]
     if not config.email_configured():
         return render(request, 'forgot.html', status_code=503, email_ok=False)
-    if login_blocked(db, 'forgot:' + client_ip(request), client_ip(request)):
+    if tries_blocked(db, 'forgot', client_ip(request)):
         return render(request, 'forgot.html', status_code=429, email_ok=True, error='Too many tries from this network. Wait 15 minutes.')
-    record_login_failure(db, 'forgot:' + client_ip(request), 'forgot')
+    count_try(db, 'forgot', client_ip(request))
     u = db.scalar(select(User).where(or_(func.lower(User.email) == email, func.lower(User.username) == email)))
-    if u and u.active and u.email and mail_rate_ok(db, u, config.MAIL_PER_HOUR):
+    if u and u.active and u.email and mail_rate_ok(db, u, config.MAIL_PER_HOUR, purposes=('reset',)):
         raw = new_token(db, u, 'reset', config.RESET_MINUTES)
         audit(db, request, None, 'password_reset_requested', f'user:{u.id}')
         db.commit()
@@ -309,25 +326,49 @@ def forgot(request: Request, email: str = Form(''), db: Session = Depends(get_db
                   text=f'If an active account uses this address, we have sent it a link to choose a new password. It works for {config.RESET_MINUTES} minutes.')
 
 
+def _reset_token(db, raw, consume=False):
+    return use_token(db, raw, 'reset', consume=consume) or use_token(db, raw, 'setup', consume=consume)
+
+
+def revoke_tokens(db, user, purposes=('reset', 'setup', 'verify')):
+    """2.12.14 (S13): a password change or reset ends every other link still waiting for this account."""
+    db.query(EmailToken).filter(EmailToken.user_id == user.id, EmailToken.purpose.in_(purposes), EmailToken.used_at.is_(None)).delete(
+        synchronize_session=False)
+
+
 @router.get('/reset')
 def reset_page(request: Request, token: str = '', db: Session = Depends(get_db)):
-    if not use_token(db, token, 'reset', consume=False):
+    if token:                                   # 2.12.14 (S13): keep the token out of the address bar, history and referrers
+        if not _reset_token(db, token):
+            return render(request, 'message.html', status_code=400, title='Link not valid', text='This link has expired or was already used. Ask for a new one.')
+        request.session['reset_token'] = token
+        return RedirectResponse('/reset', status_code=303)
+    token = request.session.get('reset_token') or ''
+    tok = _reset_token(db, token)
+    if not tok:
         return render(request, 'message.html', status_code=400, title='Link not valid', text='This link has expired or was already used. Ask for a new one.')
-    return render(request, 'reset.html', token=token)
+    return render(request, 'reset.html', token=token, setup=tok.purpose == 'setup')
 
 
 @router.post('/reset')
 def reset_password(request: Request, token: str = Form(''), new: str = Form(''), confirm: str = Form(''), db: Session = Depends(get_db)):
-    tok = use_token(db, token, 'reset', consume=False)
+    tok = _reset_token(db, token)
     if not tok:
         return render(request, 'message.html', status_code=400, title='Link not valid', text='This link has expired or was already used. Ask for a new one.')
     u = tok.user
     error = 'The two passwords are not the same.' if new != confirm else password_problem(new, u)
     if error:
-        return render(request, 'reset.html', status_code=400, token=token, error=error)
+        return render(request, 'reset.html', status_code=400, token=token, error=error, setup=tok.purpose == 'setup')
     tok.used_at = now()
+    pending = tok.purpose == 'setup' and bool((tok.payload or {}).get('pending'))
     u.password_hash, u.must_change_password, u.email_verified = hash_password(new), False, True
     u.session_version += 1
-    audit(db, request, u, 'password_reset_by_email', f'user:{u.id}')
+    revoke_tokens(db, u)
+    if pending:                                 # S5: only now, after the mailbox holder chose a password, a teacher approves
+        u.approval, u.active = 'pending', False
+    request.session.pop('reset_token', None)
+    audit(db, request, u, 'password_set_by_email' if tok.purpose == 'setup' else 'password_reset_by_email', f'user:{u.id}')
     db.commit()
+    if pending:
+        return render(request, 'message.html', title='Password chosen', text='Thank you. A teacher now approves your account; then you can log in with your email and this password.')
     return render(request, 'message.html', title='Password changed', text='Your new password is set. Log in with it now.', login=True)

@@ -139,6 +139,8 @@ def chat_page(request: Request, user=Depends(require_user), db: Session = Depend
 @router.post('/assistant/ask')
 def ask(request: Request, q: str = Form(''), use_ai: str = Form(''), user=Depends(require_user), db: Session = Depends(get_db)):
     """2.9: one ask box. The guide decides between the LMS's own records and the user's own AI, behind the answer cache."""
+    if not _rate_ok(db, user):                   # 2.12.14 (S8): the same per-minute limit as the floating guide
+        return go('/assistant#last', request, 'Too many questions in a minute. Wait a moment and ask again.', 'error')
     _ask(db, request, user, q, request.headers.get('referer', '/assistant'))
     return go('/assistant#last', request)
 

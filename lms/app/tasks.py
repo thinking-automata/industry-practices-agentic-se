@@ -165,9 +165,12 @@ def _actor(db, job):
     return db.get(User, job.requested_by) if job.requested_by else None
 
 
-def _draft_only():
+def _draft_only(model=None):
+    """True when an AI mark may only be a draft for a teacher to confirm: the admin's setting, or (2.12.14, S7) a model that has
+    not passed the rubric calibration. A "final" AI mark is written only by a calibrated model."""
     from . import policy
-    return bool(policy.get('ai').get('draft_only'))
+    from .assist import grading
+    return bool(policy.get('ai').get('draft_only')) or not grading.calibrated(model)[0]
 
 
 def _assess_answer(db, job):
@@ -176,7 +179,7 @@ def _assess_answer(db, job):
     q = next(x for x in att.snapshot['questions'] if x['id'] == ans.question_id)
     res = ai.assess(q['question'], q.get('rubric'), q.get('sample_answer'), str(ans.response or ''), ans.max_points)
     ans.ai_points, ans.ai_feedback, ans.ai_model, ans.ai_at = res['score'], res['feedback'], res['model'], now()
-    final = att.quiz.ai_mode == 'final' and not _draft_only()
+    final = att.quiz.ai_mode == 'final' and not _draft_only(res['model'])
     if final:
         ans.manual_points = res['score']
         ans.feedback = ans.feedback or res['feedback']
@@ -206,7 +209,7 @@ def _assess_submission(db, job):
     t = sub.task
     res = ai.assess(f'{t.title}\n{t.description}', t.rubric, None, submission_text(sub), t.max_points)
     sub.ai_score, sub.ai_feedback, sub.ai_model, sub.ai_at = res['score'], res['feedback'], res['model'], now()
-    final = t.ai_mode == 'final' and not _draft_only()
+    final = t.ai_mode == 'final' and not _draft_only(res['model'])
     if final:
         sub.grade = res['score']
         sub.feedback = sub.feedback or res['feedback']
