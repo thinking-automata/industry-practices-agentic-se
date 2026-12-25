@@ -47,7 +47,7 @@ def download(f: SubmissionFile):
                         headers={'Content-Disposition': f"attachment; filename*=UTF-8''{name}"})
 
 
-A11Y = {'axe_version': '4.14.1', 'n_pages': 26, 'result': 'no serious or critical violations', 'checked_on': '22 December 2026'}
+A11Y = {'axe_version': '4.14.1', 'n_pages': 26, 'result': 'no serious or critical violations', 'checked_on': '25 December 2026'}
 
 
 @router.get('/accessibility')

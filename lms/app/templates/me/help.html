@@ -3,7 +3,7 @@
 <h1>Help</h1>
 <h2>Guided tours</h2>
 <p class="muted small">A short walk through your home page. It only points at things; it never changes your work.</p>
-<table><tr><th>Tour</th><th>Status</th><th></th></tr>
+<table><tr><th>Tour</th><th>Status</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for t, title, p in mine %}<tr><td>{{ title|capitalize }}</td>
 <td class="small">{% if not p %}not taken yet{% elif p.status == 'completed' %}finished {{ p.completed_at|dt }}{% elif p.status == 'skipped' %}skipped{% else %}paused at step {{ p.step + 1 }}{% endif %}</td>
 <td><form method="post" action="/tours/{{ t }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="reset"><button class="btn small">{{ 'Replay the tour' if p else 'Start the tour' }}</button></form></td></tr>{% endfor %}</table>
@@ -11,7 +11,9 @@
 <ul>
 <li><b>Search</b> (top right, or Ctrl+K / Cmd+K): pages, activities and actions you are allowed to open.</li>
 <li><b>Notifications</b>: team invitations, answers and reminders. "Action required" lists only what still needs you.</li>
-{% if user.is_student %}<li><b>Home</b> shows your next activity and what is coming up; <b>Timeline</b> lists every date from all your courses; <b>My progress</b> shows your own results, one view at a time.</li>
+<li><b>The tabs</b> are the same on a computer and a phone: a phone shows the first four at the bottom and the rest under <b>More</b>, in the same groups. Help is the first item of the phone More menu.</li>
+<li><b>অ/EN</b> (top bar) switches every page between English and বাংলা, also before you sign in.</li>
+{% if user.is_student %}<li><b>Home</b> shows your next activity and one To-do list; the <b>To do</b> tab lists every date from all your courses (overdue first; closed work as missed); <b>My progress</b> (More › My record) shows your own results, one view at a time.</li>
 <li><b>Team</b>: choose a free place, create a team or invite classmates. Invitations also arrive by email; opening the email never accepts anything by itself.</li>{% endif %}
 {% if user.is_grader %}<li><b>Analytics</b>: choose the scope first (Course, Individual student, Team, Assessment). Individual student lists everyone, with or without a team.</li>{% endif %}
 {% if user.has('admin') %}<li><b>Admin home</b>: the operational alerts link straight to where each one is fixed.</li>{% endif %}

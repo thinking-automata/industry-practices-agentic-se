@@ -17,7 +17,7 @@ def test_frame_names_and_announced_errors(content, login):
     s = login('stu')
     page = s.get('/student').text
     assert 'class="tb-brand" href="/courses" aria-label="Orangebd LMS: Home"' in page                 # logo link named on phones
-    assert 'aria-label="অ/EN: Language: বাংলা / English"' in page                                    # name contains visible text
+    assert 'aria-label="অ/EN: বাংলায় দেখুন"' in page and '<span aria-hidden="true">অ/EN</span>' in page   # 2.13.0: name contains visible text                                    # name contains visible text
     r = s.post('/messages/new', {'body': ''}, follow_redirects=True)
     assert 'role="alert"' in r.text                                                                  # 3.3.1 errors announced
     assert '<label for="imp_file">' in login('teach').get('/teacher/students').text                  # 1.3.1 / 4.1.2 labelled

@@ -41,8 +41,8 @@
 </section>
 <section class="card"><h2>Snapshots</h2>
 <form method="post" action="/admin/demo/snapshot" class="inline-form"><input type="hidden" name="csrf" value="{{ csrf }}"><label for="snm">Name</label> <input type="text" id="snm" name="name" maxlength="120" placeholder="University presentation"> <button class="btn small">Save snapshot</button></form>
-{% if snaps %}<table><tr><th>Snapshot</th><th>Stage</th><th>Records</th><th>Saved</th><th></th></tr>{% for s in snaps %}<tr><td>{{ s.name }}</td><td>{{ s.stage }}</td><td>{{ s.rows }}</td><td class="small">{{ s.created_at|dt }}</td>
+{% if snaps %}<table><tr><th>Snapshot</th><th>Stage</th><th>Records</th><th>Saved</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>{% for s in snaps %}<tr><td>{{ s.name }}</td><td>{{ s.stage }}</td><td>{{ s.rows }}</td><td class="small">{{ s.created_at|dt }}</td>
 <td><form class="inline" method="post" action="/admin/demo/snapshot/{{ s.id }}/restore"><input type="hidden" name="csrf" value="{{ csrf }}"><label class="plain small"><input type="checkbox" name="confirm" value="1" required> confirm</label> <button class="btn small secondary">Restore</button></form>
-<form class="inline" method="post" action="/admin/demo/snapshot/{{ s.id }}/delete"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn">Delete</button></form></td></tr>{% endfor %}</table>{% else %}<p class="muted small">No snapshots yet.</p>{% endif %}</section>
+<form class="inline" method="post" action="/admin/demo/snapshot/{{ s.id }}/delete"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn danger">Delete</button></form></td></tr>{% endfor %}</table>{% else %}<p class="muted small">No snapshots yet.</p>{% endif %}</section>
 {% endif %}
 {% endblock %}

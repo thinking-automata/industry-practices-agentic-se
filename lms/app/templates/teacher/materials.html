@@ -16,11 +16,11 @@
 <p><button class="btn">Add</button></p></form>
 {% else %}<p class="note">Teaching assistants can see this list; teachers add and remove items.</p>{% endif %}
 {% for w, rows in by_week.items() %}{% if rows %}<section class="card" id="w{{ w }}"><h2>{{ unit(w) }}</h2>
-<table><tr><th>Title</th><th>What</th><th>Students</th>{% if can_edit %}<th></th>{% endif %}</tr>
+<table><tr><th>Title</th><th>What</th><th>Students</th>{% if can_edit %}<th><span class="sr-only">{{ _('Actions') }}</span></th>{% endif %}</tr>
 {% for r in rows %}<tr><td><a href="/resource/{{ r.id }}"{% if r.kind != 'file' %} rel="noopener noreferrer" target="_blank"{% endif %}>{{ r.title }}</a></td><td class="small">{{ describe(r) }}</td>
 <td>{% if r.required %}<span class="badge open">Required</span>{% else %}<span class="badge">Optional</span>{% endif %}</td>
-{% if can_edit %}<td class="row"><form method="post" action="/teacher/materials/{{ r.id }}/required"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn small">{{ 'Make optional' if r.required else 'Make required' }}</button></form>
-<form method="post" action="/teacher/materials/{{ r.id }}/remove"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn small">Remove</button></form></td>{% endif %}</tr>{% endfor %}
+{% if can_edit %}<td class="row"><form method="post" action="/teacher/materials/{{ r.id }}/required"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">{{ 'Make optional' if r.required else 'Make required' }}</button></form>
+<form method="post" action="/teacher/materials/{{ r.id }}/remove"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small danger">Remove</button></form></td>{% endif %}</tr>{% endfor %}
 </table></section>{% endif %}{% endfor %}
 {% if not by_week.values()|select|list %}<p class="muted">Nothing added yet.</p>{% endif %}
 {% endblock %}

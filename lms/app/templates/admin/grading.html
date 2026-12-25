@@ -11,6 +11,6 @@
 <td><input type="number" step="0.5" min="0" max="100" name="weight_{{ loop.index0 }}" value="{{ '%g' % w.weight }}" aria-label="Weight" required></td>
 <td><label class="plain"><input type="checkbox" name="remove_{{ loop.index0 }}" value="1"> remove</label></td></tr>{% endfor %}
 {% set n = weights|length %}<tr><td><input type="text" name="key_{{ n }}" placeholder="new_key" aria-label="New key"></td><td><input type="text" name="label_{{ n }}" placeholder="New category" aria-label="New category"></td><td><input type="number" step="0.5" name="weight_{{ n }}" placeholder="0" aria-label="New weight"></td><td></td></tr>
-<tr><th colspan="2">Total now</th><th>{{ '%g' % total }}%</th><th></th></tr></table>
+<tr><th colspan="2">Total now</th><th>{{ '%g' % total }}%</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr></table>
 <p><button class="btn">Save weighting</button> <a href="/teacher/overall">Overall grades</a> · <a href="/teacher/grades.xlsx">Grade spreadsheet</a></p></form>
 {% endblock %}

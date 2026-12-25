@@ -35,7 +35,12 @@ def my_team(request: Request, q: str = '', user=Depends(require_student), db: Se
     team_tasks = list(db.scalars(select(Task).where(Task.course_id == cid(), Task.active.is_(True), Task.target == 'team')))
     sizes = teams.sizes(db)
     ws = _workspace_summary(db, user, mine) if mine else None
-    return render(request, 'student/team.html', user=user, rules=r, state=teams.formation_state(r), state_text=teams.STATE_TEXT,
+    team_done = set()                       # 2.13.0 (F5): a team assignment someone in the team has handed in is not overdue
+    if mine and team_tasks:
+        from ..models import Submission
+        ids = [m.id for m in teams.members(db, mine)]
+        team_done = set(db.scalars(select(Submission.task_id).where(Submission.task_id.in_([t.id for t in team_tasks]), Submission.user_id.in_(ids))))
+    return render(request, 'student/team.html', user=user, team_done=team_done, rules=r, state=teams.formation_state(r), state_text=teams.STATE_TEXT,
                   deadline=teams.deadline(r), opens=teams._when(r.get('opens_at')), team=mine,
                   members=teams.members(db, mine) if mine else [], roles=_roles(db, mine) if mine else {},
                   matrix=teams.matrix(db, user.id, r),                       # 2.3: members see it too (their place is marked)

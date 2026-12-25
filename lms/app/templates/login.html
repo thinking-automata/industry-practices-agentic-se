@@ -1,18 +1,18 @@
-{% extends 'base.html' %}{% set title = 'Log in' %}
+{% extends 'base.html' %}{% set title = _('Log in') %}
 {% block mainclass %}narrow{% endblock %}
 {% block bodyclass %} class="has-sketch"{% endblock %}
 {% block backdrop %}{% include '_sketch.html' %}{% endblock %}
 {% block footer %}{% include '_signin_footer.html' %}{% endblock %}
 {% block content %}
-<h1>Log in</h1>
-<p class="muted">{{ site.name }}: courses for students and teachers.</p>
-{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+<h1>{{ _('Log in') }}</h1>
+<p class="muted">{{ site.name }}{{ _(': courses for students and teachers.') }}</p>
+{% if error %}<div class="flash error">{{ _(error) }}</div>{% endif %}
 <form method="post" action="/login">
   <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="next" value="{{ next }}">
-  <div class="fl"><input type="text" id="u" name="username" value="{{ username or '' }}" autocomplete="username" required autofocus placeholder=" "><label for="u">Email or username</label></div>
-  <div class="fl"><input type="password" id="p" name="password" autocomplete="current-password" required placeholder=" "><label for="p">Password</label></div>
-  <p><button class="btn">Log in</button></p>
+  <div class="fl"><input type="text" id="u" name="username" value="{{ username or '' }}" autocomplete="username" required autofocus placeholder=" "><label for="u">{{ _('Email or username') }}</label></div>
+  <div class="fl"><input type="password" id="p" name="password" autocomplete="current-password" required placeholder=" "><label for="p">{{ _('Password') }}</label></div>
+  <p><button class="btn">{{ _('Log in') }}</button></p>
 </form>
-<p class="small"><a href="/forgot">Forgot your password?</a> · New student? <a href="/signup">Sign up</a> with your gmail, orangebd or mbstu email.</p>
-<p class="muted small">If your teacher created your account, use the username and first password they gave you.</p>
+<p class="small"><a href="/forgot">{{ _('Forgot your password?') }}</a> · {{ _('New student?') }} <a href="/signup">{{ _('Sign up') }}</a> {{ _('with your gmail, orangebd or mbstu email.') }}</p>
+<p class="muted small">{{ _('If your teacher created your account, use the username and first password they gave you.') }}</p>
 {% endblock %}

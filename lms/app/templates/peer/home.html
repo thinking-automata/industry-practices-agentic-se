@@ -3,7 +3,7 @@
 <h1>Feedback</h1>
 {% if team %}{% include 'student/_team_nav.html' %}{% endif %}
 {% if feature('peer_feedback') %}<h2>Asked of you</h2>
-{% if give %}<table><tr><th>Form</th><th>About</th><th>Status</th><th></th></tr>
+{% if give %}<table><tr><th>Form</th><th>About</th><th>Status</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for f, rows in give %}{% for key, label, st in rows %}<tr><td>{{ f.title }}{% if f.closes_at %} <span class="small muted">· closes {{ f.closes_at|dt }}</span>{% endif %}</td><td>{{ label }}</td>
 <td>{% if st == 'submitted' %}<span class="badge ok">Submitted</span>{% elif st == 'draft' %}<span class="badge late">Draft</span>{% else %}<span class="badge">To do</span>{% endif %}</td>
 <td><a href="/feedback/{{ f.id }}/{{ key }}">{{ 'Change' if st == 'submitted' else ('Continue' if st == 'draft' else 'Give feedback') }}</a></td></tr>{% endfor %}{% endfor %}</table>

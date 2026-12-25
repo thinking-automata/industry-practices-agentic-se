@@ -13,9 +13,9 @@
 {% if ws %}<div class="card"><h2>{{ _('Coming up') }}</h2>
 <ul class="plain comingup">
 {% if feature('meetings') %}<li>{% if ws.next_meeting %}{{ _('Next meeting:') }} <a href="/team/meetings/{{ ws.next_meeting.id }}">{{ ws.next_meeting.title }}</a>, {{ ws.next_meeting.starts_at|dt }}{% else %}{{ _('No meeting scheduled.') }} <a href="/team/meetings">{{ _('Schedule one') }}</a>{% endif %}</li>{% endif %}
-{% if feature('workspace') %}{% for t in ws.open_tasks %}<li><span class="badge">{{ _('Team task') }}</span> {{ t.title }}{% if t.assignee %} <span class="muted small">· {{ t.assignee.full_name }}</span>{% endif %}{% if t.due_at %} <span class="muted small">· {{ t.due_at|dt }}</span>{% endif %}</li>{% endfor %}{% endif %}
+{% if feature('workspace') %}{% for t in ws.open_tasks %}<li><span class="badge">{{ _('Team task') }}</span> {{ t.title }}{% if t.assignee %} <span class="muted small">· {{ t.assignee.full_name }}</span>{% endif %}{% if t.due_at %} <span class="muted small">· {{ t.due_at|dt }}</span>{% endif %}{% if overdue(t.due_at) %} <span class="badge late">{{ _('overdue') }}</span>{% endif %}</li>{% endfor %}{% endif %}
 {% for d in ws.docs %}<li><span class="badge">{{ _('Document') }}</span> {{ d.title }}: <b>{{ d.status_text }}</b> · <a href="{{ d.url }}">{{ _('Open') if d.status != 'none' else _('Start') }}</a></li>{% endfor %}
-{% for t in team_tasks %}<li><span class="badge">{{ _('Assignment') }}</span> <a href="/student/task/{{ t.id }}">{{ t.title }}</a></li>{% endfor %}
+{% for t in team_tasks %}<li><span class="badge">{{ _('Assignment') }}</span> <a href="/student/task/{{ t.id }}">{{ t.title }}</a>{% if t.due_at %} <span class="muted small">· {{ t.due_at|dt }}</span>{% endif %}{% if overdue(t.due_at, t.id in team_done) %} <span class="badge late">{{ _('overdue') }}</span>{% endif %}</li>{% endfor %}
 </ul>
 {% if feature('workspace') %}<p class="small"><a href="/team/tasks">{{ _('All tasks') }}</a></p>{% endif %}
 </div>{% endif %}
@@ -30,12 +30,18 @@
 <section class="card" id="invite" data-tour="team-invite"><h2>{{ _('Invite classmates') }}</h2>
 <p class="small muted">{{ _('Only students of this course offering are listed, by name. The LMS sends the invitation to them in the LMS') }}{% if config_email %} {{ _('and by email') }}{% endif %}{{ _('; you never need their address. An invitation does not hold a place: the first') }} {{ rules.max_size - members|length }} {{ _('to accept (or to take a free place) get in.') }}</p>
 <form method="get" action="/student/team#invite" class="inline-form" role="search"><label for="iq">{{ _('Search classmates by name') }}</label> <input type="search" id="iq" name="q" value="{{ invite_q }}" maxlength="60"> <button class="btn small secondary">{{ _('Search') }}</button>{% if invite_q %} <a href="/student/team#invite" class="small">{{ _('Show all') }}</a>{% endif %}</form>
-{% if classmates %}<table class="invitelist"><tr><th>{{ _('Classmate') }}</th><th>{{ _('Status') }}</th><th></th></tr>
-{% for c in classmates %}<tr><td>{{ c.name }}</td><td class="small {{ 'ok-t' if c.status == 'available' else 'muted' }}">{{ c.label }}</td>
-<td>{% if c.status == 'available' %}<a class="btn small" href="/student/team/invite?to={{ c.id }}">{{ _('Invite') }}</a>{% endif %}</td></tr>{% endfor %}</table>
+{# 2.13.0 (F24): only the classmates you can invite; everyone else behind a closed disclosure #}
+{% set avail = classmates|selectattr('status', 'equalto', 'available')|list %}{% set others = classmates|rejectattr('status', 'equalto', 'available')|list %}
+{% if classmates %}{% if avail %}<p class="small">{{ avail|length }} {{ _('classmates can be invited.') if avail|length != 1 else _('classmate can be invited.') }}</p>
+<table class="invitelist"><tr><th scope="col">{{ _('Classmate') }}</th><th scope="col"><span class="sr-only">{{ _('Action') }}</span></th></tr>
+{% for c in avail %}<tr><td>{{ c.name }}</td><td><a class="btn small" href="/student/team/invite?to={{ c.id }}" aria-label="{{ _('Invite') }} {{ c.name }}">{{ _('Invite') }}</a></td></tr>{% endfor %}</table>
+{% else %}<p class="muted">{{ _('No classmate can be invited right now: everyone listed is already in a team or invited.') }}</p>{% endif %}
+{% if others %}<details class="card"><summary>{{ _('Show everyone else') }} ({{ others|length }})</summary>
+<table class="invitelist"><tr><th scope="col">{{ _('Classmate') }}</th><th scope="col">{{ _('Status') }}</th></tr>
+{% for c in others %}<tr><td>{{ c.name }}</td><td class="small muted">{{ _(c.label) }}</td></tr>{% endfor %}</table></details>{% endif %}
 {% elif invite_q %}<p class="muted">{{ _('No classmate matches "') }}{{ invite_q }}".</p>
 {% else %}<p class="muted">{{ _('No other students are enrolled in this course offering yet, so there is no one to invite. Classmates can also take a free place in your team themselves.') }}</p>{% endif %}
-{% if sent %}<h3>{{ _('Invitations you sent') }}</h3><table><tr><th>{{ _('To') }}</th><th>{{ _('Sent') }}</th><th>{{ _('Expires') }}</th><th>{{ _('Email copy') }}</th><th></th></tr>
+{% if sent %}<h3>{{ _('Invitations you sent') }}</h3><table><tr><th>{{ _('To') }}</th><th>{{ _('Sent') }}</th><th>{{ _('Expires') }}</th><th>{{ _('Email copy') }}</th><th><span class="sr-only">{{ _('Action') }}</span></th></tr>
 {% for i in sent %}<tr><td>{{ i.to_user.full_name }}</td><td class="small">{{ i.created_at|dt }}</td><td class="small">{{ i.expires_at|dt if i.expires_at else '–' }}</td>
 <td class="small">{{ email_text.get(i.email_status, i.email_status) }}{% if i.email_error %}<br><span class="muted">{{ i.email_error }}</span>{% endif %}</td>
 <td><form class="inline" method="post" action="/student/team/cancel/{{ i.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn">{{ _('Cancel') }}</button></form>
@@ -81,7 +87,7 @@
 <script src="{{ asset('teams.js') }}"></script>
 {% elif rules.mode == 'invite' and state == 'open' %}
 <h2>{{ _('Ask to join a team') }}</h2>
-{% if open_teams %}<table><tr><th>{{ _('Team') }}</th><th>{{ _('Members') }}</th><th></th></tr>{% for n, size in open_teams %}<tr><td>{{ n }}</td><td>{{ size }} {{ _('of') }} {{ rules.max_size }}</td>
+{% if open_teams %}<table><tr><th>{{ _('Team') }}</th><th>{{ _('Members') }}</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>{% for n, size in open_teams %}<tr><td>{{ n }}</td><td>{{ size }} {{ _('of') }} {{ rules.max_size }}</td>
 <td>{% if my_requests|selectattr('team', 'equalto', n)|list %}{{ _('asked') }}{% else %}<form class="inline" method="post" action="/student/team/request"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="team" value="{{ n }}"><button class="btn small secondary">{{ _('Ask to join') }}</button></form>{% endif %}</td></tr>{% endfor %}</table>
 {% else %}<p class="muted">{{ _('No team has a free place to ask about yet.') }}{% if rules.allow_create %} {{ _('You can create a team below.') }}{% endif %}</p>{% endif %}
 {% elif state != 'open' %}<div class="note"><p>{% if state == 'off' %}{{ _('Your teacher puts students into teams in this course. You will see your team here as soon as you are placed.') }}{% elif state == 'not_open' %}{{ _('Team formation opens') }} {{ opens|dt if opens else 'later' }}{{ _('. Come back then: this page will let you choose or create a team.') }}{% elif state == 'closed' %}{{ _('The team deadline has passed. Ask your teacher to place you in a team') }}{% if feature('discussions') %} {{ _('(for example in') }} <a href="/discussions">{{ _('Discussions') }}</a>){% endif %}.{% else %}{{ _('Teams are locked by the teacher. Ask your teacher if you need a change.') }}{% endif %}</p></div>

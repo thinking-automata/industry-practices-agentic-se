@@ -11,7 +11,7 @@
 {% with id='ro', phrase='ROLLOVER ' ~ label %}{% include 'admin/_danger.html' %}{% endwith %}
 <p><button class="btn danger">Archive and start the new term</button></p></form></div>
 <h2>Archives</h2>
-{% if archives %}<table><tr><th>Semester</th><th>Archived</th><th>Size</th><th>Contents</th><th></th></tr>
+{% if archives %}<table><tr><th>Semester</th><th>Archived</th><th>Size</th><th>Contents</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for a in archives %}<tr><td>{{ a.label }}</td><td>{{ a.created_at|dt }}</td><td>{{ a.size|size }}</td><td class="small">{{ a.counts }}</td><td><a href="/admin/archives/{{ a.id }}">Download ZIP</a></td></tr>{% endfor %}</table>
 {% else %}<p class="muted">None yet.</p>{% endif %}
 {% endblock %}

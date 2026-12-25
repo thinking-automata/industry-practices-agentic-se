@@ -134,6 +134,23 @@ def ui_language(request: Request, lang: str = Form('en'), next: str = Form('/'),
     return RedirectResponse(nxt, status_code=303)
 
 
+@router.post('/ui-language')
+def ui_language_any(request: Request, lang: str = Form('en'), next: str = Form('/'), user=Depends(current_user), db: Session = Depends(get_db)):
+    """2.13.0 (F3): the অ/EN button in the top bar switches the interface language on every page, signed in or not. A signed-in
+    person's choice is saved on the account; before sign-in it is kept in a cookie (no personal data, one year)."""
+    from .. import config, i18n
+    if lang not in dict(i18n.LANGS):
+        raise HTTPException(400)
+    if user is not None and not user.must_change_password:
+        before, user.ui_lang = user.ui_lang, lang
+        audit(db, request, user, 'ui_language', f'user:{user.id}', before=before, after=lang)
+        db.commit()
+    nxt = next if next.startswith('/') and not next.startswith('//') and '\\' not in next else '/'
+    r = RedirectResponse(nxt, status_code=303)
+    r.set_cookie(i18n.COOKIE, lang, max_age=365 * 86400, path='/', samesite='lax', secure=config.COOKIE_SECURE, httponly=True)
+    return r
+
+
 @router.post('/account/calendar/reset')
 def calendar_reset(request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
     user.calendar_version += 1                # the old link stops working at once

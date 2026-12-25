@@ -19,6 +19,6 @@
 </fieldset>{% endfor %}
 <p class="small muted">Leave a criterion empty to drop it. Up to 10 criteria; save and reopen to get more empty rows.</p>
 <p><button class="btn">Save the rubric</button></p></form>
-{% if t.rubric_data %}<form method="post" action="/teacher/task/{{ t.id }}/rubric"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="remove" value="1"><button class="linkbtn small">Remove the structured rubric (marks already given are kept)</button></form>{% endif %}
+{% if t.rubric_data %}<form method="post" action="/teacher/task/{{ t.id }}/rubric"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="remove" value="1"><button class="linkbtn danger small">Remove the structured rubric (marks already given are kept)</button></form>{% endif %}
 {% endif %}
 {% endblock %}

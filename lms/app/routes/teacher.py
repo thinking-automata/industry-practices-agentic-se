@@ -156,7 +156,7 @@ def _attention(db):
             if due and due < now():
                 _, st = _F.completion(db, t, wk)
                 if st['none'] + st['draft']:
-                    out.append((st['none'] + st['draft'], f'{"teams" if t.owner == "team" else "students"} have not submitted "{t.title}"' + (f' for week {wk}' if wk else '') + ' (due date passed)',
+                    out.append((st['none'] + st['draft'], (f'{"team has" if t.owner == "team" else "student has"} not submitted "{t.title}"' if st['none'] + st['draft'] == 1 else f'{"teams have" if t.owner == "team" else "students have"} not submitted "{t.title}"') + (f' for week {wk}' if wk else '') + ' (due date passed)',
                                 f'/teacher/forms/{t.id}?week={wk}&show=none', 'See who'))
         n = _F.awaiting_feedback(db)
         if n:
@@ -166,12 +166,12 @@ def _attention(db):
             if f.closes_at and f.closes_at < now() and not f.released:
                 c = _peer.completion(db, f)
                 if c['missing']:
-                    out.append((len(c['missing']), f'students did not finish "{f.title}" before it closed', f'/teacher/feedback-forms/{f.id}', 'See who'))
+                    out.append((len(c['missing']), ('student' if len(c['missing']) == 1 else 'students') + f' did not finish "{f.title}" before it closed', f'/teacher/feedback-forms/{f.id}', 'See who'))
     if policy.feature('meetings'):
         n = db.scalar(select(func.count()).select_from(Meeting).where(Meeting.course_id == cid(), Meeting.status == 'held', Meeting.minutes_status != 'submitted',
                                                                        Meeting.starts_at < now() - __import__('datetime').timedelta(days=3)))
         if n:
-            out.append((n, 'team meetings held over 3 days ago still have no submitted minutes', '/teacher/meetings', 'See teams'))
+            out.append((n, ('team meeting held over 3 days ago still has no submitted minutes' if n == 1 else 'team meetings held over 3 days ago still have no submitted minutes'), '/teacher/meetings', 'See teams'))
     return out
 
 

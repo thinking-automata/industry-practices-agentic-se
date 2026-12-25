@@ -36,7 +36,7 @@ def lang():
     from .. import ctx
     r = ctx.request()
     u = getattr(getattr(r, 'state', None), 'user', None) if r is not None else None
-    return for_user(u)
+    return for_request(r, u)
 
 
 def gettext(msg):
@@ -73,6 +73,17 @@ def for_user(user):
     return (getattr(user, 'ui_lang', None) or 'en') if user is not None else 'en'
 
 
+COOKIE = 'ui_lang'
+
+
+def for_request(request, user):
+    """2.13.0 (F3): a signed-in person's own choice; before sign-in, the choice the অ/EN button stored in a cookie."""
+    if user is not None and getattr(user, 'id', None):
+        return for_user(user)
+    v = request.cookies.get(COOKIE) if request is not None and hasattr(request, 'cookies') else None
+    return v if v in dict(LANGS) else 'en'
+
+
 MONTHS_BN = {'Jan': 'জানু', 'Feb': 'ফেব্রু', 'Mar': 'মার্চ', 'Apr': 'এপ্রিল', 'May': 'মে', 'Jun': 'জুন', 'Jul': 'জুলাই', 'Aug': 'আগস্ট',
              'Sep': 'সেপ্টে', 'Oct': 'অক্টো', 'Nov': 'নভে', 'Dec': 'ডিসে'}
 DAYS_BN = {'Mon': 'সোম', 'Tue': 'মঙ্গল', 'Wed': 'বুধ', 'Thu': 'বৃহস্পতি', 'Fri': 'শুক্র', 'Sat': 'শনি', 'Sun': 'রবি'}
@@ -95,13 +106,23 @@ def localise_date(text):
 STUDENT_TEMPLATES = ['base.html', 'account.html', 'messages/list.html', 'messages/new.html', 'messages/thread.html',
                      'officehours/student.html', 'attendance/student.html'] + [f'student/{n}' for n in (
     '_matrix.html', '_team_nav.html', 'announcements.html', 'course.html', 'dashboard.html', 'feedback.html', 'invite_review.html',
-    'progress.html', 'quiz.html', 'result.html', 'task.html', 'tasks.html', 'team.html', 'team_invite.html', 'week.html')]
-PY_SOURCES = ['routes/student.py', 'routes/messages.py', 'routes/officehours.py', 'routes/attendance.py', 'officehours.py', 'policy.py']
+    'progress.html', 'quiz.html', 'result.html', 'task.html', 'tasks.html', 'team.html', 'team_invite.html', 'week.html')] + [
+    # 2.13.0 (F3, F12): the To-do timeline and the public pages (sign-in, sign-up, forgotten password, accessibility statement)
+    'me/timeline.html', 'login.html', 'signup.html', 'forgot.html', 'accessibility.html', '_signin_footer.html']
+PY_SOURCES = ['timeline.py', 'routes/student.py', 'routes/messages.py', 'routes/officehours.py', 'routes/attendance.py', 'officehours.py', 'policy.py']
 # texts that reach a template as data (To-do badges and groups, action buttons, the unit name)
 DYNAMIC = ['Team', 'Overdue', 'Quiz', 'Draft', 'Reflection', 'Document', 'Peer feedback', 'Team task', 'Meeting', 'Assignment',
            'Office hours', 'Revise', 'Material', 'Feedback', 'Reminder', 'This week', 'Later', 'Submit it now', 'Answer',
            'Choose a team', 'Continue', 'Start', 'Open the quiz', 'Open', 'Give feedback', 'Open tasks', 'Week',
-           'state|Open', 'state|Locked', 'state|Not open yet', 'state|Closed', 'state|Removed']   # quiz states (logic.STATE_TEXT)
+           'state|Open', 'state|Locked', 'state|Not open yet', 'state|Closed', 'state|Removed',   # quiz states (logic.STATE_TEXT)
+           # 2.13.0: Timeline groups, filters and notes (timeline.py), the lock reasons (logic.submission_blocked), sign-in messages
+           'Today', 'Tomorrow', 'Next week', 'Missed', 'Completed', 'Assignments', 'Quizzes', 'Reflections and documents', 'Meetings',
+           'Team formation', 'submitted', 'overdue', 'missed', 'due', 'attempted', 'closed · not attempted', 'closes', 'closed', 'held',
+           'starts', 'you are in a team', 'join or create a team', 'answer it', 'not started', 'draft saved', 'submitted · feedback',
+           'This work has been graded, so it cannot be changed.', 'The deadline has passed and this task does not accept late work.',
+           'no serious or critical violations', 'Wrong username or password.', 'This account is not active. Ask your teacher.',
+           'Your account waits for a teacher to approve it.', 'Confirm your email first: open the link we sent you.',
+           'Too many tries from this network. Wait 15 minutes.', 'Already in a team', 'In your team', 'Invitation pending', 'Available']
 _MSG = __import__('re').compile(r"""(?<![\w.])_t?\(\s*'((?:[^'\\]|\\.)*)'\s*\)""")
 
 

@@ -58,7 +58,7 @@
 {% endif %}
 {% if user.is_staff %}<p class="small">
 <form class="inline" method="post" action="/teacher/teams/lock-team"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="name" value="{{ n }}">{% if n not in rules.locked_teams %}<input type="hidden" name="locked" value="1">{% endif %}<button class="linkbtn">{{ 'Unlock' if n in rules.locked_teams else 'Lock' }} this team</button></form>
-{% if not ms %} · <form class="inline" method="post" action="/teacher/teams/delete"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="name" value="{{ n }}"><button class="linkbtn">Remove this empty team</button></form>{% endif %}</p>{% endif %}
+{% if not ms %} · <form class="inline" method="post" action="/teacher/teams/delete"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="name" value="{{ n }}"><button class="linkbtn danger">Remove this empty team</button></form>{% endif %}</p>{% endif %}
 </div>{% endif %}{% else %}<p class="muted">No teams yet. Create some above.</p>{% endfor %}
 
 {% if pending %}<h2>Open invitations and requests</h2><ul class="small">{% for p in pending %}<li>{{ p.team }}: {{ p.to_user.full_name }} ({{ 'invited by ' ~ (p.from_user.full_name if p.from_user else '?') if p.kind == 'invite' else 'asked to join' }}, {{ p.created_at|dt }})</li>{% endfor %}</ul>{% endif %}

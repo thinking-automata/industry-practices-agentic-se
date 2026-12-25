@@ -74,7 +74,7 @@ Before release, students see only "Submitted, awaiting release".</p>
 
 <h2>Attempts</h2>
 <p class="row msgrow"><a class="btn small secondary" href="/teacher/message?group=quiz:{{ q.id }}:missing">Message students with no attempt</a> <a class="btn small secondary" href="/teacher/message?group=quiz:{{ q.id }}:below:50">… below 50%</a></p>
-{% if atts %}<table><tr><th>Student</th><th>Attempt</th><th>Status</th><th>Score</th><th>Submitted</th><th></th></tr>
+{% if atts %}<table><tr><th>Student</th><th>Attempt</th><th>Status</th><th>Score</th><th>Submitted</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for a in atts %}<tr><td><a href="/teacher/student/{{ a.user.id }}">{{ a.user.student_id or a.user.username }}</a> {{ a.user.full_name }}</td><td>{{ a.number }}</td>
 <td>{% if a.status == 'voided' %}<span class="badge voided">Voided</span>{% else %}{{ attempt_status(a) }}{% endif %}{% if a.over_time %} <span class="badge late">over time</span>{% endif %}{% if a.needs_grading %} <span class="badge">to mark</span>{% endif %}</td>
 <td>{% if a.status == 'submitted' %}{{ a.score|num }} / {{ a.max_score|num }} ({{ a.percent }}%){% endif %}</td><td>{{ a.submitted_at|dt }}</td><td><a href="/teacher/attempt/{{ a.id }}">Open script</a>{% if a.status != 'voided' and may_void(user) %} · <a href="/teacher/attempt/{{ a.id }}?void=1#void">Void…</a>{% endif %}</td></tr>{% endfor %}

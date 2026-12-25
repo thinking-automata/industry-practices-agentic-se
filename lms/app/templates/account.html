@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% set title = _('My account') %}
 {% block content %}
 <h1>{{ _('My account') }}</h1>
-<p class="muted">{{ user.full_name }} · {{ user.username }}{% if user.email %} · {{ user.email }}{% endif %}</p>
+<p class="muted">{{ user.full_name }} · {{ user.username }}{% if user.email and user.email != user.username %} · {{ user.email }}{% endif %}</p>
 <div class="grid two">
 <section class="card"><h2>{{ _('Password') }}</h2><p class="small">{{ _('Changing it signs you out on every other device.') }}</p><p><a class="btn small" href="/account/password">{{ _('Change password') }}</a></p></section>
 <section class="card" id="mfa"><h2>{{ _('Two-step sign-in') }}</h2><p class="small">{% if user.mfa_enabled %}{{ _('On: a code from your authenticator app at each sign-in.') }}{% else %}{{ _('Off: add a code from your phone at each sign-in.') }}{% endif %}</p><p><a class="btn small{{ ' secondary' if user.mfa_enabled }}" href="/account/mfa">{{ _('Manage') if user.mfa_enabled else _('Set up') }}</a></p></section>
@@ -11,7 +11,7 @@
 <form method="post" action="/account/ui-language" class="row"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="next" value="/account#language">
 <button class="btn small{{ ' secondary' if ui_lang == 'bn' }}" name="lang" value="en" lang="en" aria-pressed="{{ 'true' if ui_lang != 'bn' else 'false' }}">{{ _('English') }}</button>
 <button class="btn small{{ ' secondary' if ui_lang != 'bn' }}" name="lang" value="bn" lang="bn" aria-pressed="{{ 'true' if ui_lang == 'bn' else 'false' }}">বাংলা</button></form>
-<p class="small muted">{{ _('The অ/EN button in the top bar sets the assistant\'s language.') }}</p></section>
+<p class="small muted">{{ _('The অ/EN button in the top bar switches it on any page. The assistant has its own language buttons.') }}</p></section>
 </div>
 <section class="card" id="calendar"><h2>{{ _('My calendar') }}</h2>
 <p class="small">{{ _('Your deadlines, quiz windows and team meetings from every current course, in Google Calendar, Apple Calendar or Outlook. It updates by itself (calendar apps check about once an hour or less often).') }}</p>

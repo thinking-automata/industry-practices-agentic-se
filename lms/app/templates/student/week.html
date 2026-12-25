@@ -5,8 +5,7 @@
 {% if purpose %}<p class="lead">{{ purpose }}</p>{% endif %}
 {% if steps %}<div class="card"><h2>{{ _('What you need to do') }}</h2>
 <p class="small">{{ done }} {{ _('of') }} {{ steps|length }} {{ _('done') }}</p><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ steps|length }}" aria-valuenow="{{ done }}" aria-label="{{ done }} {{ _('of') }} {{ steps|length }} {{ _('done') }}"><span class="w{{ (100 * done // steps|length) // 10 * 10 }}"></span></div>
-<ol class="steps">{% for x in steps %}<li class="{{ 'done' if x.done }}"><span class="tick" aria-hidden="true">{{ '✓' if x.done else '○' }}</span> <a href="{{ x.url }}">{{ x.title }}</a>{% if x.due %} <span class="small muted">{{ _('· due') }} {{ x.due|dt }}</span>{% endif %}
-<span class="sr-only">{{ 'done' if x.done else _('not done yet') }}</span>
+<ol class="steps">{% for x in steps %}<li class="{{ 'done' if x.done }}"><span class="tick" aria-hidden="true">{{ '✓' if x.done else '○' }}</span> <span class="sr-only">{{ _('Done:') if x.done else _('To do:') }}</span> <a href="{{ x.url }}">{{ x.title }}</a>{% if x.due %} <span class="small muted">{{ _('· due') }} {{ x.due|dt }}</span>{% endif %}{% if overdue(x.due, x.done) %} <span class="badge late">{{ _('overdue') }}</span>{% endif %}
 {% if x.mark %}<form class="inline" method="post" action="/student/week/{{ week }}/mark"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="key" value="{{ x.mark }}">{% if x.done %}<input type="hidden" name="undo" value="1">{% endif %}<button class="linkbtn small">{{ _('Mark as not done') if x.done else _('Mark as done') }}</button></form>{% endif %}</li>{% endfor %}</ol></div>{% endif %}
 {% if resources %}<section class="card" aria-labelledby="res_h"><h2 id="res_h">{{ _('Files and links') }}</h2>
 <ul class="plain reslist">{% for r in resources %}{% set k = 'res:' ~ r.id %}<li><a href="/resource/{{ r.id }}"{% if r.kind != 'file' %} rel="noopener noreferrer" target="_blank"{% endif %}>{{ r.title }}</a>
@@ -37,7 +36,7 @@
 </div>
 
 <h2>{{ _('Assignments') }}</h2>
-{% if tasks %}<ul>{% for t in tasks %}<li><a href="/student/task/{{ t.id }}">{{ t.title }}</a>{% if t.due_at %} {{ _('· due') }} {{ t.due_at|dt }}{% endif %} · {{ 'submitted' if t.id in subs else _('not submitted') }}</li>{% endfor %}</ul>
+{% if tasks %}<ul>{% for t in tasks %}<li><a href="/student/task/{{ t.id }}">{{ t.title }}</a>{% if t.due_at %} {{ _('· due') }} {{ t.due_at|dt }}{% endif %} · {{ _('submitted') if t.id in subs else _('not submitted') }}{% if overdue(t.due_at, t.id in subs) %} <span class="badge late">{{ _('overdue') }}</span>{% endif %}</li>{% endfor %}</ul>
 {% else %}<p class="muted">{{ _('No assignments for this week.') }}</p>{% endif %}
 
 {% if feedback %}<h2>{{ _('Feedback this week') }}</h2>{% for f in feedback %}<div class="card prewrap">{{ f.text }}<div class="muted small">{{ f.author.full_name if f.author else '' }} · {{ f.created_at|dt }}</div></div>{% endfor %}{% endif %}

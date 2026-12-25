@@ -4,14 +4,14 @@
 <p class="row small exports"><span class="muted">Export:</span> <a href="/teacher/grades.xlsx">Grade spreadsheet (.xlsx)</a> · <a href="/teacher/grades.csv">Grade book (CSV)</a> · <a href="/teacher/overall">Overall grades</a></p>
 {% if groups %}<form method="get" action="/teacher/grading" class="inline-form filters"><label for="grp">Tutorial group</label> <select id="grp" name="group"><option value="all"{% if group == 'all' %} selected{% endif %}>All groups</option>{% for g in groups %}<option value="{{ g }}"{% if g == group %} selected{% endif %}>{{ g }}{% if g == mine %} (mine){% endif %}</option>{% endfor %}</select> <button class="btn small secondary">Show</button></form>{% endif %}
 {% if is_ta %}<p class="note small">As a teaching assistant your marks are provisional: the student sees nothing until faculty approve and release them.</p>{% endif %}
-{% if to_approve %}<h2>Provisional marks to approve</h2><table><tr><th>Student</th><th>Assignment</th><th>Provisional mark</th><th>By</th><th></th></tr>
+{% if to_approve %}<h2>Provisional marks to approve</h2><table><tr><th>Student</th><th>Assignment</th><th>Provisional mark</th><th>By</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for s in to_approve %}<tr><td>{{ s.user.full_name }}</td><td>{{ s.task.title }}</td><td>{{ s.prov_grade|num }} / {{ s.task.max_points|num }}</td><td class="small">{{ s.prov_user.full_name if s.prov_user else '' }}<br><span class="muted">{{ s.prov_at|dt }}</span></td><td><a href="/teacher/submission/{{ s.id }}">Review and release</a></td></tr>{% endfor %}</table>{% endif %}
 <h2>Quiz scripts with written answers</h2>
-{% if atts %}<table><tr><th>Student</th><th>Quiz</th><th>Attempt</th><th>Submitted</th><th></th></tr>
+{% if atts %}<table><tr><th>Student</th><th>Quiz</th><th>Attempt</th><th>Submitted</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for a in atts %}<tr><td>{{ a.user.student_id or a.user.username }} · {{ a.user.full_name }}</td><td>{{ a.quiz.title }}</td><td>{{ a.number }}</td><td>{{ a.submitted_at|dt }}</td><td><a href="/teacher/attempt/{{ a.id }}">Mark</a></td></tr>{% endfor %}
 </table>{% else %}<p class="muted">Nothing to mark.</p>{% endif %}
 <h2>Assignment submissions</h2>
-{% if subs %}<table><tr><th>Student</th><th>Assignment</th><th>Submitted</th><th>State</th><th></th></tr>
+{% if subs %}<table><tr><th>Student</th><th>Assignment</th><th>Submitted</th><th>State</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for s in subs %}<tr><td>{{ s.user.student_id or s.user.username }} · {{ s.user.full_name }}{% if s.user.section %} <span class="small muted">{{ s.user.section }}</span>{% endif %}</td><td>{{ s.task.title }}</td><td>{{ s.submitted_at|dt }}{% if s.is_late %} <span class="badge late">late</span>{% endif %}</td>
 <td class="small">{{ 'provisional ' ~ (s.prov_grade|num) if s.prov_grade is not none else 'not marked' }}</td><td><a href="/teacher/submission/{{ s.id }}">{{ 'Review' if s.prov_grade is not none else 'Mark' }}</a></td></tr>{% endfor %}
 </table>{% else %}<p class="muted">Nothing to grade.</p>{% endif %}

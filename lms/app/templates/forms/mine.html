@@ -4,7 +4,7 @@
 {% if team and only_team %}{% include 'student/_team_nav.html' %}{% endif %}
 <p class="muted">Write them here. Your work is saved as you type; submit when you are ready.</p>
 {% set shown = namespace(n=0) %}
-<table><tr><th>Activity</th><th>Week</th><th>Due</th><th>Status</th><th></th></tr>
+<table><tr><th>Activity</th><th>Week</th><th>Due</th><th>Status</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for i in items %}{% if (not only_team or i.t.owner == 'team') and not i.status_text.startswith('Submitted') %}{% set shown.n = shown.n + 1 %}<tr><td>{{ i.t.title }} <span class="small muted">· {{ 'team' if i.t.owner == 'team' else 'individual' }}</span></td>
 <td>{{ unit(i.week, False) if i.week else '–' }}</td><td>{{ i.due|dt if i.due else '–' }}</td>
 <td>{% if i.status_text == 'Not started' %}<span class="badge">Not started</span>{% elif i.status_text == 'Draft saved' %}<span class="badge late">Draft saved</span>{% else %}<span class="badge ok">{{ i.status_text }}</span>{% endif %}</td>

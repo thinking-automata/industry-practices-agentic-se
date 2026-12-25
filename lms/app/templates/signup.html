@@ -1,27 +1,27 @@
-{% extends 'base.html' %}{% set title = 'Sign up' %}
+{% extends 'base.html' %}{% set title = _('Sign up') %}
 {% block mainclass %}narrow{% endblock %}
 {% block bodyclass %} class="has-sketch"{% endblock %}
 {% block backdrop %}{% include '_sketch.html' %}{% endblock %}
 {% block footer %}{% include '_signin_footer.html' %}{% endblock %}
 {% block content %}
-<h1>Sign up</h1>
+<h1>{{ _('Sign up') }}</h1>
 {% if closed %}
-<p class="note">Sign-up is closed. Ask your teacher to create your account.</p>
+<p class="note">{{ _('Sign-up is closed. Ask your teacher to create your account.') }}</p>
 {% elif not email_ok %}
-<p class="note">Email is not configured on this portal yet, so sign-up is closed. Ask your teacher to create your account.</p>
+<p class="note">{{ _('Email is not configured on this portal yet, so sign-up is closed. Ask your teacher to create your account.') }}</p>
 {% else %}
-<p class="muted">For students of the course. Use your email at {{ domains }}: it becomes your username.
-We send you a link to confirm it. If your teacher already added you, confirming links you to that record; otherwise a teacher approves your account.</p>
-{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+<p class="muted">{{ _('For students of the course. Use your email at {domains}: it becomes your username.').format(domains=domains) }}
+{{ _('We send you a link to confirm it. If your teacher already added you, confirming links you to that record; otherwise a teacher approves your account.') }}</p>
+{% if error %}<div class="flash error">{{ _(error) }}</div>{% endif %}
 <form method="post" action="/signup"><input type="hidden" name="csrf" value="{{ csrf }}">
-<div class="fl"><input type="email" id="e" name="email" value="{{ email or '' }}" autocomplete="email" required placeholder=" "><label for="e">Email</label></div>
-<div class="fl"><input type="text" id="n" name="full_name" value="{{ full_name or '' }}" autocomplete="name" required placeholder=" "><label for="n">Full name</label></div>
-<div class="fl"><input type="text" id="s" name="student_id" value="{{ student_id or '' }}" placeholder=" "><label for="s">Student ID (if you have one)</label></div>
-<div class="fl"><input type="text" id="jc" name="join_code" value="{{ join_code or '' }}" autocomplete="off" placeholder=" "><label for="jc">Course join code (if your teacher gave you one)</label></div>
-<div class="fl"><input type="password" id="p" name="password" autocomplete="new-password" minlength="10" required placeholder=" "><label for="p">Password</label></div>
-<p class="muted small">At least 10 characters. Not your email or student ID.</p>
-<div class="fl"><input type="password" id="c" name="confirm" autocomplete="new-password" minlength="10" required placeholder=" "><label for="c">Password again</label></div>
-<p><button class="btn">Sign up</button></p></form>
+<div class="fl"><input type="email" id="e" name="email" value="{{ email or '' }}" autocomplete="email" required placeholder=" "><label for="e">{{ _('Email') }}</label></div>
+<div class="fl"><input type="text" id="n" name="full_name" value="{{ full_name or '' }}" autocomplete="name" required placeholder=" "><label for="n">{{ _('Full name') }}</label></div>
+<div class="fl"><input type="text" id="s" name="student_id" value="{{ student_id or '' }}" placeholder=" "><label for="s">{{ _('Student ID (if you have one)') }}</label></div>
+<div class="fl"><input type="text" id="jc" name="join_code" value="{{ join_code or '' }}" autocomplete="off" placeholder=" "><label for="jc">{{ _('Course join code (if your teacher gave you one)') }}</label></div>
+<div class="fl"><input type="password" id="p" name="password" autocomplete="new-password" minlength="10" required placeholder=" " aria-describedby="pwhint"><label for="p">{{ _('Password') }}</label></div>
+<p class="muted small" id="pwhint">{{ _('At least 10 characters. Not your email or student ID.') }}</p>
+<div class="fl"><input type="password" id="c" name="confirm" autocomplete="new-password" minlength="10" required placeholder=" "><label for="c">{{ _('Password again') }}</label></div>
+<p><button class="btn">{{ _('Sign up') }}</button></p></form>
 {% endif %}
-<p class="small"><a href="/login">← Log in</a></p>
+<p class="small"><a href="/login">← {{ _('Log in') }}</a></p>
 {% endblock %}

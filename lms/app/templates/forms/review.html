@@ -7,7 +7,7 @@
 <div class="stat"><b>{{ stats.draft }}</b>draft</div><div class="stat"><b>{{ stats.none }}</b><a href="?week={{ week }}&amp;show=none">not started</a></div>
 <div class="stat"><b>{{ (stats.rate ~ '%') if stats.rate is not none else '–' }}</b>completion</div><div class="stat"><b>{{ stats.awaiting_feedback }}</b>awaiting feedback</div></div>
 {% if due %}<p class="small muted">Due {{ due|dt }}.</p>{% endif %}
-<table><tr><th>{{ 'Team' if t.owner == 'team' else 'Student' }}</th><th>Status</th><th>Feedback</th><th></th></tr>
+<table><tr><th>{{ 'Team' if t.owner == 'team' else 'Student' }}</th><th>Status</th><th>Feedback</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for x in rows %}<tr><td>{% if x.user %}<a href="/teacher/student/{{ x.user.id }}">{{ x.label }}</a>{% else %}{{ x.label }}{% endif %}</td>
 <td>{% if x.status == 'submitted' %}<span class="badge ok">Submitted</span>{% if x.late %} <span class="badge late">late</span>{% endif %}{% elif x.status == 'draft' %}<span class="badge late">Draft</span>{% else %}<span class="badge">Not started</span>{% endif %}</td>
 <td>{% if x.r and x.r.feedback_released %}released{% elif x.r and x.r.feedback %}draft{% else %}–{% endif %}</td>

@@ -3,7 +3,7 @@
 <p class="small"><a href="/admin/system#ai">← System › AI</a></p>
 <h1>Approved AI endpoints</h1>
 <p class="muted">Users may connect an OpenAI-compatible endpoint only if it is listed here. https only; the address must resolve to public IP addresses (checked again on every request and every redirect); request timeouts and a response size limit apply. Only approve endpoints that cost users nothing, and say why.</p>
-<table><tr><th>Name</th><th>Address</th><th>Why it is free</th><th>State</th><th></th></tr>
+<table><tr><th>Name</th><th>Address</th><th>Why it is free</th><th>State</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for e in eps %}<tr><td>{{ e.name }}</td><td class="small">{{ e.base_url }}</td><td class="small">{{ e.zero_cost_note }}</td><td>{{ 'approved' if e.active else 'withdrawn' }}</td>
 <td><form method="post" action="/admin/ai-endpoints/{{ e.id }}/toggle"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">{{ 'Withdraw' if e.active else 'Approve again' }}</button></form></td></tr>
 {% else %}<tr><td colspan="5">None yet. OpenRouter (free models only) is always available.</td></tr>{% endfor %}</table>

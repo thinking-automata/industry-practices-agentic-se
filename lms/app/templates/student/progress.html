@@ -28,7 +28,7 @@
 </section>
 <details class="card" id="byweek"><summary>{{ _('My semester, week by week') }}</summary>
 <div class="matrix"><table>
-<tr><th>{{ _('Week') }}</th><th>{{ _('Graded quiz') }}</th><th>{{ _('Practice (best, attempts)') }}</th><th>{{ _('Assignments submitted') }}</th><th></th></tr>
+<tr><th>{{ _('Week') }}</th><th>{{ _('Graded quiz') }}</th><th>{{ _('Practice (best, attempts)') }}</th><th>{{ _('Assignments submitted') }}</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for w in units() %}{% set c = prog[w] %}
 <tr><td>{{ unit(w) }}</td>
 <td class="{% if c.graded is not none %}{{ 'cell-pend' if c.graded_pending else ('cell-ok' if c.graded >= 60 else 'cell-low') }}{% endif %}">{% if c.graded is not none %}{{ c.graded }}%{% if c.graded_pending %} {{ _('(marking)') }}{% endif %}{% elif c.graded_hidden %}{{ _('submitted, awaiting release') }}{% else %}–{% endif %}</td>

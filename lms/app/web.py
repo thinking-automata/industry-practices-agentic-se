@@ -29,6 +29,14 @@ templates.env.add_extension('jinja2.ext.i18n')
 templates.env.install_gettext_callables(_i18n.gettext, _i18n.ngettext, newstyle=False)
 templates.env.globals['en_s'] = _i18n.en_s
 templates.env.globals['pgettext'] = _i18n.pgettext
+
+
+def _overdue(when, done=False, still_open=True):
+    from . import timeline as _tl           # 2.13.0 (F5): the one overdue rule, for templates
+    return _tl.is_overdue(when, done, still_open)
+
+
+templates.env.globals['overdue'] = _overdue
 from . import textmd as _textmd  # noqa: E402
 templates.env.filters['md'] = _textmd.render                # 2.12.11: teacher-written Markdown, rendered safely
 
@@ -105,7 +113,7 @@ def render(request: Request, name, status_code=200, **ctx):
     ctx['flashes'] = pop_flash(request)
     ctx['request'] = request
     from . import i18n                                      # 2.12.6 (Q-5): the person's interface language
-    i18n.set_lang(i18n.for_user(ctx.get('user')))
+    i18n.set_lang(i18n.for_request(request, ctx.get('user')))
     ctx['ui_lang'] = i18n.lang()
     try:                                                    # 2.12.7 (Q-9): the course's one AI switch decides what this person sees
         from . import policy as _p

@@ -1,14 +1,15 @@
-{% extends 'base.html' %}{% set title = 'My timeline' %}
+{% extends 'base.html' %}{% set title = _('To do') %}
 {% block content %}
-<h1>My timeline</h1>
-<p class="muted small">Every deadline and date from {{ 'your course' if courses|length == 1 else 'all your courses' }}, in course time ({{ tzname }}).</p>
+{# 2.13.0 (F1, F2, F12): "To do" is a main tab; the same overdue rule as the dashboard; closed work is "Missed", not overdue #}
+<h1>{{ _('To do') }}</h1>
+<p class="muted small">{{ _('Every deadline and date from your course, in course time') if courses|length == 1 else _('Every deadline and date from all your courses, in course time') }} ({{ tzname }}).</p>
 <form method="get" action="/timeline" class="inline-form filters">
-{% if courses|length > 1 %}<label for="tc">Course</label> <select id="tc" name="course"><option value="0">All my courses</option>{% for c in courses %}<option value="{{ c.id }}"{% if f_course == c.id %} selected{% endif %}>{{ c.code }}</option>{% endfor %}</select>{% endif %}
-<label for="tk">Show</label> <select id="tk" name="kind"><option value="">Everything</option>{% for k, lab in kinds %}<option value="{{ k }}"{% if f_kind == k %} selected{% endif %}>{{ lab }}</option>{% endfor %}</select>
-<button class="btn small secondary">Apply</button></form>
-{% if groups %}{% for g, rows in groups %}<h2 class="tlgroup{{ ' late-t' if g == 'Overdue' }}">{{ g }}</h2>
+{% if courses|length > 1 %}<label for="tc">{{ _('Course') }}</label> <select id="tc" name="course"><option value="0">{{ _('All my courses') }}</option>{% for c in courses %}<option value="{{ c.id }}"{% if f_course == c.id %} selected{% endif %}>{{ c.code }}</option>{% endfor %}</select>{% endif %}
+<label for="tk">{{ _('Show') }}</label> <select id="tk" name="kind"><option value="">{{ _('Everything') }}</option>{% for k, lab in kinds %}<option value="{{ k }}"{% if f_kind == k %} selected{% endif %}>{{ _(lab) }}</option>{% endfor %}</select>
+<button class="btn small secondary">{{ _('Apply') }}</button></form>
+{% if groups %}{% for g, rows in groups %}<h2 class="tlgroup{{ ' late-t' if g == 'Overdue' }}{{ ' missed-t' if g == 'Missed' }}">{{ _(g) }} <span class="small muted">({{ rows|length }})</span></h2>
 <ul class="timeline">{% for i in rows %}<li class="tl-{{ i.kind }}{{ ' done' if i.done }}"><span class="tlwhen">{{ i.when|dt }}</span>
 <span class="tlwhat"><a href="{{ i.url }}">{{ i.title }}</a>{% if courses|length > 1 %} <span class="small muted">{{ i.course }}</span>{% endif %}</span>
-<span class="small muted">{{ i.note }}</span></li>{% endfor %}</ul>{% endfor %}
-{% else %}<p class="muted">No dates yet. Deadlines, quiz windows, meetings and the team deadline appear here as your teachers set them.</p>{% endif %}
+<span class="small{{ ' muted' if g != 'Overdue' }}">{% if g == 'Overdue' %}<span class="badge late">{{ _('overdue') }}</span>{% elif g == 'Missed' %}<span class="badge">{{ _('missed') }}</span> {% endif %}{% if g != 'Overdue' %}{{ _(i.note) }}{% endif %}</span></li>{% endfor %}</ul>{% endfor %}
+{% else %}<p class="muted">{{ _('No dates yet. Deadlines, quiz windows, meetings and the team deadline appear here as your teachers set them.') }}</p>{% endif %}
 {% endblock %}

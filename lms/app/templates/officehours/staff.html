@@ -5,11 +5,11 @@
 <nav class="subtabs" aria-label="Day"><a href="/teacher/office-hours?day={{ prev }}">← Previous day</a> <a class="active" aria-current="page" href="/teacher/office-hours?day={{ day.isoformat() }}">{{ day.strftime('%a %d %b %Y') }}</a> <a href="/teacher/office-hours?day={{ next }}">Next day →</a></nav>
 <section class="card"><h2>This day</h2>
 {% for s in day_slots %}{% set rows = bk.get(s.id, []) %}<div class="ohslot"><b>{{ s.starts_at|dt }}</b> · {{ s.minutes }} min · {{ modes[s.mode] }}{% if s.place %}: {{ s.place }}{% endif %} · {{ rows|selectattr('status', 'ne', 'cancelled')|list|length }} of {{ s.capacity }} booked{% if s.staff %} · {{ s.staff.full_name }}{% endif %}
-{% if rows %}<table><tr><th>Student</th><th>Note</th><th>Status</th>{% if can_edit %}<th></th>{% endif %}</tr>
+{% if rows %}<table><tr><th>Student</th><th>Note</th><th>Status</th>{% if can_edit %}<th><span class="sr-only">{{ _('Actions') }}</span></th>{% endif %}</tr>
 {% for b in rows %}<tr><td>{{ b.student.full_name }}{% if b.student.student_id %} <span class="small muted">{{ b.student.student_id }}</span>{% endif %}</td><td class="small">{{ b.note or '—' }}</td><td>{{ status[b.status] }}</td>
-{% if can_edit %}<td class="row">{% for k, label in [('attended', 'Attended'), ('no_show', 'No-show')] %}{% if b.status != k %}<form method="post" action="/teacher/office-hours/booking/{{ b.id }}/mark"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="{{ k }}"><button class="linkbtn small">{{ label }}</button></form>{% endif %}{% endfor %}</td>{% endif %}</tr>{% endfor %}</table>
+{% if can_edit %}<td class="row">{% for k, label in [('attended', 'Attended'), ('no_show', 'No-show')] %}{% if b.status != k %}<form method="post" action="/teacher/office-hours/booking/{{ b.id }}/mark"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="{{ k }}"><button class="btn small secondary">{{ label }}</button></form>{% endif %}{% endfor %}</td>{% endif %}</tr>{% endfor %}</table>
 {% else %}<p class="small muted">No bookings yet.</p>{% endif %}
-{% if can_edit %}<form method="post" action="/teacher/office-hours/{{ s.id }}/remove"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn small">Remove this slot (booked students are told)</button></form>{% endif %}</div>
+{% if can_edit %}<form method="post" action="/teacher/office-hours/{{ s.id }}/remove"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small danger">Remove this slot (booked students are told)</button></form>{% endif %}</div>
 {% else %}<p class="muted">No office hours on this day.</p>{% endfor %}</section>
 {% if can_edit %}<form method="post" action="/teacher/office-hours" class="card" id="add"><input type="hidden" name="csrf" value="{{ csrf }}">
 <h2>Publish times</h2>

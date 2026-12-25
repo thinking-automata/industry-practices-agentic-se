@@ -10,7 +10,7 @@
 {% for c in rows %}{% set ms = members.get(c.id, []) %}<tr><td><a href="/admin/courses/{{ c.id }}">{{ c.code }}</a></td><td>{{ c.title }}</td><td class="small">{{ c.department or '' }}</td>
 <td>{{ c.status }}{% if phase(c) == 'past' %} · read-only{% endif %}</td>
 <td class="small">{% for m in ms if m.role in ('faculty', 'ta') %}{{ m.user.full_name }}{% if m.role == 'ta' %} (TA){% endif %}{{ ', ' if not loop.last }}{% else %}<span class="bad-t">none</span>{% endfor %}</td>
-<td>{{ n_students.get(c.id, 0) }}</td><td><code>{{ c.join_code }}</code></td></tr>{% endfor %}</table>
+<td>{{ n_students.get(c.id, 0) }}</td><td>{% if c.join_code %}<code>{{ c.join_code }}</code>{% else %}<span class="muted">–</span>{% endif %}</td></tr>{% endfor %}</table>
 {% else %}<p class="muted">No courses yet.</p>{% endfor %}
 <h2>Add a course</h2>
 <form method="post" action="/admin/courses"><input type="hidden" name="csrf" value="{{ csrf }}">

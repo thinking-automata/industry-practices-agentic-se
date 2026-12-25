@@ -2,7 +2,7 @@
 {% block content %}
 <h1>Students</h1>
 {% if pending %}<h2>Sign-ups waiting for approval</h2>
-<table><tr><th>Email</th><th>Name</th><th>Student ID</th><th>Email confirmed</th><th>Signed up</th><th></th></tr>
+<table><tr><th>Email</th><th>Name</th><th>Student ID</th><th>Email confirmed</th><th>Signed up</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for s in pending %}<tr><td>{{ s.email }}</td><td>{{ s.full_name }}</td><td>{{ s.student_id or '' }}</td><td>{{ 'yes' if s.email_verified else 'not yet' }}</td><td>{{ s.created_at|dt }}</td>
 <td>{% if s.email_verified %}<form class="inline" method="post" action="/teacher/student/{{ s.id }}/approve"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small">Approve</button></form>{% endif %}
 <form class="inline" method="post" action="/teacher/student/{{ s.id }}/reject"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small danger">Remove</button></form></td></tr>{% endfor %}</table>
@@ -13,7 +13,7 @@
 {% else %}<tr><td colspan="7" class="muted">No students yet.</td></tr>{% endfor %}</table>
 
 <div class="grid">
-<div class="card"><h3>Add one student</h3>
+<div class="card"><h2 class="h3">Add one student</h2>
 <form method="post" action="/teacher/students/add"><input type="hidden" name="csrf" value="{{ csrf }}">
 <label for="f_student_id">Student ID</label><input id="f_student_id" type="text" name="student_id" required>
 <label for="f_full_name">Full name</label><input id="f_full_name" type="text" name="full_name" required>

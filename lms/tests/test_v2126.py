@@ -13,7 +13,7 @@ from app.models import Task, User, now
 from conftest import make_user
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'app')
-JINJA = re.compile(r'\{#.*?#\}|\{%-?\s*block mainclass\s*-?%\}.*?\{%-?\s*endblock\s*-?%\}|<script\b.*?</script>|<style\b.*?</style>|\{%.*?%\}|\{\{.*?\}\}', re.S)
+JINJA = re.compile(r'\{#.*?#\}|\{%-?\s*block (?:mainclass|bodyclass)\s*-?%\}.*?\{%-?\s*endblock\s*-?%\}|<script\b.*?</script>|<style\b.*?</style>|\{%.*?%\}|\{\{.*?\}\}', re.S)
 ATTR = re.compile(r'\b(placeholder|aria-label|title|alt)="([^"]*)"')
 OK_WORDS = {'English', 'LMS'}          # shown in Latin letters in both languages on purpose (the language button's own name)
 

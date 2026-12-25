@@ -1,20 +1,11 @@
 {% extends 'base.html' %}{% set title = task.title %}
 {% from '_macros.html' import callout %}{% block content %}
+{% set graded = sub and sub.graded_at and sub.grade is not none %}
 <h1>{{ task.title }}</h1>
 <p class="muted">{% if task.week %}{{ unit(task.week) }} · {% endif %}{% if task.due_at %}{{ _('due') }} {{ task.due_at|dt }}{% else %}{{ _('no deadline') }}{% endif %} {{ _('· out of') }} {{ task.max_points|num }} {{ _('marks') }}
 {% if task.due_at %} {{ _('· late work:') }} {% if task.late_policy == 'allow' %}{{ _('accepted, marked late') }}{% elif task.late_policy == 'penalty' %}{{ _('accepted with') }} {{ task.late_penalty }}{{ _('% off') }}{% else %}{{ _('not accepted') }}{% endif %}{% endif %}</p>
-<div class="card md taskmd">{% if task.description %}{{ task.description|md }}{% else %}<p>{{ _('No description.') }}</p>{% endif %}</div>
-{% if task.rubric_data and not task.rubric_hidden %}<details class="card rubric" open><summary><b>{{ _('How this is marked (rubric)') }}</b></summary>
-<table class="rubview"><tr><th scope="col">{{ _('Criterion') }}</th><th scope="col">{{ _('Levels') }}</th></tr>{% for c in task.rubric_data.criteria %}<tr><td><b>{{ c.name }}</b>{% if c.cos %}<br><span class="small muted">{{ c.cos|join(', ') }}</span>{% endif %}</td>
-<td>{% for lv in c.levels %}<div class="small"><b>{{ lv.label }} ({{ lv.points|num }})</b>: {{ lv.desc }}</div>{% endfor %}</td></tr>{% endfor %}</table></details>
-{% elif task.rubric and not task.rubric_hidden %}<details class="card rubric" open><summary><b>{{ _('How this is marked (rubric)') }}</b></summary><div class="md taskmd">{{ task.rubric|md }}</div></details>{% endif %}
-
-{% if sub %}
-<h2>{{ _('My submission') }}</h2>
-{% if sub.revision_state == 'returned' and sub.graded_at is none %}{% call callout('note') %}<p class="co-title">{{ _('Returned for revision') }}</p>{% set rv = versions|selectattr('returned_at')|list|last %}{% if rv and rv.return_note %}<p class="prewrap">{{ rv.return_note }}</p>{% endif %}<p>{{ _('Your new due date:') }} <b>{{ sub.revision_due_at|dt }}</b>{{ _('. Submit again below; your earlier version is kept.') }}</p>{% endcall %}{% endif %}
-<p>{% if sub.version > 1 %}{{ _('Version') }} {{ sub.version }} · {% endif %}{{ _('Submitted') }} {{ sub.submitted_at|dt }}{% if sub.is_late %} <span class="badge late">{{ _('late') }}</span>{% endif %}</p>
-{% if sub.text %}<div class="card prewrap">{{ sub.text }}</div>{% endif %}
-{% if sub.files %}<ul>{% for f in sub.files %}<li><a href="/file/{{ f.id }}">{{ f.original_name }}</a> <span class="muted">({{ f.size|size }})</span></li>{% endfor %}</ul>{% endif %}
+{# 2.13.0 (F7): once marked, the result comes first; the brief and the rubric fold away #}
+{% if graded %}<section class="card result" aria-labelledby="res_h"><h2 id="res_h">{{ _('Your result') }}</h2>
 {% if sub.grade is not none %}<p class="score">{{ effective_grade(sub)|num }} / {{ task.max_points|num }}</p>{% if sub.is_late and task.late_policy == 'penalty' %}<p class="muted small">{{ _('Includes the') }} {{ task.late_penalty }}{{ _('% late penalty (grade before penalty') }} {{ sub.grade|num }}).</p>{% endif %}{% endif %}
 {% if sub.rubric_marks and sub.graded_at and sub.grade is not none %}{% set rm = sub.rubric_marks %}<h3>{{ _('Your scored rubric') }}</h3>
 <table class="rubview"><tr><th scope="col">{{ _('Criterion') }}</th><th scope="col">{{ _('Your level') }}</th><th scope="col">{{ _('Points') }}</th></tr>{% for c in rm.rubric.criteria %}{% set i = rm.picks.get(c.id) %}{% set lv = c.levels[i] if i is not none else none %}
@@ -22,7 +13,27 @@
 <td>{{ lv.points|num if lv else '—' }} / {{ c.levels|map(attribute='points')|max|num }}</td></tr>{% endfor %}
 <tr><td colspan="2"><b>{{ _('Total') }}</b></td><td><b>{{ rm.raw|num }} / {{ rm.max|num }}</b></td></tr></table>{% endif %}
 {% if sub.feedback %}<div class="expl"><b>{{ _('Feedback:') }}</b> <span class="prewrap">{{ sub.feedback }}</span></div>{% endif %}
-{% set older = versions|rejectattr('number', 'equalto', sub.version)|list %}{% if older %}<h3>{{ _('Earlier versions') }}</h3>
+</section>{% endif %}
+{% if graded %}<details class="card"><summary><b>{{ _('Assignment brief') }}</b></summary>{% endif %}<div class="card md taskmd">{% if task.description %}{{ task.description|md }}{% else %}<p>{{ _('No description.') }}</p>{% endif %}</div>{% if graded %}</details>{% endif %}
+{% if task.rubric_data and not task.rubric_hidden %}<details class="card rubric"{% if not graded %} open{% endif %}><summary><b>{{ _('How this is marked (rubric)') }}</b></summary>
+<table class="rubview"><tr><th scope="col">{{ _('Criterion') }}</th><th scope="col">{{ _('Levels') }}</th></tr>{% for c in task.rubric_data.criteria %}<tr><td><b>{{ c.name }}</b>{% if c.cos %}<br><span class="small muted">{{ c.cos|join(', ') }}</span>{% endif %}</td>
+<td>{% for lv in c.levels %}<div class="small"><b>{{ lv.label }} ({{ lv.points|num }})</b>: {{ lv.desc }}</div>{% endfor %}</td></tr>{% endfor %}</table></details>
+{% elif task.rubric and not task.rubric_hidden %}<details class="card rubric"{% if not graded %} open{% endif %}><summary><b>{{ _('How this is marked (rubric)') }}</b></summary><div class="md taskmd">{{ task.rubric|md }}</div></details>{% endif %}
+
+{% if sub %}
+<h2>{{ _('My submission') }}</h2>
+{% if sub.revision_state == 'returned' and sub.graded_at is none %}{% call callout('note') %}<p class="co-title">{{ _('Returned for revision') }}</p>{% set rv = versions|selectattr('returned_at')|list|last %}{% if rv and rv.return_note %}<p class="prewrap">{{ rv.return_note }}</p>{% endif %}<p>{{ _('Your new due date:') }} <b>{{ sub.revision_due_at|dt }}</b>{{ _('. Submit again below; your earlier version is kept.') }}</p>{% endcall %}{% endif %}
+<p>{% if sub.version > 1 %}{{ _('Version') }} {{ sub.version }} · {% endif %}{{ _('Submitted') }} {{ sub.submitted_at|dt }}{% if sub.is_late %} <span class="badge late">{{ _('late') }}</span>{% endif %}</p>
+{% if sub.text %}<div class="card prewrap">{{ sub.text }}</div>{% endif %}
+{% if sub.files %}<ul>{% for f in sub.files %}<li><a href="/file/{{ f.id }}">{{ f.original_name }}</a> <span class="muted">({{ f.size|size }})</span></li>{% endfor %}</ul>{% endif %}
+{% if not graded %}{% if sub.grade is not none %}<p class="score">{{ effective_grade(sub)|num }} / {{ task.max_points|num }}</p>{% if sub.is_late and task.late_policy == 'penalty' %}<p class="muted small">{{ _('Includes the') }} {{ task.late_penalty }}{{ _('% late penalty (grade before penalty') }} {{ sub.grade|num }}).</p>{% endif %}{% endif %}
+{% if sub.rubric_marks and sub.graded_at and sub.grade is not none %}{% set rm = sub.rubric_marks %}<h3>{{ _('Your scored rubric') }}</h3>
+<table class="rubview"><tr><th scope="col">{{ _('Criterion') }}</th><th scope="col">{{ _('Your level') }}</th><th scope="col">{{ _('Points') }}</th></tr>{% for c in rm.rubric.criteria %}{% set i = rm.picks.get(c.id) %}{% set lv = c.levels[i] if i is not none else none %}
+<tr><td>{{ c.name }}{% if c.cos %}<br><span class="small muted">{{ c.cos|join(', ') }}</span>{% endif %}</td><td>{% if lv %}<b>{{ lv.label }}</b><br><span class="small">{{ lv.desc }}</span>{% else %}—{% endif %}</td>
+<td>{{ lv.points|num if lv else '—' }} / {{ c.levels|map(attribute='points')|max|num }}</td></tr>{% endfor %}
+<tr><td colspan="2"><b>{{ _('Total') }}</b></td><td><b>{{ rm.raw|num }} / {{ rm.max|num }}</b></td></tr></table>{% endif %}
+{% if sub.feedback %}<div class="expl"><b>{{ _('Feedback:') }}</b> <span class="prewrap">{{ sub.feedback }}</span></div>{% endif %}
+{% endif %}{% set older = versions|rejectattr('number', 'equalto', sub.version)|list %}{% if older %}<h3>{{ _('Earlier versions') }}</h3>
 {% for v in older|reverse %}<details class="card"><summary>{{ _('Version') }} {{ v.number }} · {{ v.submitted_at|dt }}{% if v.is_late %} {{ _('· late') }}{% endif %}{% if v.grade is not none %} · {{ v.grade|num }} / {{ task.max_points|num }}{% endif %}</summary>
 <div class="prewrap">{{ v.text or _('No text.') }}</div>
 {% if v.files %}<ul>{% for f in v.files %}<li><a href="/file/v/{{ v.id }}/{{ loop.index0 }}">{{ f.original_name }}</a> <span class="muted">({{ f.size|size }})</span></li>{% endfor %}</ul>{% endif %}
@@ -31,7 +42,7 @@
 {% endif %}
 
 {% if errors %}<div class="flash error">{% for e in errors %}{{ e }}<br>{% endfor %}</div>{% endif %}
-{% if blocked %}{% call callout('warning') %}<p>{{ blocked }}</p>{% endcall %}
+{% if blocked %}{% call callout('info' if sub and sub.graded_at else 'warning') %}<p>{{ _(blocked) }}</p>{% endcall %}
 {% else %}
 <h2>{{ _('Change my submission') if sub else _('Submit my work') }}</h2>
 <form method="post" action="/student/task/{{ task.id }}" enctype="multipart/form-data">

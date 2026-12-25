@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% set title = c.code %}
 {% block content %}
 <h1>{{ c.code }} · {{ c.title }}</h1>
-<p class="muted">{{ c.term.name }} · {{ c.status }}{% if phase == 'past' %} · read-only{% endif %} · {{ n_students }} students · join code <code>{{ c.join_code }}</code>
+<p class="muted">{{ c.term.name }} · {{ c.status }}{% if phase == 'past' %} · read-only{% endif %} · {{ n_students }} students · join code {% if c.join_code %}<code>{{ c.join_code }}</code>{% else %}–{% endif %}
 {% if c.cloned_from %} · cloned from <a href="/admin/courses/{{ c.cloned_from }}">an earlier offering</a>{% endif %}</p>
 <form method="post" action="/admin/courses/{{ c.id }}/open" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn">Open this course</button></form>
 <h2>Details</h2>
@@ -17,7 +17,7 @@
 The term's dates are the course dates (edit them on <a href="/admin/terms">Terms</a>). Weeks, release dates and course information are set by the faculty in Course setup.</p>
 <p><button class="btn">Save</button></p></form>
 <h2>Faculty and TAs</h2>
-<table><tr><th>Name</th><th>Email</th><th>Role</th><th></th></tr>
+<table><tr><th>Name</th><th>Email</th><th>Role</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for m in staff %}<tr><td>{{ m.user.full_name }}</td><td>{{ m.user.email }}</td><td>{{ 'TA' if m.role == 'ta' else m.role }}</td>
 <td><form method="post" action="/admin/courses/{{ c.id }}/staff/{{ m.user_id }}/remove" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="role" value="{{ m.role }}"><button class="btn small">Remove</button></form></td></tr>
 {% else %}<tr><td colspan="4" class="bad-t">No faculty yet.</td></tr>{% endfor %}</table>

@@ -7,7 +7,7 @@
 {% if user.is_staff %}<p><a class="btn" href="/teacher/author/new">Write a new quiz</a> <a class="btn secondary" href="/teacher/author-import">Import (.json or .xlsx)</a></p>{% endif %}
 {% for week, rows in by_week|dictsort %}
 <h2>{{ unit(week) }}</h2>
-<table><tr><th>Quiz</th><th>Kind</th><th>State</th><th>Attempts allowed</th><th>Submitted</th><th></th></tr>
+<table><tr><th>Quiz</th><th>Kind</th><th>State</th><th>Attempts allowed</th><th>Submitted</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for q, state, n in rows %}<tr><td><a href="/teacher/quiz/{{ q.id }}">{{ q.title }}</a>{% if q.is_sample %} <span class="sample">sample</span>{% endif %}</td>
 <td>{{ 'graded' if q.kind == 'graded' else 'practice set ' ~ q.set_no }}{% if q.source != 'repo' %} · <a href="/teacher/author/{{ q.id }}">edit</a>{% endif %}</td><td>{{ badge(state) }}</td><td>{{ q.max_attempts }}</td><td>{{ n }}</td>
 <td>{% if q.present %}<form class="inline" method="post" action="/teacher/quiz/{{ q.id }}/{{ 'unlock' if q.locked else 'lock' }}"><input type="hidden" name="csrf" value="{{ csrf }}">

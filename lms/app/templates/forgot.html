@@ -1,17 +1,17 @@
-{% extends 'base.html' %}{% set title = 'Forgot password' %}
+{% extends 'base.html' %}{% set title = _('Forgot password') %}
 {% block mainclass %}narrow{% endblock %}
 {% block bodyclass %} class="has-sketch"{% endblock %}
 {% block backdrop %}{% include '_sketch.html' %}{% endblock %}
 {% block footer %}{% include '_signin_footer.html' %}{% endblock %}
 {% block content %}
-<h1>Forgot your password?</h1>
-{% if not email_ok %}<p class="note">Email is not configured on this portal yet. Ask your teacher to reset your password.</p>
+<h1>{{ _('Forgot your password?') }}</h1>
+{% if not email_ok %}<p class="note">{{ _('Email is not configured on this portal yet. Ask your teacher to reset your password.') }}</p>
 {% else %}
-{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
-<p>Write your account's email. We send you a link to choose a new password.</p>
+{% if error %}<div class="flash error">{{ _(error) }}</div>{% endif %}
+<p>{{ _('Write your account\'s email. We send you a link to choose a new password.') }}</p>
 <form method="post" action="/forgot"><input type="hidden" name="csrf" value="{{ csrf }}">
-<div class="fl"><input type="email" id="e" name="email" autocomplete="email" required placeholder=" "><label for="e">Email</label></div>
-<p><button class="btn">Send me a link</button></p></form>
+<div class="fl"><input type="email" id="e" name="email" autocomplete="email" required placeholder=" "><label for="e">{{ _('Email') }}</label></div>
+<p><button class="btn">{{ _('Send me a link') }}</button></p></form>
 {% endif %}
-<p class="small"><a href="/login">← Log in</a></p>
+<p class="small"><a href="/login">← {{ _('Log in') }}</a></p>
 {% endblock %}

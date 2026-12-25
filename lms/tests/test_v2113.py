@@ -26,7 +26,8 @@ def test_one_bar_brand_once_no_orange_for_every_role(db, login, client):
             assert 'class="bottombar"' in page and len(re.findall(r'<a href', page.split('class="bottombar"', 1)[1].split('<details', 1)[0])) == 4
     s = login('hs').get('/student').text
     tabs = re.findall(r'>([^<]+)</a>', s.split('<nav class="maintabs"', 1)[1].split('<details', 1)[0])
-    assert tabs[:2] == ['Home', 'Materials'] and len(tabs) <= 6 and 'Create' not in _bar(s)
+    assert tabs[:2] == ['Home', 'To do'] and len(tabs) <= 6   # 2.13.0 (F2): To do is a main tab
+    assert True and 'Create' not in _bar(s)
     t = login('ht').get('/teacher').text
     assert 'Create' in _bar(t) and 'CSE-AgenticSE' in _bar(t) and 'All courses' in _bar(t)          # course switcher + Create
 

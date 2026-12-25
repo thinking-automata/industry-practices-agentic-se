@@ -10,7 +10,22 @@ from .models import Attempt, Course, CourseMember, Submission, Task, now
 
 KINDS = [('assignment', 'Assignments'), ('quiz', 'Quizzes'), ('reflection', 'Reflections and documents'), ('feedback', 'Peer feedback'),
          ('meeting', 'Meetings'), ('team', 'Team formation')]
-GROUPS = ['Overdue', 'Today', 'Tomorrow', 'This week', 'Next week', 'Later', 'Completed']
+GROUPS = ['Overdue', 'Today', 'Tomorrow', 'This week', 'Next week', 'Later', 'Missed', 'Completed']
+
+
+def state(i, t=None):
+    """2.13.0 (F1, F5): THE overdue rule, shared by the Timeline, the dashboard To do, the Week and the Team pages. Past its date and
+    not done is 'overdue' while it can still be done (late work accepted, the form still open), else 'missed' (a closed quiz)."""
+    t = t or now()
+    if i['done']:
+        return 'done'
+    if i['when'] >= t:
+        return 'upcoming'
+    return 'overdue' if i.get('open', True) else 'missed'
+
+
+def is_overdue(when, done, still_open=True, t=None):
+    return state({'when': when, 'done': done, 'open': still_open}, t) == 'overdue' if when else False
 
 
 def _course_items(db, user, course):
@@ -25,15 +40,18 @@ def _course_items(db, user, course):
     for x in tasks:
         if x.due_at:
             done = x.id in subs
-            out.append({'when': x.due_at, 'kind': 'assignment', 'title': x.title, 'url': f'/student/task/{x.id}', 'done': done,
-                        'note': 'submitted' if done else ('overdue' if x.due_at < t else 'due'), 'course': code, 'cid': course.id})
+            still = done or not logic.submission_blocked(x, None, t)
+            out.append({'when': x.due_at, 'kind': 'assignment', 'title': x.title, 'url': f'/student/task/{x.id}', 'done': done, 'open': still,
+                        'note': 'submitted' if done else (('overdue' if still else 'missed') if x.due_at < t else 'due'), 'course': code, 'cid': course.id})
     if policy.feature('quizzes'):
         for q in week_quizzes(db):
             if not q.closes_at or logic.quiz_state(q) in ('removed', 'locked'):
                 continue
             used = db.scalar(select(Attempt.id).where(Attempt.quiz_id == q.id, Attempt.user_id == user.id, Attempt.status == 'submitted').limit(1))
+            closed = q.closes_at < t
             out.append({'when': q.closes_at, 'kind': 'quiz', 'title': q.title + (' (graded)' if q.kind == 'graded' else ' (practice)'),
-                        'url': f'/student/quiz/{q.id}', 'done': bool(used), 'note': 'attempted' if used else 'closes', 'course': code, 'cid': course.id,
+                        'url': f'/student/quiz/{q.id}', 'done': bool(used), 'open': not closed,
+                        'note': 'attempted' if used else ('closed · not attempted' if closed else 'closes'), 'course': code, 'cid': course.id,
                         'start': q.opens_at})
     my_team = teams.team_of(db, user.id) if policy.feature('teams') else None
     if policy.feature('reflections') or policy.feature('templates'):
@@ -46,8 +64,10 @@ def _course_items(db, user, course):
         for f, rows in peer.todo(db, user):
             if f.closes_at:
                 for key, label, st in rows:
+                    closed = f.closes_at < t
                     out.append({'when': f.closes_at, 'kind': 'feedback', 'title': f'{f.title}: {label}', 'url': f'/feedback/{f.id}/{key}',
-                                'done': st == 'submitted', 'note': 'submitted' if st == 'submitted' else 'closes', 'course': code, 'cid': course.id})
+                                'done': st == 'submitted', 'open': not closed,
+                                'note': 'submitted' if st == 'submitted' else ('closed' if closed else 'closes'), 'course': code, 'cid': course.id})
     if my_team and policy.feature('meetings'):
         from .models import Meeting
         for m in db.scalars(select(Meeting).where(Meeting.course_id == course.id, Meeting.team == my_team, Meeting.status.in_(('scheduled', 'held')),
@@ -63,7 +83,7 @@ def _course_items(db, user, course):
         for inv in teams.pending(db, to_user_id=user.id, kind='invite'):
             if inv.expires_at and not my_team:
                 out.append({'when': inv.expires_at, 'kind': 'team', 'title': f'Invitation to {inv.team} expires', 'url': f'/invite/{inv.id}',
-                            'done': False, 'note': 'answer it', 'course': code, 'cid': course.id})
+                            'done': False, 'open': inv.expires_at >= t, 'note': 'answer it', 'course': code, 'cid': course.id})
     return out
 
 
@@ -90,10 +110,13 @@ def group(rows, tz):
     out = {g: [] for g in GROUPS}
     for i in rows:
         d = i['when'].astimezone(tz).date()
-        if i['done']:
+        st = state(i)
+        if st == 'done':
             out['Completed'].append(i)
-        elif i['when'] < now():
+        elif st == 'overdue':
             out['Overdue'].append(i)
+        elif st == 'missed':
+            out['Missed'].append(i)
         elif d == today:
             out['Today'].append(i)
         elif d == today + timedelta(days=1):
@@ -104,5 +127,6 @@ def group(rows, tz):
             out['Next week'].append(i)
         else:
             out['Later'].append(i)
+    out['Missed'].sort(key=lambda i: i['when'], reverse=True)
     out['Completed'].sort(key=lambda i: i['when'], reverse=True)
     return [(g, out[g]) for g in GROUPS if out[g]]

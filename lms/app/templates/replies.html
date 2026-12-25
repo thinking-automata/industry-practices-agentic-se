@@ -8,7 +8,7 @@
 <div class="small muted">{{ (m.author.full_name if m.author else 'Former member') if not mine else 'You' }} · {{ m.created_at|dt }}</div>
 <div class="prewrap">{{ m.body }}</div>
 {% if mine %}<div class="small muted">{{ ('Seen by student' if staff_view else 'Seen by your teacher') if m.seen_at else 'Not seen yet' }}</div>{% endif %}
-{% if m.id in can_delete %}<form method="post" action="/replies/{{ item }}/{{ item_id }}/delete/{{ m.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn small">Delete (possible for 15 minutes)</button></form>{% endif %}
+{% if m.id in can_delete %}<form method="post" action="/replies/{{ item }}/{{ item_id }}/delete/{{ m.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn danger small">Delete (possible for 15 minutes)</button></form>{% endif %}
 </div>{% else %}<p class="muted">No replies yet.</p>{% endfor %}
 </section>
 <form method="post" action="/replies/{{ item }}/{{ item_id }}" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">

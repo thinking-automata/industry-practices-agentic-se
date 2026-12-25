@@ -75,16 +75,19 @@ def dashboard(request: Request, user=Depends(require_student), db: Session = Dep
                                .order_by(TeamTask.due_at.is_(None), TeamTask.due_at).limit(5))) if my_team and policy.feature('workspace') else []
     nxt = _next_activity(overdue, invites, needs_team and policy.feature('teams'), _teams.deadline(tr), quiz_todo, forms_todo, peer_todo, upcoming, my_tasks, meeting)
     home = _home_extras(db, user, tr, my_team, needs_team and policy.feature('teams'))
-    from .. import officehours as _oh, resources as _resources   # 2.12.1 (Q-6), 2.12.3 (Q-3)
+    from .. import officehours as _oh, resources as _resources, timeline as _TL   # 2.12.1 (Q-6), 2.12.3 (Q-3)
     todo = _todo_groups(t, overdue, invites, needs_team and policy.feature('teams') and not home.get('team'), _teams.deadline(tr), quiz_todo,
                         forms_todo, peer_todo, my_tasks, meeting, upcoming, sum(1 for f in feedback if not f.read_at), home,
                         [n for n in _auto.unread(db, user) if n.kind not in ('team_invite', 'team_answer')],
                         materials=_resources.required_todo(db, user, cid()) if policy.feature('materials') else (),
                         bookings=_oh.my_bookings(db, user, cid()),
-                        revisions=[(x, subs[x.id]) for x in tasks if x.id in subs and subs[x.id].revision_state == 'returned' and not subs[x.id].graded_at])
+                        revisions=[(x, subs[x.id]) for x in tasks if x.id in subs and subs[x.id].revision_state == 'returned' and not subs[x.id].graded_at],
+                        late_extra=[i for i in _TL.items(db, user, cid()) if _TL.state(i, t) == 'overdue'])
+    n_todo = sum(len(rows) for _n, rows in todo)                    # 2.13.0 (F1): the count comes from the list it describes
+    n_overdue = sum(len(rows) for name, rows in todo if name == 'Overdue')
     from .. import convos as _convos                       # 2.12.0 (Q-1)
     return render(request, 'student/dashboard.html', user=user, unread_msgs=_convos.unread_for_student(db, user, cid()), prog=prog, overdue=overdue, quiz_todo=quiz_todo, invites=invites,
-                  home=home, todo_groups=todo, my_team=my_team,
+                  home=home, todo_groups=todo, my_team=my_team, n_todo=n_todo, n_overdue=n_overdue,
                   needs_team=needs_team and policy.feature('teams'), team_deadline=_teams.deadline(tr), cur_week=cur_week,
                   forms_todo=forms_todo, peer_todo=peer_todo, meeting=meeting, my_tasks=my_tasks, nxt=nxt, reminders=_auto.unread(db, user), announcements=announcements_for(db, user), weeks=weeks_with_content, open_quizzes=open_quizzes,
                   upcoming=upcoming, closing=closing, feedback=feedback, unread=sum(1 for f in feedback if not f.read_at),
@@ -92,7 +95,7 @@ def dashboard(request: Request, user=Depends(require_student), db: Session = Dep
 
 
 def _todo_groups(t, overdue, invites, needs_team, team_deadline, quiz_todo, forms_todo, peer_todo, my_tasks, meeting, upcoming, unread, home,
-                 reminders=(), materials=(), revisions=(), bookings=()):
+                 reminders=(), materials=(), revisions=(), bookings=(), late_extra=()):
     """2.11.6 (QW-6, S1): ONE To-do list for the student home, grouped Overdue / This week / Later. Each item: badge, title, url,
     when (or None), note, new (changed since the last visit). Items without a date that you can act on now count as This week."""
     from datetime import timedelta
@@ -129,6 +132,11 @@ def _todo_groups(t, overdue, invites, needs_team, team_deadline, quiz_todo, form
     if unread:
         add('Feedback', _t('{n} new feedback notes').format(n=unread) if unread > 1 else _t('1 new feedback note'), '/student/feedback')
     urls = {i['url'] for i in items}
+    badge_of = {'assignment': 'Overdue', 'quiz': 'Quiz', 'reflection': 'Reflection', 'feedback': 'Peer feedback', 'team': 'Team', 'meeting': 'Meeting'}
+    for i in late_extra:                    # 2.13.0 (F1): everything the Timeline calls overdue (past weeks' forms too) is on the list
+        if i['url'] not in urls:
+            add(badge_of.get(i['kind'], 'Overdue'), i['title'], i['url'], i['when'], late=True)
+            urls.add(i['url'])
     for n in reminders:                     # an unread reminder: on its item, or as its own item when nothing else covers it
         hit = [i for i in items if n.link and i['url'] == n.link]
         if hit:

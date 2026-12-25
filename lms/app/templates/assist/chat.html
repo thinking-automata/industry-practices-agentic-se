@@ -14,5 +14,5 @@
 <form method="post" action="/assistant/ask" class="askform"><input type="hidden" name="csrf" value="{{ csrf }}">
 <label for="q">Your question</label><textarea id="q" name="q" rows="2" maxlength="1000" required></textarea>
 <p class="row"><button class="btn">জিজ্ঞেস করুন · Ask</button> <span class="small muted">LMS-এর তথ্য দিয়ে উত্তর দেওয়া গেলে তা-ই দেওয়া হয়; Course material-এর প্রশ্নে{% if ai_ready %} আপনার free AI{% else %} মিল পাওয়া অংশ{% endif %} ব্যবহার হয়। একই রকম প্রশ্নের উত্তর cache থেকে আসে।</span></p></form>
-{% if msgs %}<form method="post" action="/assistant/clear"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn">Delete this conversation</button></form>{% endif %}
+{% if msgs %}<form method="post" action="/assistant/clear"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn danger">Delete this conversation</button></form>{% endif %}
 {% endblock %}

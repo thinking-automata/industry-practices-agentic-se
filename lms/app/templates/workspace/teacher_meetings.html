@@ -2,7 +2,7 @@
 {% block content %}
 <h1>Team meetings</h1>
 <p class="muted">The meeting and task records each team keeps in the LMS. These are records, not a measure of a team's work: teams also meet in ways the LMS does not see.</p>
-{% if rows %}<table><tr><th>Team</th><th>Meetings held</th><th>Minutes submitted</th><th>Held, minutes not submitted</th><th>Upcoming</th><th>Open action items</th><th>Open tasks</th><th>Last meeting</th><th></th></tr>
+{% if rows %}<table><tr><th>Team</th><th>Meetings held</th><th>Minutes submitted</th><th>Held, minutes not submitted</th><th>Upcoming</th><th>Open action items</th><th>Open tasks</th><th>Last meeting</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for r in rows %}<tr><td>{{ r.team }}</td><td>{{ r.held }}</td><td>{{ r.submitted }}</td><td>{{ r.missing }}</td><td>{{ r.scheduled }}</td>
 <td>{{ r.open_items }}</td><td>{{ r.open_tasks }}</td><td>{{ r.last|date if r.last else '–' }}</td>
 <td><a href="/teacher/meetings/{{ r.team|urlencode }}">View records</a></td></tr>{% endfor %}</table>

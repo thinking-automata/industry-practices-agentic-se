@@ -2,7 +2,7 @@
 {% block content %}
 <h1>Teams and sections</h1>
 <div class="grid">
-<form method="post" action="/admin/teams" class="card"><input type="hidden" name="csrf" value="{{ csrf }}"><h3>New team</h3>
+<form method="post" action="/admin/teams" class="card"><input type="hidden" name="csrf" value="{{ csrf }}"><h2 class="h3">New team</h2>
 <label for="tn">Name</label><input type="text" id="tn" name="name" required><p><button class="btn small">Create</button></p></form>
 <form method="post" action="/admin/teams/rename" class="card"><input type="hidden" name="csrf" value="{{ csrf }}"><h3>Rename a team</h3>
 <label for="to">Team</label><select id="to" name="old">{% for t in teams %}<option>{{ t }}</option>{% endfor %}</select>

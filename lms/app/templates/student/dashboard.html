@@ -1,9 +1,9 @@
 {% extends 'base.html' %}{% set title = _('Home') %}
 {% from '_macros.html' import badge, callout %}
 {% block content %}
-{% set todo = invites|length + overdue|length + quiz_todo|length + upcoming|length + (1 if needs_team else 0) + (1 if unread else 0) + forms_todo|length + peer_todo|length + my_tasks|length + (1 if meeting else 0) %}
+{% set todo = n_todo %}
 <div class="hello" data-tour="home"><h1>{{ home.greet }}, {{ home.first }}</h1>
-<p class="muted">{% if overdue %}{{ overdue|length }} {{ _('overdue ·') }} {% endif %}{% if todo %}{{ todo }} {{ _('thing') }}{{ en_s(todo != 1) }} {{ _('on your list') }}{% else %}{{ _('Nothing waiting for you right now') }}{% endif %}{% if home.changes %} · <a href="/notifications">{{ home.changes|length }} {{ _('update') }}{{ en_s(home.changes|length != 1) }} {{ _('since your last visit') }}</a>{% endif %}.
+<p class="muted">{% if n_overdue %}{{ n_overdue }} {{ _('overdue ·') }} {% endif %}{% if todo %}{{ todo }} {{ _('thing') }}{{ en_s(todo != 1) }} {{ _('on your list') }}{% else %}{{ _('Nothing waiting for you right now') }}{% endif %}{% if home.changes %} · <a href="/notifications">{{ home.changes|length }} {{ _('update') }}{{ en_s(home.changes|length != 1) }} {{ _('since your last visit') }}</a>{% endif %}.
 <span class="small">{{ user.full_name }} {{ _('· student ID') }} {{ user.student_id or '–' }}{% if my_team %} {{ _('· team') }} {{ my_team }}{% endif %}</span></p></div>
 {% if user.is_preview %}<p class="note">{{ _('Staff preview record: you can take quizzes and submit work like a student, but this record is left out of every class statistic and export.') }}</p>{% endif %}
 
@@ -20,7 +20,8 @@
 <section data-tour="todo"><h2>{{ _('To do') }}</h2>
 {% if todo_groups %}{% for name, rows in todo_groups %}<h3 class="todohead{{ ' late' if name == 'Overdue' }}">{{ _(name) }}</h3>
 <ul class="todo">{% for i in rows %}<li><span class="badge{{ ' late' if i.late }}">{{ _(i.badge) }}</span> <a href="{{ i.url }}">{{ i.title }}</a>{% if i.when %} · {{ (_('was due ') if i.late else (_('starts ') if i.badge == 'Meeting' else _('due '))) }}{{ i.when|dt }}{% endif %}{% if i.note %} · <span class="muted">{{ i.note }}</span>{% endif %}{% if i.new %} <span class="badge new">{{ _('new') }}</span>{% endif %}</li>{% endfor %}</ul>{% endfor %}
-{% else %}<p class="muted">{{ _('Nothing is waiting for you right now. Quizzes appear here when your teacher opens them.') }}</p>{% endif %}</section>
+{% else %}<p class="muted">{{ _('Nothing is waiting for you right now. Quizzes appear here when your teacher opens them.') }}</p>{% endif %}
+<p class="small"><a href="/timeline">{{ _('Full timeline, with missed and completed work') }}</a></p></section>
 
 {% if announcements %}<section id="announcements"><h2>{{ _('Announcements') }}</h2>
 {% for a in announcements[:3] %}<div class="announce"><h3>{{ a.title }}</h3><div class="prewrap">{{ a.body }}</div><div class="muted small">{{ a.author.full_name if a.author else '' }} · {{ a.created_at|dt }}</div></div>{% endfor %}

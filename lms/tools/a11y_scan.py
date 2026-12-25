@@ -6,6 +6,7 @@ signs in as a student and as a teacher (accounts passed in the environment, neve
 at 1280 px and 375 px. Exit code 1 when any serious or critical violation is found.
 
   A11Y_BASE=http://127.0.0.1:8110 A11Y_STUDENT=... A11Y_TEACHER=... A11Y_PASSWORD=... python tools/a11y_scan.py report.json
+Since 2.12.15 teachers need two-step sign-in: pass the teacher account's TOTP secret in A11Y_TOTP_TEACHER (local test accounts only).
 """
 import base64
 import hashlib
@@ -51,6 +52,7 @@ def main(out):
     task = os.environ.get('A11Y_TASK', '1')
     axe = axe_source()
     results = []
+    used = {}
     with sync_playwright() as p:
         b = p.chromium.launch()
         for who, pages in (('student', STUDENT_PAGES), ('teacher', TEACHER_PAGES)):
@@ -62,6 +64,17 @@ def main(out):
                 pg.fill('#p', pw)
                 with pg.expect_navigation():
                     pg.click('button:has-text("Log in")')
+                if '/login/mfa' in pg.url and os.environ.get('A11Y_TOTP_' + who.upper()):    # 2.13.0: staff sign in with two steps
+                    import time
+                    import pyotp
+                    while 30 - int(time.time()) % 30 < 4 or int(time.time()) // 30 == used.get('step'):
+                        time.sleep(1)                 # each code works once (2.12.17, L-1): wait for the next one
+                    used['step'] = int(time.time()) // 30
+                    pg.fill('input[name=code]', pyotp.TOTP(os.environ['A11Y_TOTP_' + who.upper()]).now())
+                    with pg.expect_navigation():
+                        pg.press('input[name=code]', 'Enter')
+                    if '/login' in pg.url:
+                        raise SystemExit(f'{who}: two-step sign-in failed; nothing scanned')
                 for path in pages:
                     if path == '/login' and who != 'student':
                         continue

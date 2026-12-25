@@ -58,7 +58,7 @@
 <table><tr><th>Component</th><th>Weight</th><th>Marked part in the LMS</th></tr>
 {% for w in weights %}{% set t = tasks|selectattr('category', 'equalto', w.key)|list %}<tr><td>{{ w.label }}</td><td>{{ w.weight|num }}%</td>
 <td class="small">{% if t %}{% for x in t %}<a href="/teacher/task/{{ x.id }}">{{ x.title }}</a>{% if x.week %} · {{ st.unit or 'Week' }} {{ x.week }}{% endif %}{{ '; ' if not loop.last }}{% endfor %}{% elif w.key == 'quizzes' %}weekly graded quizzes{% else %}<span class="muted">none yet</span>{% endif %}</td></tr>{% endfor %}
-<tr><th>Total</th><th>{{ weights|sum(attribute='weight')|num }}%</th><th></th></tr></table>
+<tr><th>Total</th><th>{{ weights|sum(attribute='weight')|num }}%</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr></table>
 <p class="stepnav"><a class="btn secondary" href="?step=4">Back</a> <a class="btn secondary" href="/teacher/weights">Change the weighting</a> <a class="btn secondary" href="/teacher/tasks">Add or edit assignments</a> <a class="btn" href="?step=6">Continue</a></p></section>
 
 {% else %}

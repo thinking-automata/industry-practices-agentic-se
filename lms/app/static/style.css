@@ -573,7 +573,7 @@ nav.bottombar{display:none}
 @media (max-width:900px){.tb-lbl,.tb-search kbd,.tb-ask kbd{display:none}.tb-search{flex:0 0 auto}.tb-brand span{display:none}}
 @media (max-width:600px){
   .topbar{gap:6px;padding:0 8px}.tb-center{flex:0 0 auto;margin-left:auto;gap:4px}.tb-search,.tb-ask{padding:0 8px}.tb-right{margin-left:0}
-  .tb-lang,.topbar a[href="/help"],.tb-createdd{display:none}.tb-pill{max-width:42vw;overflow:hidden;text-overflow:ellipsis}
+  .tb-createdd{display:none}.tb-right{gap:2px}.tb-icon{padding:0 6px}.tb-pill{max-width:42vw;overflow:hidden;text-overflow:ellipsis}
   nav.maintabs{display:none}
   nav.bottombar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:55;height:56px;background:#11151C;border-top:1px solid rgba(255,255,255,.10);
     padding:0;gap:0;padding-bottom:env(safe-area-inset-bottom)}
@@ -583,7 +583,7 @@ nav.bottombar{display:none}
   nav.bottombar details{flex:1;display:flex}nav.bottombar summary::-webkit-details-marker{display:none}
   .tb-menu-up{bottom:60px;top:auto;right:8px;left:auto;position:fixed}
   body{padding-bottom:64px}.guide{bottom:68px}
-  .demobar label,.demobar a[href="/demo/inbox"]{display:none}
+  .demobar a[href="/demo/inbox"]{display:none}
 }
 
 .callout a.btn,.callout .btn{color:#fff;text-decoration:none}.callout a.btn.secondary{color:var(--accent,#1F3A5F)}
@@ -699,3 +699,15 @@ body:has(.demostep:not([open])) main{padding-bottom:110px}
 img.qr{display:block;margin:10px 0;border:1px solid var(--line,#d9dde3);border-radius:8px;background:#fff;padding:6px}
 ul.codes{display:grid;grid-template-columns:repeat(2,minmax(0,12em));gap:6px 24px;font-size:17px;margin:16px 0}
 ol.steps li{margin-bottom:12px}
+
+/* 2.13.0: one navigation model (F2), language button for everyone (F3), group headings in More */
+nav.maintabs .tb-mh{color:#6B7380;margin:8px 10px 2px}nav.maintabs .tb-mh:first-child{margin-top:4px}
+.tb-menu-up{max-height:calc(100vh - 140px);overflow-y:auto}
+.tb-lang{min-width:30px;justify-content:center}
+.tlgroup.missed-t{color:var(--muted)}
+h2.h3{font-size:18px;margin:0 0 6px}
+/* 2.13.0 (staff F3): one button vocabulary. .linkbtn is a quiet text button everywhere (it was styled only inside nav, so 24
+   buttons rendered as raw browser buttons); removals use .btn.small.danger and toggles .btn.small.secondary */
+.linkbtn{background:none;border:0;color:var(--accent);cursor:pointer;font:inherit;font-size:14px;padding:2px 4px;text-decoration:underline;text-underline-offset:2px}
+.linkbtn:hover{text-decoration-thickness:2px}.linkbtn.danger{color:var(--bad)}
+.btn.danger:hover{background:#F7EDED}.btn.secondary:hover{background:#F1F3F6}

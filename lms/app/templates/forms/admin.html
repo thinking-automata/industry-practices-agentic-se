@@ -3,7 +3,7 @@
 <h1>Reflections and documents</h1>
 <p class="muted">Set an activity up once; it opens by itself in each listed week. {% if awaiting %}<b>{{ awaiting }}</b> submitted answers are waiting for feedback.{% endif %}</p>
 <p class="row">{% if user.is_staff %}<a class="btn small" href="/teacher/forms/new">New reflection or document</a> {% endif %}{% if feature('peer_feedback') %}<a class="btn small secondary" href="/teacher/feedback-forms">Peer and team feedback forms</a>{% endif %}</p>
-<table><tr><th>Activity</th><th>For</th><th>Weeks</th><th>This week</th><th></th></tr>
+<table><tr><th>Activity</th><th>For</th><th>Weeks</th><th>This week</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for t, wk, st in rows %}<tr><td><a href="/teacher/forms/{{ t.id }}">{{ t.title }}</a> <span class="small muted">· {{ t.kind }}{% if not t.active %} · closed{% endif %}{% if t.source %} · from {{ t.source[5:] }}{% endif %}</span></td>
 <td>{{ 'teams' if t.owner == 'team' else 'each student' }}</td><td>{{ weeks_text(t.weeks) or 'once' }}</td>
 <td>{% if st %}{{ st.submitted }} of {{ st.eligible }} submitted{% if st.rate is not none %} ({{ st.rate }}%){% endif %}{% else %}–{% endif %}</td>

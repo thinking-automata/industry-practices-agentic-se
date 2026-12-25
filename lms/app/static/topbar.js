@@ -1,5 +1,5 @@
 // 2.11.3 the top bar: one menu open at a time (they are <details>, so they work without this file), close on outside click or Esc,
-// and the language toggle (Bangla first; it sets the assistant's and the emails' language).
+// keyboard reach for wide tables, and fields that pick their radio.
 (function () {
   var menus = Array.prototype.slice.call(document.querySelectorAll('details.tb-dd'));
   menus.forEach(function (d) {
@@ -10,16 +10,7 @@
     if (e.key !== 'Escape') return;
     menus.forEach(function (d) { if (d.open) { d.open = false; var s = d.querySelector('summary'); if (s) s.focus(); } });
   });
-  var lang = document.getElementById('tb-lang');
-  if (lang) {
-    function show() { var l = localStorage.getItem('guide_lang') || 'bn'; lang.setAttribute('aria-pressed', l === 'en' ? 'true' : 'false'); lang.title = l === 'bn' ? 'ভাষা: বাংলা (switch to English)' : 'Language: English (বাংলায় দেখুন)'; }
-    lang.addEventListener('click', function () {
-      var l = (localStorage.getItem('guide_lang') || 'bn') === 'bn' ? 'en' : 'bn';
-      localStorage.setItem('guide_lang', l); document.cookie = 'guide_lang=' + l + ';path=/;SameSite=Lax'; show();
-      var b = document.querySelector('.gh-lang [data-lang="' + l + '"]'); if (b) b.click();
-    });
-    show();
-  }
+  // 2.13.0 (F3): the অ/EN button is a plain form now (it switches the interface language); the assistant keeps its own language choice.
 
   // 2.12.9 (Q-8, WCAG 2.1.1): a table that scrolls sideways (phones) can be reached and scrolled with the keyboard
   function scrollables() {

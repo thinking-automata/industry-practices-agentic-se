@@ -3,10 +3,10 @@
 <h1>Job queue</h1>
 <p>{% if queue.ok %}{{ queue.queued }} waiting · {{ queue.running }} running · {{ queue.failed }} failed{% else %}The queue is off; jobs run straight away.{% endif %}</p>
 <h2>Failed jobs</h2>
-<table><tr><th>Job</th><th>Ended</th><th>Error</th><th></th></tr>{% for j in failed %}<tr><td class="small">{{ j.func }}</td><td class="small">{{ j.at }}</td><td class="small">{{ j.error[0] }}</td>
+<table><tr><th>Job</th><th>Ended</th><th>Error</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>{% for j in failed %}<tr><td class="small">{{ j.func }}</td><td class="small">{{ j.at }}</td><td class="small">{{ j.error[0] }}</td>
 <td><form method="post" action="/admin/jobs/{{ j.id }}/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Retry</button></form></td></tr>{% else %}<tr><td colspan="4" class="muted">None.</td></tr>{% endfor %}</table>
 <h2>Recent AI jobs</h2>
-<table><tr><th>#</th><th>Kind</th><th>Target</th><th>Status</th><th>Model</th><th>Started</th><th></th></tr>
+<table><tr><th>#</th><th>Kind</th><th>Target</th><th>Status</th><th>Model</th><th>Started</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for j in recent %}<tr><td>{{ j.id }}</td><td>{{ j.kind }}</td><td class="small">{{ j.target }}</td><td>{{ j.status }}{% if j.error %} <span class="small bad-t">{{ j.error|truncate(80) }}</span>{% endif %}</td><td class="small">{{ j.model or '' }}</td><td class="small">{{ j.created_at|dt }}</td>
 <td>{% if j.status == 'failed' %}<form method="post" action="/admin/ai-jobs/{{ j.id }}/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Retry</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="7" class="muted">None.</td></tr>{% endfor %}</table>
 {% endblock %}
