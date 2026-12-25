@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import logic, quizfmt
+from .i18n import team_label
 from .models import Attempt, Quiz, Submission, Task, User, now
 from .web import fmt_dt, templates
 from .ctx import course_id as cid
@@ -126,7 +127,7 @@ def record_pdf(db: Session, student: User, attempts=None, submissions=None):
     para(f'Student record: {student.full_name}', 16, True)
     from . import attendance as _att                       # 2.12.5 (Q-7)
     _a = _att.summary(db, cid(), [student.id]).get(student.id)
-    para(f'Student ID {student.student_id or "-"} · username {student.username} · team {student.team or "-"}'
+    para(f'Student ID {student.student_id or "-"} · username {student.username} · {team_label(student.team) if student.team else "team -"}'
          + (f' · attendance {_a["percent"]}% ({_a["present"]} present, {_a["late"]} late, {_a["absent"]} absent)' if _a else ''),
          10, color=(92, 99, 107), gap=4)
     for a in attempts:

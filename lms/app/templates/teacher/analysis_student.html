@@ -20,7 +20,7 @@
 {% else %}{% set h = A.head %}{% set P = A.prof %}
 <section class="an-view" aria-labelledby="an-title">
 <div class="studenthead"><h2 id="an-title">{{ h.name }}</h2>
-<p class="muted">Student ID {{ h.sid }} · {% if h.team %}team {{ h.team }} · <a href="/teacher/analysis?scope=team&amp;view=progress&amp;team={{ h.team|urlencode }}">Switch to this team's analytics</a>{% else %}<b>no team yet</b>{% endif %}</p></div>
+<p class="muted">Student ID {{ h.sid }} · {% if h.team %}{{ team_label(h.team) }} · <a href="/teacher/analysis?scope=team&amp;view=progress&amp;team={{ h.team|urlencode }}">Switch to this team's analytics</a>{% else %}<b>no team yet</b>{% endif %}</p></div>
 <dl class="an-kpis">
 <div class="an-kpi"><dt>Overall so far</dt><dd class="an-num">{{ (h.overall ~ '%') if h.overall is not none else '–' }}</dd><dd class="muted small">marked work in the course weighting</dd></div>
 <div class="an-kpi"><dt>Submitted</dt><dd class="an-num">{{ h.due_submitted }}/{{ h.due }}</dd><dd class="muted small">of the assignments already due</dd></div>

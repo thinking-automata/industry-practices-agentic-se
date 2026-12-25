@@ -17,6 +17,7 @@ from sqlalchemy import case, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from .. import config, digest, exports, grades, jobs, logic, mailer, policy, rollover, settings
+from ..i18n import team_label
 from ..db import get_db
 from ..models import (AIJob, Archive, CourseMember, Attempt, AuditLog, EmailLog, EmailToken, LoginFailure, Quiz, Submission, SubmissionFile, Task,
                       User, now)
@@ -180,7 +181,7 @@ def team_create(request: Request, name: str = Form(''), user=Depends(require_adm
         policy.put(db, 'teams', sorted(teams), user)
         audit(db, request, user, 'team_create', f'team:{name}')
         db.commit()
-    return back('/admin/teams', request, f'Team {name} created.')
+    return back('/admin/teams', request, f'{team_label(name, "Team")} created.')
 
 
 @router.post('/teams/rename')
@@ -194,7 +195,7 @@ def team_rename(request: Request, old: str = Form(''), new: str = Form(''), user
     policy.put(db, 'teams', sorted(set(teams + [new])), user)
     audit(db, request, user, 'team_rename', f'team:{old}', new=new, students=n)
     db.commit()
-    return back('/admin/teams', request, f'Team {old} is now {new} ({n} students).')
+    return back('/admin/teams', request, f'{team_label(old, "Team")} is now {new} ({n} students).')
 
 
 @router.post('/teams/assign')

@@ -4,7 +4,7 @@
 {% set todo = n_todo %}
 <div class="hello" data-tour="home"><h1>{{ home.greet }}, {{ home.first }}</h1>
 <p class="muted">{% if n_overdue %}{{ n_overdue }} {{ _('overdue ·') }} {% endif %}{% if todo %}{{ todo }} {{ _('thing') }}{{ en_s(todo != 1) }} {{ _('on your list') }}{% else %}{{ _('Nothing waiting for you right now') }}{% endif %}{% if home.changes %} · <a href="/notifications">{{ home.changes|length }} {{ _('update') }}{{ en_s(home.changes|length != 1) }} {{ _('since your last visit') }}</a>{% endif %}.
-<span class="small">{{ user.full_name }} {{ _('· student ID') }} {{ user.student_id or '–' }}{% if my_team %} {{ _('· team') }} {{ my_team }}{% endif %}</span></p></div>
+<span class="small">{{ user.full_name }} {{ _('· student ID') }} {{ user.student_id or '–' }}{% if my_team %} {% if has_team_word(my_team) %}·{% else %}{{ _('· team') }}{% endif %} {{ my_team }}{% endif %}</span></p></div>
 {% if user.is_preview %}<p class="note">{{ _('Staff preview record: you can take quizzes and submit work like a student, but this record is left out of every class statistic and export.') }}</p>{% endif %}
 
 {# 2.11.6 (QW-6, S1): four sections. The next step, ONE To-do list, the latest announcements, the latest feedback. Everything

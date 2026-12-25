@@ -15,7 +15,7 @@ from ..web import fmt_dt, render
 from ..ctx import course_id as cid
 from ..scope import scoped
 
-from ..i18n import gettext as _t  # noqa: E402  2.12.6 (Q-5)
+from ..i18n import gettext as _t, has_team_word  # noqa: E402  2.12.6 (Q-5); 2.14.1 team names
 router = APIRouter(prefix='/student', dependencies=[Depends(csrf_protect)])
 
 
@@ -105,7 +105,7 @@ def _todo_groups(t, overdue, invites, needs_team, team_deadline, quiz_todo, form
     add = lambda badge, title, url, when=None, note='', late=False: items.append(
         {'badge': badge, 'title': title, 'url': url, 'when': when, 'note': note, 'late': late, 'new': url in changed})
     for i in invites:
-        add('Team', _t('Invitation to team {team}').format(team=i.team), f'/invite/{i.id}', note=_t('from {name}').format(name=i.from_user.full_name if i.from_user else _t('a classmate')))
+        add('Team', (_t('Invitation to {team}') if has_team_word(i.team) else _t('Invitation to team {team}')).format(team=i.team), f'/invite/{i.id}', note=_t('from {name}').format(name=i.from_user.full_name if i.from_user else _t('a classmate')))
     if needs_team and not invites:
         add('Team', _t('Join a project team'), '/student/team', team_deadline)
     for x in overdue:
@@ -197,7 +197,7 @@ def _next_activity(overdue, invites, needs_team, team_deadline, quiz_todo, forms
         x = overdue[0]
         return {'title': x.title, 'why': _t('Overdue since {when}.').format(when=fmt_dt(x.due_at)), 'url': f'/student/task/{x.id}', 'action': 'Submit it now'}
     if invites:
-        return {'title': _t('Answer the invitation to team {team}').format(team=invites[0].team), 'why': _t('A classmate invited you.'), 'url': '/student/team', 'action': 'Answer'}
+        return {'title': (_t('Answer the invitation to {team}') if has_team_word(invites[0].team) else _t('Answer the invitation to team {team}')).format(team=invites[0].team), 'why': _t('A classmate invited you.'), 'url': '/student/team', 'action': 'Answer'}
     if needs_team:
         return {'title': _t('Join a team'), 'why': _t('Choose before {when}.').format(when=fmt_dt(team_deadline)) if team_deadline else _t('Team work starts once you are in a team.'),
                 'url': '/student/team', 'action': 'Choose a team'}

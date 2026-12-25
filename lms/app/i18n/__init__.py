@@ -101,6 +101,17 @@ def localise_date(text):
     return text
 
 
+def has_team_word(name):
+    """2.14.1: True when a team name already says "team" ("Team 02", "দল ৩"), so no label goes in front of it ("Team Team 02")."""
+    n = (name or '').strip().lower()
+    return n.startswith('team') or n.startswith('দল')
+
+
+def team_label(name, word='team'):
+    """The team name with the word in front only when the name does not start with it: "Team 02", "team Falcons"."""
+    return name if has_team_word(name) else f'{word} {name}'
+
+
 # ---------------- the build check (tests/test_v2126.py) ----------------
 # Phase 1 (Q-5): the student pages. Every visible text in these templates must be inside _() and have a Bangla entry.
 STUDENT_TEMPLATES = ['base.html', 'account.html', 'messages/list.html', 'messages/new.html', 'messages/thread.html',
@@ -108,7 +119,8 @@ STUDENT_TEMPLATES = ['base.html', 'account.html', 'messages/list.html', 'message
     '_matrix.html', '_team_nav.html', 'announcements.html', 'course.html', 'dashboard.html', 'feedback.html', 'invite_review.html',
     'progress.html', 'quiz.html', 'result.html', 'task.html', 'tasks.html', 'team.html', 'team_invite.html', 'week.html')] + [
     # 2.13.0 (F3, F12): the To-do timeline and the public pages (sign-in, sign-up, forgotten password, accessibility statement)
-    'me/timeline.html', 'login.html', 'signup.html', 'forgot.html', 'accessibility.html', '_signin_footer.html', '_sketch.html']
+    'me/timeline.html', 'login.html', 'signup.html', 'forgot.html', 'accessibility.html', '_signin_footer.html', '_sketch.html',
+    'me/help.html']   # 2.14.1: the help page too
 PY_SOURCES = ['timeline.py', 'routes/student.py', 'routes/messages.py', 'routes/officehours.py', 'routes/attendance.py', 'officehours.py', 'policy.py']
 # texts that reach a template as data (To-do badges and groups, action buttons, the unit name)
 DYNAMIC = ['Team', 'Overdue', 'Quiz', 'Draft', 'Reflection', 'Document', 'Peer feedback', 'Team task', 'Meeting', 'Assignment',
@@ -122,7 +134,9 @@ DYNAMIC = ['Team', 'Overdue', 'Quiz', 'Draft', 'Reflection', 'Document', 'Peer f
            'This work has been graded, so it cannot be changed.', 'The deadline has passed and this task does not accept late work.',
            'no serious or critical violations', 'Wrong username or password.', 'This account is not active. Ask your teacher.',
            'Your account waits for a teacher to approve it.', 'Confirm your email first: open the link we sent you.',
-           'Too many tries from this network. Wait 15 minutes.', 'Already in a team', 'In your team', 'Invitation pending', 'Available']
+           'Too many tries from this network. Wait 15 minutes.', 'Already in a team', 'In your team', 'Invitation pending', 'Available',
+           'your learning workspace', 'your teaching workspace', 'academic operations',
+           'role|student', 'role|faculty', 'role|teaching assistant', 'role|administrator']   # the demo bar   # 2.14.1: tour titles (tours.TITLES) on Help
 _MSG = __import__('re').compile(r"""(?<![\w.])_t?\(\s*'((?:[^'\\]|\\.)*)'\s*\)""")
 
 

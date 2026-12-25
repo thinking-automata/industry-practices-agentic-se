@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import teams
+from .i18n import team_label
 from .ctx import course_id as cid
 from .models import PeerForm, PeerResponse, User, now
 
@@ -53,7 +54,7 @@ def targets(db, f: PeerForm, user):
     if f.kind == 'peer':
         return [(f'u:{m.id}', m.full_name, m) for m in (teams.members(db, team) if team else []) if m.id != user.id]
     if f.kind == 'team':
-        return [(f'team:{team}', f'Team {team}', None)] if team else []
+        return [(f'team:{team}', team_label(team, 'Team'), None)] if team else []
     if f.kind == 'self':
         return [('self', 'Yourself', user)]
     return [('course', 'The course', None)]

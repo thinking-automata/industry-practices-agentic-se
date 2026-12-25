@@ -92,7 +92,7 @@
   {% if tabs|length > 4 %}<p class="tb-mh" aria-hidden="true">{{ _('Main') }}</p>{% for h, l, m in tabs[4:] %}<a role="menuitem" href="{{ h }}">{{ l }}</a>{% endfor %}{% endif %}
   {% for g, items in more %}{% if items %}<p class="tb-mh" aria-hidden="true">{{ g }}</p>{% for h, l, m in items %}<a role="menuitem" href="{{ h }}">{{ l }}</a>{% endfor %}{% endif %}{% endfor %}</div></details></nav>{% endif %}
 {% endif %}
-{% if demo_banner %}<div class="demobar" role="region" aria-label="{{ _('Demo mode') }}"><span><b>{{ _('DEMO MODE') }}</b> {{ _('· viewing as') }} {{ user.full_name }} ({{ demo_banner.role }})</span>
+{% if demo_banner %}<div class="demobar" role="region" aria-label="{{ _('Demo mode') }}"><span><b>{{ _('DEMO MODE') }}</b> {{ _('· viewing as') }} {{ user.full_name }} ({{ pgettext('role', demo_banner.role) }})</span>
 <form method="post" action="/demo/switch" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><label for="demo-p" class="sr-only">{{ _('Switch persona') }}</label>
 <select id="demo-p" name="uid">{% for group, people in demo_banner.personas %}<optgroup label="{{ group }}">{% for u, note in people %}<option value="{{ u.id }}"{% if u.id == user.id %} selected{% endif %}>{{ u.full_name }}</option>{% endfor %}</optgroup>{% endfor %}</select>
 <button class="btn small">{{ _('Switch persona') }}</button></form>

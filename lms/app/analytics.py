@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from . import grades, logic, policy
 from . import teams as teams_mod
+from .i18n import team_label
 from .ctx import course_id as cid
 from .models import Attempt, FormResponse, FormTemplate, Meeting, PeerForm, PeerResponse, Quiz, Submission, Task, TeamTask, now
 
@@ -798,7 +799,7 @@ def build(db: Session, params):
     n = len(class_students(db, f['team'] if 'team' in USES[view] else None))
     scope = [f'{n} active students (staff preview records left out)']
     if f['team'] and 'team' in USES[view]:
-        scope.append(f'team {f["team"]}')
+        scope.append(team_label(f['team']))
     v['scope'] = ' · '.join(scope)
     return {'scope': sc, 'scopes': SCOPES, 'view': v, 'views': views, 'f': f, 'opt': opt, 'query': query(view, f, scope=sc),
             'reset': query(view, {k: None for k in FILTER_KEYS}, scope=sc)}

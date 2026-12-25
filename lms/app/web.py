@@ -125,7 +125,7 @@ templates.env.globals.update(asset=asset, version=__version__, course_site=confi
                              type_labels=quizfmt.TYPE_LABELS, answer_text=quizfmt.answer_text, response_text=quizfmt.response_text,
                              owner_email=config.OWNER_ADMIN_EMAIL, units=_policy.units, unit=_policy.unit_label,
                              attempt_status=logic.attempt_status_text, may_void=logic.may_void,
-                             feature=_policy.feature)
+                             feature=_policy.feature, has_team_word=_i18n.has_team_word, team_label=_i18n.team_label)
 
 
 def render(request: Request, name, status_code=200, **ctx):

@@ -3,7 +3,7 @@
 <h1>Assignments</h1>
 {% if tasks %}<table class="stack"><thead><tr><th scope="col">Assignment</th><th scope="col" class="num">Week</th><th scope="col">For</th><th scope="col">Due</th><th scope="col" class="num">Submitted</th><th scope="col" class="num">To mark</th><th scope="col"><span class="sr-only">{{ _('Actions') }}</span></th></tr></thead><tbody>
 {% for t in tasks %}<tr><td data-label="Assignment"><a href="/teacher/task/{{ t.id }}">{{ t.title }}</a>{% if not t.active %} <span class="badge">closed</span>{% endif %}</td><td data-label="Week" class="num">{{ t.week or '–' }}</td>
-<td data-label="For">{% if t.target == 'all' %}everyone{% elif t.target == 'team' %}team {{ t.target_team }}{% else %}{{ t.target_user.full_name if t.target_user else '?' }}{% endif %}</td>
+<td data-label="For">{% if t.target == 'all' %}everyone{% elif t.target == 'team' %}{{ team_label(t.target_team) }}{% else %}{{ t.target_user.full_name if t.target_user else '?' }}{% endif %}</td>
 <td data-label="Due"><span class="nowrap">{{ t.due_at|dt if t.due_at else '–' }}</span></td><td data-label="Submitted" class="num">{{ counts.get(t.id, 0) }} / {{ expected[t.id] }}</td>
 <td data-label="To mark" class="num">{% if to_mark.get(t.id) %}<a href="/teacher/task/{{ t.id }}#marks" class="attn">{{ to_mark[t.id] }}</a>{% else %}0{% endif %}</td><td data-label=""><a href="/teacher/task/{{ t.id }}/submissions.zip">ZIP<span class="sr-only"> {{ _('of all submissions for') }} {{ t.title }}</span></a></td></tr>{% endfor %}
 </tbody></table>{% else %}<p class="muted">No assignments yet.</p>{% endif %}

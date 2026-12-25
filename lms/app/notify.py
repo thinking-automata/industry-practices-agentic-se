@@ -6,6 +6,7 @@ from datetime import timedelta
 
 from sqlalchemy import func, select
 
+from .i18n import team_label
 from .models import Course, CourseMember, Notice, NoticeRecipient, User, now
 
 CATEGORIES = [('announcement', 'Announcement'), ('deadline', 'Deadline reminder'), ('account', 'Account & access'),
@@ -65,7 +66,7 @@ def resolve(db, audience):
             if not team:
                 raise ValueError('choose a team')
             q = q.where(CourseMember.team == team)
-            desc = f'team {team} in {c.code}'
+            desc = f'{team_label(team)} in {c.code}'
         else:
             role = audience.get('course_role') or 'all'
             if role != 'all':

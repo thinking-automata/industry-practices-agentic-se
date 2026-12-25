@@ -76,7 +76,7 @@ def test_flash_and_dates_in_bangla(content, login):
     s = login('stu')
     s.post('/account/ui-language', {'lang': 'bn', 'next': '/messages'})
     r = s.post('/messages/new', {'body': 'প্রশ্ন'}, follow_redirects=True)
-    assert 'Teaching team-কে পাঠানো হয়েছে' in r.text
+    assert 'শিক্ষকদের কাছে পাঠানো হয়েছে' in r.text   # 2.14.1: Bangla words throughout
     assert re.search(r'\d{2} (জানু|ফেব্রু|মার্চ|এপ্রিল|মে|জুন|জুলাই|আগস্ট|সেপ্টে|অক্টো|নভে|ডিসে) \d{4}', r.text)
 
 

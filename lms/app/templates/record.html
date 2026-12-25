@@ -8,7 +8,7 @@
 {% for r in rows %}
 <div class="card">
 <h3><a href="/c/{{ r.course.id }}?to=student">{{ r.course.code }} · {{ r.course.title }}</a></h3>
-<p class="small muted">Student ID {{ r.student_id or '–' }}{% if r.team %} · team {{ r.team }}{% endif %}</p>
+<p class="small muted">Student ID {{ r.student_id or '–' }}{% if r.team %} · {{ team_label(r.team) }}{% endif %}</p>
 <p>{% if r.phase == 'past' %}Final grade: <b>{{ r.final }}%</b>{% else %}Grade so far: <b>{{ (r.to_date ~ '%') if r.to_date is not none else 'nothing released yet' }}</b>{% endif %}</p>
 {% if r.quizzes or r.tasks %}<table><tr><th>Work</th><th>Result</th></tr>
 {% for q in r.quizzes %}<tr><td>{{ q.title }}</td><td>{{ q.result }}</td></tr>{% endfor %}

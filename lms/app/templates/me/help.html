@@ -1,30 +1,31 @@
-{% extends 'base.html' %}{% set title = 'Help' %}
+{% extends 'base.html' %}{% set title = _('Help') %}
 {% block content %}
-<h1>Help</h1>
-<h2>Guided tours</h2>
-<p class="muted small">A short walk through your home page. It only points at things; it never changes your work.</p>
-<table><tr><th>Tour</th><th>Status</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
-{% for t, title, p in mine %}<tr><td>{{ title|capitalize }}</td>
-<td class="small">{% if not p %}not taken yet{% elif p.status == 'completed' %}finished {{ p.completed_at|dt }}{% elif p.status == 'skipped' %}skipped{% else %}paused at step {{ p.step + 1 }}{% endif %}</td>
-<td><form method="post" action="/tours/{{ t }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="reset"><button class="btn small">{{ 'Replay the tour' if p else 'Start the tour' }}</button></form></td></tr>{% endfor %}</table>
-<h2>Finding things</h2>
+{# 2.14.1: the help page follows the interface language (অ/EN) like the student pages #}
+<h1>{{ _('Help') }}</h1>
+<h2>{{ _('Guided tours') }}</h2>
+<p class="muted small">{{ _('A short walk through your home page. It only points at things; it never changes your work.') }}</p>
+<table><tr><th>{{ _('Tour') }}</th><th>{{ _('Status') }}</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
+{% for t, title, p in mine %}<tr><td>{{ _(title)|capitalize }}</td>
+<td class="small">{% if not p %}{{ _('not taken yet') }}{% elif p.status == 'completed' %}{{ _('finished') }} {{ p.completed_at|dt }}{% elif p.status == 'skipped' %}{{ _('skipped') }}{% else %}{{ _('paused at step') }} {{ p.step + 1 }}{% endif %}</td>
+<td><form method="post" action="/tours/{{ t }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="reset"><button class="btn small">{{ _('Replay the tour') if p else _('Start the tour') }}</button></form></td></tr>{% endfor %}</table>
+<h2>{{ _('Finding things') }}</h2>
 <ul>
-<li><b>Search</b> (top right, or Ctrl+K / Cmd+K): pages, activities and actions you are allowed to open.</li>
-<li><b>Notifications</b>: team invitations, answers and reminders. "Action required" lists only what still needs you.</li>
-<li><b>The tabs</b> are the same on a computer and a phone: a phone shows the first four at the bottom and the rest under <b>More</b>, in the same groups. Help is the first item of the phone More menu.</li>
-<li><b>অ/EN</b> (top bar) switches every page between English and বাংলা, also before you sign in.</li>
-<li><b>Light, Dark or System</b> (your initial, top right, then <b>Theme</b>) chooses the colours. System follows your device; the choice is kept in this browser.</li>
-{% if user.is_student %}<li><b>Home</b> shows your next activity and one To-do list; the <b>To do</b> tab lists every date from all your courses (overdue first; closed work as missed); <b>My progress</b> (More › My record) shows your own results, one view at a time.</li>
-<li><b>Team</b>: choose a free place, create a team or invite classmates. Invitations also arrive by email; opening the email never accepts anything by itself.</li>{% endif %}
-{% if user.is_grader %}<li><b>Marking</b>: an assignment's page has one marking form (marks pre-filled; "Save changed marks" saves only what you changed). Grading lists what waits, not marked and late first, and releases provisional TA marks in one step.</li>
-<li><b>Create forms</b> open from an "Add …" button under each list; course setup has section links and warns about unsaved changes.</li>
-<li><b>Analytics</b>: choose the scope first (Course, Individual student, Team, Assessment). Individual student lists everyone, with or without a team.</li>{% endif %}
-{% if user.has('admin') %}<li><b>Admin home</b>: the operational alerts link straight to where each one is fixed.</li>{% endif %}
+<li><b>{{ _('Search') }}</b> {{ _('(top right, or Ctrl+K / Cmd+K): pages, activities and actions you are allowed to open.') }}</li>
+<li><b>{{ _('Notifications') }}</b>{{ _(': team invitations, answers and reminders. "Action required" lists only what still needs you.') }}</li>
+<li><b>{{ _('The tabs') }}</b> {{ _('are the same on a computer and a phone: a phone shows the first four at the bottom and the rest under More, in the same groups. Help is the first item of the phone More menu.') }}</li>
+<li><b>{{ _('অ/EN') }}</b> {{ _('(top bar) switches every page between English and বাংলা, also before you sign in.') }}</li>
+<li><b>{{ _('Light, Dark or System') }}</b> {{ _('(your initial, top right, then Theme) chooses the colours. System follows your device; the choice is kept in this browser.') }}</li>
+{% if user.is_student %}<li><b>{{ _('Home') }}</b> {{ _('shows your next activity and one To-do list; the To do tab lists every date from all your courses (overdue first; closed work as missed); My progress (More › My record) shows your own results, one view at a time.') }}</li>
+<li><b>{{ _('Team') }}</b>{{ _(': choose a free place, create a team or invite classmates. Invitations also arrive by email; opening the email never accepts anything by itself.') }}</li>{% endif %}
+{% if user.is_grader %}<li><b>{{ _('Marking') }}</b>{{ _(': an assignment\'s page has one marking form (marks pre-filled; "Save changed marks" saves only what you changed). Grading lists what waits, not marked and late first, and releases provisional TA marks in one step.') }}</li>
+<li><b>{{ _('Create forms') }}</b> {{ _('open from an "Add …" button under each list; course setup has section links and warns about unsaved changes.') }}</li>
+<li><b>{{ _('Analytics') }}</b>{{ _(': choose the scope first (Course, Individual student, Team, Assessment). Individual student lists everyone, with or without a team.') }}</li>{% endif %}
+{% if user.has('admin') %}<li><b>{{ _('Admin home') }}</b>{{ _(': the operational alerts link straight to where each one is fixed.') }}</li>{% endif %}
 </ul>
-<h2 id="mfa">Two-step sign-in</h2>
-<p>A code from an authenticator app on your phone at each sign-in, after your password. Required for teachers and administrators, optional for everyone else: set it up under <a href="/account/mfa">My account › Two-step sign-in</a>.</p>
-<ul><li><b>Setting up:</b> install an authenticator app (Google Authenticator, Microsoft Authenticator, 2FAS or Aegis), scan the QR code, then type your password and the code. Save the ten recovery codes you are shown: they appear once.</li>
-<li><b>No phone with you:</b> type a recovery code instead of the code. Each works once; make new ones under My account.</li>
-<li><b>New phone or lost codes:</b> ask an administrator to reset your two-step sign-in, then set it up again.</li></ul>
-<p class="small">Something not working? {% if user.is_student and feature('discussions') %}Ask in <a href="/discussions">Discussions</a> or tell your teacher.{% else %}Contact the LMS administrator.{% endif %}</p>
+<h2 id="mfa">{{ _('Two-step sign-in') }}</h2>
+<p>{{ _('A code from an authenticator app on your phone at each sign-in, after your password. Required for teachers and administrators, optional for everyone else: set it up under') }} <a href="/account/mfa">{{ _('My account › Two-step sign-in') }}</a>.</p>
+<ul><li><b>{{ _('Setting up:') }}</b> {{ _('install an authenticator app (Google Authenticator, Microsoft Authenticator, 2FAS or Aegis), scan the QR code, then type your password and the code. Save the ten recovery codes you are shown: they appear once.') }}</li>
+<li><b>{{ _('No phone with you:') }}</b> {{ _('type a recovery code instead of the code. Each works once; make new ones under My account.') }}</li>
+<li><b>{{ _('New phone or lost codes:') }}</b> {{ _('ask an administrator to reset your two-step sign-in, then set it up again.') }}</li></ul>
+<p class="small">{{ _('Something not working?') }} {% if user.is_student and feature('discussions') %}{{ _('Ask in') }} <a href="/discussions">{{ _('Discussions') }}</a> {{ _('or tell your teacher.') }}{% else %}{{ _('Contact the LMS administrator.') }}{% endif %}</p>
 {% endblock %}

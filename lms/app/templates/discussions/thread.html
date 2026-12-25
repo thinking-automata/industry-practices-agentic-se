@@ -2,7 +2,7 @@
 {% block content %}
 <p class="small"><a href="/discussions">← Discussions</a></p>
 <h1>{{ t.title }}</h1>
-<p class="muted">{{ 'Question' if t.kind == 'question' else 'Discussion' }}{% if t.week %} · {{ unit(t.week) }}{% endif %}{% if t.team %} · team {{ t.team }} and teachers only{% endif %}
+<p class="muted">{{ 'Question' if t.kind == 'question' else 'Discussion' }}{% if t.week %} · {{ unit(t.week) }}{% endif %}{% if t.team %} · {{ team_label(t.team) }} and teachers only{% endif %}
 {% if t.kind == 'question' %} · {% if t.answered %}<span class="badge ok">Answered</span>{% else %}<span class="badge">Waiting for an answer</span>{% endif %}{% endif %}{% if t.locked %} · closed for replies{% endif %}{% if t.hidden %} · <b>hidden from students</b>{% endif %}</p>
 <div class="row threadacts">{% if t.kind == 'question' %}{% if not staff and t.author_id != user.id and not course.read_only %}<form class="inline" method="post" action="/discussions/{{ t.id }}/mark"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="same"><button class="samebtn{{ ' on' if my_same }}" aria-pressed="{{ 'true' if my_same else 'false' }}">+1 Same question{% if same %} · {{ same }}{% endif %}</button></form>{% elif same %}<span class="small muted">{{ same }} classmate{{ 's' if same != 1 }} with the same question</span>{% endif %}{% endif %}
 {% if not course.read_only %}<form class="inline" method="post" action="/discussions/{{ t.id }}/mark"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="follow"><button class="btn small secondary" aria-pressed="{{ 'true' if following else 'false' }}">{{ 'Following ✓' if following else 'Follow' }}</button></form>{% endif %}</div>
