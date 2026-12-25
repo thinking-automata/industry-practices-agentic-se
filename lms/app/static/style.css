@@ -225,16 +225,19 @@ fieldset.seats{border:1px solid var(--line);border-radius:var(--radius);padding:
 ol.steps{padding-left:0;list-style:none}ol.steps li{padding:8px 0;border-bottom:1px solid var(--line)}ol.steps .tick{display:inline-block;width:1.4em;font-weight:700;color:var(--muted)}ol.steps li.done .tick{color:var(--ok)}
 
 fieldset{min-width:0;max-width:100%}  /* a fieldset is min-content wide by default: wide tables inside it pushed phones sideways */
-/* sign-in pages: the map sketch sits behind the page; the card is a plain paper panel with a hairline border that always starts at
-   the same place (2.13.2: no glass, no fade-in, no looping border; 2.14.0: tokens only, so it follows the light and dark themes) */
+/* sign-in pages (login, sign-up, forgotten password, reset, two-step, verify). 2.14.3: ONE box. The pencil sketch of Bangladesh
+   is the page backdrop (the map on the left on wide screens); ONE vertical box on the right holds a compact sign-in form at the
+   top and, under it, the "Eight divisions" figures, which turn to the next division every 10 seconds and follow a click on the
+   map or a division button. The box is transparent (the page shows through) with
+   one hairline border: no second card, no glass, no shadow. */
 body.has-sketch{background:var(--bg);min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 canvas.sketch{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 body.has-sketch .grain{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:var(--grain-opacity);mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.32  0 0 0 0 0.35  0 0 0 .5 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
 body.has-sketch .brandbar,body.has-sketch main,body.has-sketch footer{position:relative;z-index:1}
 body.has-sketch .skip{z-index:2}
-body.has-sketch main.narrow{align-self:stretch;width:auto;max-width:none;margin:0;padding:var(--sp4) var(--sp3);border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--paper)}
-@media (min-width:600px){body.has-sketch main.narrow{align-self:flex-start;width:min(440px,calc(100% - 32px));margin:clamp(24px,10vh,96px) 0 var(--sp3) clamp(16px,4vw,56px);
-  padding:var(--sp4) 28px 22px;border:1px solid var(--line);border-radius:var(--radius-lg)}}
+body.has-sketch main.narrow{align-self:stretch;width:auto;max-width:none;margin:0;padding:var(--sp4) var(--sp3);border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+@media (min-width:600px){body.has-sketch main.narrow{align-self:flex-end;width:min(500px,calc(100% - 32px));margin:clamp(12px,3vh,32px) clamp(16px,4vw,56px) var(--sp3) 0;
+  padding:20px 24px 16px;border:1px solid var(--line);border-radius:var(--radius-lg)}}
 body.has-sketch main.narrow h1{margin-top:0}
 body.has-sketch .fl{position:relative;margin:14px 0 6px}
 body.has-sketch .fl input{display:block;width:100%;max-width:none;padding:21px 12px 7px;border:1px solid var(--line-strong);border-radius:var(--radius);
@@ -247,7 +250,7 @@ body.has-sketch form .btn{width:100%}
 body.has-sketch main .btn:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
 @media (prefers-reduced-motion:no-preference){body.has-sketch .fl label{transition:transform .18s ease,color .18s ease}
   body.has-sketch .fl input{transition:border-color .18s,box-shadow .18s}body.has-sketch main .btn{transition:background-color .15s ease}}
-body.has-sketch footer{align-self:flex-start;width:fit-content;max-width:calc(100% - 32px);margin:0 0 14px clamp(16px,4vw,56px);padding:var(--sp1) 12px;
+body.has-sketch footer{align-self:flex-end;width:fit-content;max-width:calc(100% - 32px);margin:0 clamp(16px,4vw,56px) 14px 0;padding:var(--sp1) 12px;
   border-radius:var(--radius-lg);background:var(--bg);color:var(--muted);font-size:var(--fs-xs)}
 body.has-sketch footer a{color:var(--accent)}
 @media (max-width:599px){body.has-sketch footer{margin:10px 16px 14px}}
@@ -302,29 +305,30 @@ kbd{font:var(--fs-xs)/1 -apple-system,"Segoe UI",Arial,sans-serif;border:1px sol
 .cpitem{padding:6px 8px;border-radius:var(--radius-sm)}.cpitem a{text-decoration:none;color:var(--fg)}.cpitem.on{background:var(--card);outline:2px solid var(--accent)}
 .cphint{margin:8px 0 0}
 @media (max-width:600px){nav{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}nav .who{display:flex;gap:10px;align-items:center}}
-/* 2.3.1: "Across the country" on the sign-in pages: two discs that come together, the eight divisions, census figures */
-.bdcard{position:fixed;z-index:2;box-sizing:border-box;padding:14px 16px 12px;border-radius:var(--radius-lg);background:var(--paper);border:1px solid var(--line);color:var(--fg)}
+/* the "Eight divisions" figures inside the one sign-in box, under the form (2.3.1; 2.14.3: no card of their own, no discs):
+   one tile per figure, three across (two on a narrow phone), the division buttons, and the source in small type */
+.bdcard{margin-top:var(--sp3);padding-top:var(--sp3);border-top:1px solid var(--line);color:var(--fg)}
 .bdcard[hidden]{display:none}
-.bdduo{display:flex;justify-content:center;height:58px;margin:-2px 0 6px}
-.bddisc{width:56px;height:56px;border-radius:50%;box-shadow:0 0 0 3px var(--fixed-white);opacity:.25}
-@media (prefers-reduced-motion:no-preference){.bddisc{transition:transform 1.4s cubic-bezier(.16,.84,.24,1),opacity 1.1s ease}}
-.bdflag{background:radial-gradient(circle at 45% 50%,var(--flag-red) 0 34%,transparent 35%) var(--flag-green);transform:translateX(-96px) scale(.85)}
-.bdlogo{background:var(--fixed-white) url(/static/orangebd-globe.png) center/78% no-repeat;transform:translateX(96px) scale(.85);margin-left:6px}
-.bdcard.meet .bdflag,.bdcard.meet .bdlogo{transform:none;opacity:1}
-.bdcard h2{margin:2px 0;font-size:var(--fs-lg);border:0;padding:0}
-.bdlead{margin:0 0 8px;font-size:var(--fs-xs);color:var(--muted)}
-.bdstats{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:0 0 10px}
-.bdstats dt{font-size:var(--fs-xs);color:var(--muted)}
-.bdstats dd{margin:0 0 2px;font-family:var(--serif);font-size:var(--fs-lg);color:var(--fg);font-variant-numeric:tabular-nums}
-.bdline{display:none;margin:0 0 8px;font-size:var(--fs-xs)}
+.bdcard h2{margin:0 0 4px;font-size:var(--fs-lg);border:0;padding:0}
+.bdlead{margin:0 0 10px;font-size:var(--fs-xs);color:var(--muted)}
+.bdstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;margin:0 0 10px}
+.bdstats>div{min-width:0}
+.bdstats dt{font-size:var(--fs-xs);color:var(--muted);line-height:1.3;overflow-wrap:anywhere}
+.bdstats dd{margin:2px 0 0;font-family:var(--serif);font-size:var(--fs-lg);color:var(--fg);font-variant-numeric:tabular-nums;line-height:1.25}
+@media (max-width:420px){.bdstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bdline{display:none}
 .bdbar{display:flex;flex-wrap:wrap;gap:5px}
 .bdbar button{font:inherit;font-size:var(--fs-xs);padding:3px 9px;border-radius:var(--radius-lg);border:1px solid var(--line);background:var(--paper);color:var(--accent);cursor:pointer}
 .bdbar button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .bdbar button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.bdsrc{margin:8px 0 0;font-size:var(--fs-xs);color:var(--muted)}
-.bdcard.compact{padding:10px 12px}.bdcard.compact .bdduo{height:36px;margin:0 0 2px}.bdcard.compact .bddisc{width:34px;height:34px}
-.bdcard.compact .bdstats,.bdcard.compact .bdlead{display:none}.bdcard.compact .bdline{display:block}.bdcard.compact h2{font-size:var(--fs-md)}
-@media (prefers-reduced-motion:reduce){.bddisc{transform:none!important;opacity:1}}
+.bdsrc{margin:10px 0 0;font-size:var(--fs-xs);color:var(--muted);line-height:1.45}
+.bdbar .bdauto{margin-left:auto;background:transparent;color:var(--muted);border-style:dashed}
+/* the login at the top of the box is compact (Jahidul: "small"): a smaller heading and tighter spacing; content unchanged */
+body.has-sketch main.narrow h1{font-size:var(--fs-xl);padding-bottom:6px;margin-bottom:10px}
+body.has-sketch main.narrow h1+p.muted{margin:0 0 4px}
+body.has-sketch .fl{margin:10px 0 4px}
+body.has-sketch main.narrow .small{margin:6px 0}
+body.has-sketch main.narrow .btn{padding:9px 22px}
 /* 2.4: demo environment */
 .demobar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:7px 24px;background:var(--chrome-bg);color:var(--chrome-strong);font-size:var(--fs-sm)}
 .demobar a,.demobar .linkbtn{color:var(--chrome-strong)}.demobar .linkbtn{background:transparent;border:0;text-decoration:underline;font-weight:600;cursor:pointer;padding:0}.demobar select{width:auto;max-width:220px;padding:3px 6px;margin:0}

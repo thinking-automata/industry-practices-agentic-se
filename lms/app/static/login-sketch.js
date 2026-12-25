@@ -1,8 +1,8 @@
 /* Sign-in backdrop: a live pencil sketch of Bangladesh (LMS 2.2.1).
    A pencil map with ward-like nodes linked into a graph whose links vibrate like plucked strings, ink drifting on a
    noise flow field, small packets travelling along the links, the eight divisions with their schools, colleges and universities, and things the pointer draws as it moves
-   (birds, butterflies, hilsa, rickshaws, boats, buses, elephants, bicycles, herons). A click drops a ripple; the sign-in
-   card leans gently toward the pointer. Still sketch under prefers-reduced-motion; paused while the tab is hidden;
+   (birds, butterflies, hilsa, rickshaws, boats, buses, elephants, bicycles, herons). A click drops a ripple (2.14.3: the sign-in
+   box no longer tilts; the division figures sit inside it). Still sketch under prefers-reduced-motion; paused while the tab is hidden;
    fewer nodes and particles on phones. Map: division outlines from geoBoundaries ADM1 (CC0 1.0). No network calls. */
 (() => {
   const cv = document.getElementById('sketch'), fx = document.getElementById('fx');
@@ -42,7 +42,7 @@
     ['Rangpur', 16934, 3071, 698, 1411, 937344 + 506624, 1], ['Sylhet', 8338, 940, 310, 412, 440865 + 276748, 5],
     ['Khulna', 12777, 2720, 593, 1171, 863545 + 517593, 5], ['Barishal', 9554, 1636, 362, 1159, 479004 + 282276, 3]];
   const NATION = { primary: 118607, secondary: 19211, colleges: 4936, madrasahs: 9296, students: 7439039 + 4587188, universities: 174, publicUni: 56 };
-  let sel = -1, hov = -1;
+  let sel = -1, hov = -1, auto = !still, hold = false, timer = 0;   // 2.14.3: the automatic turn through the divisions
   const divAt = (sx, sy) => { if (!mapOn) return -1; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); let r = -1;
     for (let i = 0; i < divs.length; i++) if (ctx.isPointInPath(divs[i], (sx - M.ox) / M.s, (sy - M.oy) / M.s)) { r = i; break; }
     ctx.restore(); return r; };
@@ -59,19 +59,18 @@
     // 2.2.2: the map goes where there is real free space and never under the form or the header: right of the card when at
     // least 180 px are free there, else below the card when 170 px are free there, else not at all (the ink and the
     // pointer drawings remain). Measured from the page itself, so it follows the card at every width.
-    const card = document.querySelector('main.narrow'), bar = document.querySelector('nav') || document.querySelector('.brandbar');
+    const card = document.querySelector('main.narrow'), bar = document.querySelector('.topbar') || document.querySelector('nav') || document.querySelector('.brandbar');   // 2.14.3: below the top bar
     const cr = card ? card.getBoundingClientRect() : { left: W / 2 - 260, right: W / 2 + 260, top: 120, bottom: H / 2 };
     const top = Math.max(16, bar ? bar.getBoundingClientRect().bottom + 12 : 16), gap = 28;
     const foot = document.querySelector('footer'), low = Math.max(cr.bottom, foot ? foot.getBoundingClientRect().bottom : 0);
-    const slot = placeCard(cr, top);
-    let right = W - cr.right - 2 * gap, mapBottom = H - 16;
-    if (slot && slot.slot === 'side') right -= slot.w + gap;              // the card has its own column at the bottom right
-    if (slot && slot.slot === 'under') mapBottom = slot.y - gap;          // the card sits under the map
+    // 2.14.3: one sign-in box (login, then the division figures) on the right; the map takes the wider free side, the left
+    const right = W - cr.right - 2 * gap, left = cr.left - 2 * gap, mapBottom = H - 16;
+    const room = Math.max(left, right), onLeft = left >= right;
     const below = H - low - gap - 16;
     mapOn = true;
-    if (right >= 180) {
-      M.s = Math.min((mapBottom - top) / BD.h, right / BD.w);
-      M.ox = cr.right + gap + (right - BD.w * M.s) / 2; M.oy = Math.max(top, (top + mapBottom - BD.h * M.s) / 2);
+    if (room >= 180) {
+      M.s = Math.min((mapBottom - top) / BD.h, room / BD.w);
+      M.ox = (onLeft ? gap : cr.right + gap) + (room - BD.w * M.s) / 2; M.oy = Math.max(top, (top + mapBottom - BD.h * M.s) / 2);
     } else if (below >= 170) {
       M.s = Math.min(below / BD.h, (W * 0.8) / BD.w);
       M.ox = (W - BD.w * M.s) / 2; M.oy = low + gap;
@@ -258,7 +257,7 @@
   addEventListener('pointermove', (e) => {
     mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true;
     const h = onUI(e.target) ? -1 : divAt(e.clientX, e.clientY);
-    if (h !== hov) { hov = h; document.body.style.cursor = h >= 0 && bdcard && !bdcard.hidden ? 'pointer' : ''; if (still) frame(); }
+    if (h !== hov) { hov = h; document.body.style.cursor = h >= 0 && bdcard ? 'pointer' : ''; if (still) frame(); }
     if (still) return;
     if (last) { const dx = e.clientX - last.x, dy = e.clientY - last.y; travelled += Math.hypot(dx, dy); if (travelled > 170) { travelled = 0; spawn(e.clientX, e.clientY, dx); } }
     last = { x: e.clientX, y: e.clientY };
@@ -267,7 +266,7 @@
   addEventListener('pointerdown', (e) => {
     if (onUI(e.target)) return;                                   // only clicks on the sketch itself
     const d = divAt(e.clientX, e.clientY);
-    if (d >= 0 && bdcard && !bdcard.hidden) show(d);
+    if (d >= 0 && bdcard) { show(d); restart(); }
     if (still) return;
     ripples.push({ x: e.clientX, y: e.clientY, r: 4 });
     for (let i = 0; i < 40; i++) parts.push({ x: e.clientX + (Math.random() - .5) * 30, y: e.clientY + (Math.random() - .5) * 30, c: 'rgba(' + NAVY + ',', life: 120 + Math.random() * 120 });
@@ -285,9 +284,10 @@
   const ROW = {prim: T('Primary-level institutions', 'প্রাথমিক স্তরের প্রতিষ্ঠান'), sec: T('Secondary schools', 'মাধ্যমিক বিদ্যালয়'), col: T('Colleges', 'কলেজ'),
                mad: T('Madrasahs', 'মাদ্রাসা'), stu: T('Secondary and college students', 'মাধ্যমিক ও কলেজের শিক্ষার্থী'), uni: T('Universities', 'বিশ্ববিদ্যালয়'),
                pu: T('Private universities (2022)', 'বেসরকারি বিশ্ববিদ্যালয় (2022)')};
-  function show(i) {
+  function show(i, quiet) {
     if (!bdcard) return;
     sel = i;
+    bdcard.querySelector('.bdlead').setAttribute('aria-live', quiet ? 'off' : 'polite');   // automatic turns are not announced
     const lead = bdcard.querySelector('.bdlead'), stats = bdcard.querySelector('.bdstats'), line = bdcard.querySelector('.bdline'), h = bdcard.querySelector('h2');
     let rows;
     if (i < 0) {
@@ -310,58 +310,33 @@
                            dname(name) + ': প্রাথমিক ' + fmtN(prim) + ' · মাধ্যমিক ' + fmtN(sec) + ' · কলেজ ' + fmtN(col) + ' · বেসরকারি বিশ্ববিদ্যালয় ' + pu);
     }
     stats.innerHTML = '';
-    rows.forEach(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; stats.append(dt, dd); });
+    rows.forEach(([k, v]) => { const w = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; w.append(dt, dd); stats.append(w); });   // 2.14.3: one tile per figure
     bdcard.querySelectorAll('.bdbar button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.i === i)));
-    if (sel !== -2 && !bdcard.hidden && bdcard.classList.contains('meet')) meet(60);
     if (still) frame();
   }
   if (bdcard) {
     const bar = bdcard.querySelector('.bdbar');
     [[-1, T('Whole country', 'সারা দেশ')]].concat(DIVS.map((d, i) => [i, dname(d[0])])).forEach(([i, name]) => {
       const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; b.textContent = name;
-      b.addEventListener('click', () => show(i)); bar.appendChild(b);
+      b.addEventListener('click', () => { show(i); restart(); }); bar.appendChild(b);
     });
-    show(-1);
+    // 2.14.3: the figures move on to the next division every 10 seconds by themselves (a click still works and restarts the
+    // count). WCAG 2.2.2: a Pause button stops it; it also holds while the pointer or keyboard focus is in the box, and it starts
+    // paused under reduced motion.
+    const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'bdauto';
+    const label = () => { toggle.textContent = auto ? T('Pause', 'থামান') : T('Play', 'চালু করুন'); toggle.setAttribute('aria-pressed', String(!auto));
+      toggle.setAttribute('aria-label', auto ? T('Pause the automatic change of division', 'বিভাগ নিজে নিজে বদলানো থামান') : T('Change the division automatically every 10 seconds', 'প্রতি 10 সেকেন্ডে বিভাগ নিজে নিজে বদলান')); };
+    toggle.addEventListener('click', () => { auto = !auto; label(); restart(); });
+    bar.appendChild(toggle); label();
+    ['pointerenter', 'focusin'].forEach((ev) => bdcard.addEventListener(ev, () => { hold = true; }));
+    bdcard.addEventListener('pointerleave', () => { hold = bdcard.contains(document.activeElement); });
+    bdcard.addEventListener('focusout', (e) => { hold = bdcard.contains(e.relatedTarget) || bdcard.matches(':hover'); });
+    show(-1, true);
+    bdcard.hidden = false;
+    restart();
   }
-  function placeCard(cr, top) {
-    // never at the top of the page: bottom right, in its own column beside the map, or under the map; else it waits (phones)
-    if (!bdcard) return null;
-    bdcard.hidden = true; bdcard.classList.remove('compact', 'meet');
-    if (W < 900) return null;
-    const gap = 28, cw = Math.min(340, W - 32), region = W - cr.right - 2 * gap;
-    const fits = (compact) => {
-      bdcard.classList.toggle('compact', compact); bdcard.hidden = false; bdcard.style.width = cw + 'px';
-      const ch = bdcard.offsetHeight, y = H - ch - 40;
-      if (y < top) return null;
-      if (region - cw - gap >= 260) return { x: W - cw - 24, y, w: cw, h: ch, slot: 'side' };
-      if (region >= cw && y - gap - top >= 230) return { x: W - cw - 24, y, w: cw, h: ch, slot: 'under' };
-      return null;
-    };
-    const at = fits(false) || fits(true);
-    if (!at) { bdcard.hidden = true; return null; }
-    bdcard.style.left = at.x + 'px'; bdcard.style.top = at.y + 'px';
-    meet(700);
-    return at;
-  }
-  function meet(delay) {
-    // the Bangladesh disc and the Orangebd globe start apart and slide together (instantly under reduced motion)
-    if (!bdcard) return;
-    bdcard.classList.remove('meet');
-    void bdcard.offsetWidth;
-    setTimeout(() => bdcard.classList.add('meet'), still ? 0 : delay);
-  }
+  function restart() { clearInterval(timer); if (auto && bdcard) timer = setInterval(turn, 10000); }
+  function turn() { if (hold || document.hidden) return; show(sel >= DIVS.length - 1 ? -1 : sel + 1, true); }
   seed();
   if (still) { for (let i = 0; i < 200; i++) frame(); mouse.on = false; } else start();
-  // the sign-in card leans a little toward the pointer (never while you are typing in it)
-  const card = document.querySelector('main.narrow');
-  if (!still && card && !small) {
-    addEventListener('pointermove', (e) => {
-      if (card.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') { card.style.transform = ''; return; }
-      const r = card.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      const rx = Math.max(-1, Math.min(1, (e.clientY - cy) / (innerHeight / 2))), ry = Math.max(-1, Math.min(1, (e.clientX - cx) / (innerWidth / 2)));
-      card.style.transform = 'perspective(1100px) rotateX(' + (-rx * 4) + 'deg) rotateY(' + (ry * 5) + 'deg)';
-    });
-    card.addEventListener('focusin', () => { card.style.transform = ''; });
-    document.addEventListener('pointerleave', () => { card.style.transform = ''; });
-  }
 })();

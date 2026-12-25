@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% set title = _('Log in') %}
 {% block mainclass %}narrow{% endblock %}
 {% block bodyclass %} class="has-sketch"{% endblock %}
-{% block backdrop %}{% include '_sketch.html' %}{% endblock %}
+{% set signin_card = true %}
 {% block footer %}{% include '_signin_footer.html' %}{% endblock %}
 {% block content %}
 <h1>{{ _('Log in') }}</h1>

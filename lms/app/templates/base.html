@@ -4,7 +4,7 @@
 <meta name="color-scheme" content="light dark"><script src="{{ asset('theme.js') }}"></script>
 <link rel="icon" href="{{ asset('orangebd-logo.png') }}"><link rel="stylesheet" href="{{ asset('style.css') }}"></head><body{% block bodyclass %}{% endblock %}>
 <a class="skip" href="#main">{{ _('Skip to the page content') }}</a>
-{% block backdrop %}{% endblock %}
+{% block backdrop %}{% if signin_card %}{% include '_sketch.html' %}{% endif %}{% endblock %}
 {% set path = request.url.path %}
 {% set signed_in = user and not user.must_change_password %}
 {# 2.13.0 (staff F1): on shared pages (/courses, /account, /help…) keep the portal you came from; an admin who came from Admin keeps
@@ -109,6 +109,8 @@
 <main id="main" class="{% block mainclass %}{% endblock %}">
 {% for kind, text in flashes %}<div role="{{ 'alert' if kind == 'error' else 'status' }}" class="flash {{ kind }}">{{ text }}</div>{% endfor %}
 {% block content %}{% endblock %}
+{# 2.14.3: the sign-in pages are one box: the form, then the "Eight divisions" figures; the map sketch is the page backdrop #}
+{% if signin_card %}{% include '_divisions.html' %}{% endif %}
 </main>
 {% if tour %}<script type="application/json" id="tour-data">{{ tour|tojson }}</script><script src="{{ asset('tour.js') }}" defer></script>{% endif %}
 {% if user and not user.must_change_password %}<script src="{{ asset('search.js') }}" defer></script>{% endif %}

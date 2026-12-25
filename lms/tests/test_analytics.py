@@ -205,7 +205,7 @@ def test_filters_persist_reset_and_csv_link(klass, login):
     assert 'href="/teacher/analysis?view=support&amp;scope=course">Reset filters' in page
     assert kpis(page)['Students who may need help'] == '2 of 2'                    # team Alpha, never logged in
     css = t.get('/static/style.css').text.split('/* analytics 2.2 */')[1]
-    assert 'prefers-reduced-motion:reduce' in css and 'an-grow' in css
+    assert 'prefers-reduced-motion:no-preference' in css and 'an-grow' in css   # 2.14.0: motion only when allowed
 
 
 def test_another_course_never_appears(klass, login):

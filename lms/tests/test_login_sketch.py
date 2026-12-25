@@ -59,12 +59,13 @@ def test_signin_panel_footer_and_flush_banner(client, path):
         assert 'placeholder=" "' in m.group(1) and f'id="{m.group(2)}"' in m.group(1)
 
 
-def test_signin_css_lower_left_calm_card():
-    # 2.13.2 made the card calm (no glass, no fade-in, no looping border); 2.14.0 moved it onto the tokens (light and dark)
-    assert '@media (min-width:600px){body.has-sketch main.narrow{align-self:flex-start' in CSS               # lower left on wide screens
+def test_signin_css_one_box_on_the_right():
+    # 2.13.2 made the card calm (no glass, no fade-in, no looping border); 2.14.0 moved it onto the tokens (light and dark);
+    # 2.14.3: ONE box on the right (login, then the division figures), the map on the left
+    assert '@media (min-width:600px){body.has-sketch main.narrow{align-self:flex-end' in CSS
     assert 'backdrop-filter' not in CSS and '@keyframes signin-in' not in CSS and 'signin-edge' not in CSS
     assert 'body.has-sketch .skip{position:relative' not in CSS        # the skip link no longer pushes the banner down
-    start = CSS.index('/* sign-in pages: the map sketch')
+    start = CSS.index('/* sign-in pages (login, sign-up')
     sign = CSS[start:CSS.find('\n/* 2.', start + 10)]
     assert re.findall(r'#[0-9a-fA-F]{3,6}\b|rgba?\(', sign) == []      # tokens only: no orange or rust can sneak in
 
@@ -86,3 +87,17 @@ def test_country_card_markup(client, path):
     html = client.get(path).text
     assert 'id="bdcard"' in html and 'Across the country' not in html and 'aria-live="polite"' in html   # 2.13.2 (F21): no eyebrow
     assert 'Bangladesh Education Statistics 2025' in html and 'UGC Annual Report 2022' in html and 'Signing in from Dhaka' not in html
+
+
+def test_one_sign_in_box_with_the_division_figures_turning_by_themselves(content):
+    """2.14.3 (Jahidul): the sign-in form sits at the top of the "Eight divisions" box, one vertical box; the figures move to the
+    next division every 10 seconds, a click still works, and a Pause button stops it (WCAG 2.2.2)."""
+    from conftest import Client
+    html = Client().get('/login').text
+    main = html.split('<main', 1)[1].split('</main>', 1)[0]
+    assert main.index('action="/login"') < main.index('id="bdcard"')                 # the login first, then the figures, one box
+    assert 'class="bdduo"' not in html and '<aside class="bdcard"' not in html       # no discs, no floating second card
+    assert html.index('id="sketch"') < html.index('<main')                            # the map sketch is the page backdrop
+    assert 'setInterval(turn, 10000)' in JS and "T('Pause', 'থামান')" in JS and "aria-live', quiet ? 'off' : 'polite'" in JS
+    assert 'auto = !still' in JS                                                      # reduced motion: starts paused
+    assert 'placeCard' not in JS and 'perspective(' not in JS                         # no floating card, no tilting box

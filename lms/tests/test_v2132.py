@@ -100,4 +100,4 @@ def test_calmer_sign_in_pages():
     c = Client()
     html = c.get('/login').text
     assert 'Signing in from' not in html and 'bdkicker' not in html
-    assert 'signin-in' not in CSS and 'margin:clamp(24px,10vh,96px) 0 var(--sp3) clamp(16px,4vw,56px)' in CSS   # 2.14.0: the same calm card, on tokens
+    assert '@keyframes signin-in' not in CSS and 'align-self:flex-end;width:min(500px' in CSS   # 2.14.3: one calm box on the right
