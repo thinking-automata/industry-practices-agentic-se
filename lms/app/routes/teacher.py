@@ -559,7 +559,13 @@ def quiz_page(qid: int, request: Request, user=Depends(require_staff), db: Sessi
         db.commit()
     atts = list(db.scalars(select(Attempt).where(Attempt.quiz_id == q.id).order_by(Attempt.user_id, Attempt.number)))
     grants = list(db.execute(select(AttemptGrant, User).join(User, User.id == AttemptGrant.user_id).where(AttemptGrant.quiz_id == q.id)).all())
+    from ..models import QuizAccommodation                 # 2.17.0: accommodations, make-ups
+    accs = list(db.scalars(select(QuizAccommodation).where(QuizAccommodation.quiz_id == q.id).order_by(QuizAccommodation.granted_at)))
+    makeups = list(db.scalars(select(Quiz).where(Quiz.replaces_id == q.id).order_by(Quiz.id)))
+    for_names = {u.id: u.full_name for u in db.scalars(select(User).where(User.id.in_(q.audience or [-1])))} if q.audience else {}
     return render(request, 'teacher/quiz.html', user=user, q=q, state=logic.quiz_state(q), stats=logic.quiz_stats(db, q), atts=atts,
+                  accs=accs, acc_by={a.user_id: a for a in accs}, makeups=makeups, for_names=for_names,
+                  original=db.get(Quiz, q.replaces_id) if q.replaces_id else None,
                   grants=grants, questions=q.content['questions'], qtype=quizfmt.qtype, points=quizfmt.points, ai_ok=policy.ai_on(),
                   has_open=any(quizfmt.qtype(x) == 'open' for x in q.content['questions']), ai_batch=_batch.latest(db, f'quiz:{q.id}'))
 

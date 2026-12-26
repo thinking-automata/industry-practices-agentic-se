@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% set title = 'Make-up: ' ~ q.title %}
+{% block content %}
+<p class="small"><a href="/teacher/quiz/{{ q.id }}">← {{ q.title }}</a></p>
+<h1>A make-up for chosen students</h1>
+<p class="muted">A copy of "{{ q.title }}" that only the students you choose see. For them it counts in place of the original, never both. It starts locked: check its questions, set its window, then unlock it.</p>
+<form method="post" action="/teacher/quiz/{{ q.id }}/makeup" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="mt">Title</label><input id="mt" name="title" value="{{ q.title }} (make-up)" maxlength="300">
+<fieldset><legend>Students</legend><p class="small muted">Students who have not handed in the original are marked.</p>
+<div class="checkgrid">{% for u in studs %}<label class="plain"><input type="checkbox" name="students" value="{{ u.id }}"{% if u.id in chosen %} checked{% endif %}> {{ u.full_name }}{% if u.id not in took %} <span class="badge">no attempt</span>{% endif %}</label>{% endfor %}</div></fieldset>
+<fieldset><legend>Questions</legend>
+<label class="plain"><input type="radio" name="mode" value="copy"{% if mode != 'bank' %} checked{% endif %}> The same {{ n }} questions, to change in the editor</label><br>
+<label class="plain"><input type="radio" name="mode" value="bank"{% if mode == 'bank' %} checked{% endif %}> A different set drawn from the course's other questions</label>
+<div class="row-form"><label for="mn">How many</label><input id="mn" type="number" name="n" min="1" max="50" value="{{ n or 5 }}" class="input-narrow">
+<label for="mco">Course outcome (optional)</label><select id="mco" name="co"><option value="">any</option>{% for c in cos %}<option>{{ c }}</option>{% endfor %}</select>
+<label for="mtp">Topic contains (optional)</label><input id="mtp" name="topic" maxlength="60" class="input-narrow"></div></fieldset>
+<div class="row-form"><label for="mo">Opens (optional)</label><input id="mo" type="datetime-local" name="opens_at">
+<label for="mc">Closes (optional)</label><input id="mc" type="datetime-local" name="closes_at"></div>
+<p><button class="btn">Create the make-up</button></p></form>
+{% endblock %}

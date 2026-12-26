@@ -11,7 +11,7 @@ from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import func, select
 
-from . import checkins as CK, i18n, policy
+from . import checkins as CK, i18n, logic, policy
 from .i18n import gettext as _t
 from .models import Attempt, CheckIn, CourseMember, Quiz, Submission, Task, User, now
 from .web import tz
@@ -139,7 +139,7 @@ def student(db, user, course, today=None):
                     st = 'done' if RS.mark_key(r) in done else 'due'
                     p['points'].append({'text': r.title, 'url': f'/student/week/{r.week}', 'state': st, 'label': _t(st), 'when': _t('required')})
     for q in db.scalars(select(Quiz).where(Quiz.course_id == course.id, Quiz.present.is_(True))):
-        if 1 <= q.week <= n and policy.week_open(q.week):
+        if 1 <= q.week <= n and policy.week_open(q.week) and logic.quiz_for(q, user.id, db):     # 2.17.0: make-ups only for theirs
             data['phases'][q.week - 1]['tags'].append(q.title)
     for p in data['phases']:
         if p['week'] and policy.week_open(p['week']):

@@ -28,6 +28,7 @@
     {% set resume = attempts|selectattr('status', 'equalto', 'in_progress')|list %}
     {% if resume or used < allowed %}
     <div class="card">
+      {% if not resume and start_minutes is not none %}<p class="note">{{ _('You will have') }} <b>{{ start_minutes }} {{ _('minutes') }}</b>{% if window_end and (quiz.fixed_window or not quiz.content.time_limit_minutes or start_minutes < quiz.content.time_limit_minutes) %}{{ _('; the quiz closes at') }} <b>{{ window_end|dt }}</b>{% endif %}. {{ _('The time starts when you press Start; at the end your saved answers are submitted.') }}</p>{% endif %}
       {% if not resume %}<p>{{ _('You have') }} <b>{{ allowed - used }}</b> {{ _('attempt') }}{{ en_s(allowed - used > 1) }} {{ _('left. Starting an attempt uses it, even if you do not submit.') }}</p>{% endif %}
       <form method="post" action="/student/quiz/{{ quiz.id }}/start"><input type="hidden" name="csrf" value="{{ csrf }}">
       <button class="btn">{{ _('Continue my attempt') if resume else _('Start the quiz') }}</button></form>

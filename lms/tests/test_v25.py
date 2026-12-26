@@ -258,6 +258,7 @@ def test_no_ai_during_an_active_graded_quiz(db, demo, login, net):
     a, alex = as_alex(login, db)
     connect(a)
     q = db.query(Quiz).filter(Quiz.course_id == alex.course_ids()[0] if hasattr(alex, 'course_ids') else True, Quiz.kind == 'graded').first()
+    q.closes_at = None                  # 2.17.0: an attempt on a quiz that has closed is over (finalised), so the quiz must be open
     at = Attempt(quiz_id=q.id, user_id=alex.id, number=9, status='in_progress', snapshot={'questions': [], 'time_limit_minutes': 30}, seed=1)
     db.add(at)
     db.commit()

@@ -28,6 +28,14 @@
 <section><h2>Recording journeys</h2><p class="small muted">Each journey follows one person from a blank start. Pages open as that person; a small overlay in the bottom-left corner shows the step with Back and Next, and can be folded away while you record.</p>
 <div class="personas">{% for jk, (jtitle, jsteps) in journeys.items() %}<form method="post" action="/demo/guide/{{ jk }}/1"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="persona"><b>{{ jtitle }}</b><span class="small muted">{{ jsteps|length }} steps · starts with {{ jsteps[0][2]|lower }}</span></button></form>{% endfor %}</div></section>
 
+<section class="card" id="exam"><h2>Timed quizzes and a central exam (2.17)</h2>
+<p class="small">Adds "Week 6 central exam" to {{ st.course.code }}: open now for 50 minutes as a central exam (fixed window), each attempt draws 5 of 10 questions, and 3 students have already finished. Press it again just before recording; it is rebuilt each time.</p>
+<ol class="small"><li><b>Late starter:</b> as Ava, open the exam: "You will have N minutes; the quiz closes at …". Start: the countdown ends at the close, then the saved answers are submitted.</li>
+<li><b>More time:</b> as the coordinator, open the exam, More time for one student: Liam, +15 minutes, a reason. The integrity advisor shows "3 students have already finished" and the three choices.</li>
+<li><b>Different set:</b> choose "Make a different set from the question bank": a make-up only Liam sees, counted in place of the exam for him.</li>
+<li><b>Missed it:</b> Make a make-up for Sofia with a set drawn by course outcome.</li></ol>
+<form method="post" action="/admin/demo/exam"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small">Open the central exam now</button></form></section>
+
 <section class="grid two">
 <div class="card"><h2>Semester stage</h2>
 <form method="post" action="/admin/demo/build"><input type="hidden" name="csrf" value="{{ csrf }}">

@@ -5,7 +5,7 @@
 Drafts are never published automatically: download the JSON, correct it, and add it to the private assessments repo as a practice set.</p>
 {% if not ai_ok %}<p class="flash error">The local AI is not configured on this server.</p>{% endif %}
 <form method="post" action="/teacher/ai/questions" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
-<label for="qw">Week</label><select id="qw" name="week">{% for w in units() %}<option value="{{ w }}">{{ unit(w) }}</option>{% endfor %}</select>
+<label for="qw">Week</label><select id="qw" name="week">{% for w in units() %}<option value="{{ w }}"{% if week == w %} selected{% endif %}>{{ unit(w) }}</option>{% endfor %}</select>
 <label for="qn">How many questions (1–10)</label><input type="number" id="qn" name="n" value="5" min="1" max="10">
 <fieldset><legend>Question types</legend>{% for t in types %}<label class="plain"><input type="checkbox" name="types" value="{{ t }}" {{ 'checked' if t in ('single', 'true_false', 'short_answer') }}> {{ type_labels[t] }}</label><br>{% endfor %}</fieldset>
 <label for="qm">Material (optional: leave empty to use the week's pages)</label><textarea id="qm" name="material"></textarea>

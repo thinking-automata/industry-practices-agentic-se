@@ -47,6 +47,30 @@ Before release, students see only "Submitted, awaiting release".</p>
 {% if q.results_released or q.release_at %}<form method="post" action="/teacher/quiz/{{ q.id }}/withdraw"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small danger">Withdraw release</button></form>{% endif %}
 {% endif %}</div>{% endif %}
 
+<div class="card" id="exam"><h3>Exam time</h3>
+<form method="post" action="/teacher/quiz/{{ q.id }}/exam"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label class="plain"><input type="checkbox" name="fixed_window" value="1" {{ 'checked' if q.fixed_window }}> Central exam (fixed window): every attempt ends when the quiz closes{% if q.closes_at %} ({{ q.closes_at|dt }}){% endif %}; a student who starts late gets only the time left</label>
+<p class="small muted">{% if q.content.time_limit_minutes %}Time limit {{ q.content.time_limit_minutes }} minutes from each student's start{% else %}No time limit set (set it in the quiz editor){% endif %}. Any quiz with a closing time now submits a started attempt from its saved answers when it closes{{ '' if q.fixed_window else ' (after a 5-minute grace)' }}.</p>
+<label for="f_pool">Random questions per student (optional)</label><input id="f_pool" type="number" name="pool_size" min="1" max="{{ questions|length }}" value="{{ q.pool_size or '' }}" class="input-narrow"> <span class="small muted">of {{ questions|length }}: each graded attempt draws its own set</span>
+<p><button class="btn small">Save exam settings</button></p></form></div>
+
+<div class="card" id="accommodations"><h3>More time for one student</h3>
+<p class="small muted">Extra minutes and/or a personal window end, with the reason. Separate from extra attempts. If classmates have already finished, you are shown how many first.</p>
+<form method="post" action="/teacher/quiz/{{ q.id }}/accommodation"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="ac_s">Username or student ID</label><input id="ac_s" type="text" name="student" required>
+<div class="row-form"><label for="ac_m">Extra minutes</label><input id="ac_m" type="number" name="extra_minutes" min="0" max="600" value="0" class="input-narrow">
+<label for="ac_u">Personal window until (optional)</label><input id="ac_u" type="datetime-local" name="until"></div>
+<label for="ac_r">Reason (kept with it)</label><input id="ac_r" type="text" name="reason" required minlength="5" maxlength="500" placeholder="e.g. illness certificate; exam clash">
+<p><button class="btn small">Give more time</button></p></form>
+{% for a in accs %}<div class="small">{{ a.user.full_name }}: {% if a.extra_minutes %}+{{ a.extra_minutes }} min{% endif %}{% if a.extra_minutes and a.until %}, {% endif %}{% if a.until %}until {{ a.until|dt }}{% endif %} · {{ a.reason }}{% if a.advice %} · advice: {{ {'bank': 'different set', 'ai': 'AI drafts', 'same': 'same questions'}[a.advice] }}{% endif %}
+<form class="inline" method="post" action="/teacher/quiz/{{ q.id }}/accommodation"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="student" value="{{ a.user.student_id or a.user.username }}"><input type="hidden" name="remove" value="1"><button class="linkbtn danger">Remove<span class="sr-only"> for {{ a.user.full_name }}</span></button></form></div>{% endfor %}
+</div>
+
+<div class="card" id="makeup"><h3>Make-up for chosen students</h3>
+<p class="small muted">A different question set for students who missed the quiz (or who get time after others finished). Only they see it; it counts in place of this quiz for them.</p>
+{% for m in makeups %}<div class="small"><a href="/teacher/quiz/{{ m.id }}">{{ m.title }}</a> · {{ (m.audience or [])|length }} student{{ 's' if (m.audience or [])|length != 1 }}{% if m.locked %} · locked{% endif %}</div>{% endfor %}
+<p><a class="btn small secondary" href="/teacher/quiz/{{ q.id }}/makeup">Make a make-up</a></p></div>
+
 <div class="card"><h3>Extra attempt for one student</h3>
 <form method="post" action="/teacher/quiz/{{ q.id }}/grant"><input type="hidden" name="csrf" value="{{ csrf }}">
 <label for="f_student">Username or student ID</label><input id="f_student" type="text" name="student" required>
@@ -72,12 +96,14 @@ Before release, students see only "Submitted, awaiting release".</p>
 </div>
 </div>
 
+{% if original %}<p class="note">Make-up for <a href="/teacher/quiz/{{ original.id }}">{{ original.title }}</a>, only for: {{ for_names.values()|join(', ') }}. For them it counts in place of the original.</p>{% endif %}
 <h2>Attempts</h2>
 <p class="row msgrow"><a class="btn small secondary" href="/teacher/message?group=quiz:{{ q.id }}:missing">Message students with no attempt</a> <a class="btn small secondary" href="/teacher/message?group=quiz:{{ q.id }}:below:50">… below 50%</a></p>
-{% if atts %}<table><tr><th>Student</th><th>Attempt</th><th>Status</th><th>Score</th><th>Submitted</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
+{% if atts %}<table><tr><th>Student</th><th>Attempt</th><th>Status</th><th>Score</th><th>Submitted</th><th>Time</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for a in atts %}<tr><td><a href="/teacher/student/{{ a.user.id }}">{{ a.user.student_id or a.user.username }}</a> {{ a.user.full_name }}</td><td>{{ a.number }}</td>
 <td>{% if a.status == 'voided' %}<span class="badge voided">Voided</span>{% else %}{{ attempt_status(a) }}{% endif %}{% if a.over_time %} <span class="badge late">over time</span>{% endif %}{% if a.needs_grading %} <span class="badge">to mark</span>{% endif %}</td>
-<td>{% if a.status == 'submitted' %}{{ a.score|num }} / {{ a.max_score|num }} ({{ a.percent }}%){% endif %}</td><td>{{ a.submitted_at|dt }}</td><td><a href="/teacher/attempt/{{ a.id }}">Open script</a>{% if a.status != 'voided' and may_void(user) %} · <a href="/teacher/attempt/{{ a.id }}?void=1#void">Void…</a>{% endif %}</td></tr>{% endfor %}
+<td>{% if a.status == 'submitted' %}{{ a.score|num }} / {{ a.max_score|num }} ({{ a.percent }}%){% endif %}</td><td>{{ a.submitted_at|dt }}{% if a.auto_submitted %} <span class="badge">auto-submitted</span>{% endif %}</td>
+<td class="small">{% set ac = acc_by.get(a.user_id) %}{% if ac %}{% if ac.extra_minutes %}+{{ ac.extra_minutes }} min {% endif %}{% if ac.until %}until {{ ac.until|dt }}{% endif %}<br><span class="muted">{{ ac.reason }}</span>{% else %}–{% endif %}</td><td><a href="/teacher/attempt/{{ a.id }}">Open script</a>{% if a.status != 'voided' and may_void(user) %} · <a href="/teacher/attempt/{{ a.id }}?void=1#void">Void…</a>{% endif %}</td></tr>{% endfor %}
 </table>{% else %}<p class="muted">No attempts yet.</p>{% endif %}
 
 <h2>Questions and answer key</h2>

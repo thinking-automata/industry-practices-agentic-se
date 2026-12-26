@@ -19,11 +19,14 @@ from ..i18n import gettext as _t, has_team_word  # noqa: E402  2.12.6 (Q-5); 2.1
 router = APIRouter(prefix='/student', dependencies=[Depends(csrf_protect)])
 
 
-def week_quizzes(db, week=None):
+def week_quizzes(db, week=None, user=None):
     q = select(Quiz).where(Quiz.course_id == cid(), Quiz.present.is_(True))
     if week:
         q = q.where(Quiz.week == week)
-    return [x for x in db.scalars(q.order_by(Quiz.week, Quiz.kind, Quiz.set_no)) if policy.week_open(x.week)]
+    out = [x for x in db.scalars(q.order_by(Quiz.week, Quiz.kind, Quiz.set_no)) if policy.week_open(x.week)]
+    if user is not None:                                   # 2.17.0: a make-up only for its students; the quiz it replaces not for them
+        out = [x for x in out if logic.quiz_for(x, user.id, db)]
+    return out
 
 
 def visible_tasks(db, user):
@@ -33,7 +36,7 @@ def visible_tasks(db, user):
 @router.get('')
 def dashboard(request: Request, user=Depends(require_student), db: Session = Depends(get_db)):
     prog = logic.progress(db, [user], for_student=True)[user.id]
-    quizzes = week_quizzes(db)
+    quizzes = week_quizzes(db, user=user)
     open_quizzes = [q for q in quizzes if logic.quiz_state(q) == 'open']
     weeks_with_content = sorted({q.week for q in quizzes} | {w for w, c in prog.items() if c['tasks']})
     t = now()
@@ -229,7 +232,7 @@ def _next_activity(overdue, invites, needs_team, team_deadline, quiz_todo, forms
 def week_page(week: int, request: Request, user=Depends(require_student), db: Session = Depends(get_db)):
     if not 1 <= week <= policy.n_units() or not policy.week_open(week):
         raise HTTPException(404)
-    quizzes = week_quizzes(db, week)
+    quizzes = week_quizzes(db, week, user=user)
     rows = []
     for q in quizzes:
         atts = logic.attempts_of(db, q, user, include_void=True)          # voided ones are shown, marked "Voided"
@@ -347,17 +350,17 @@ def week_mark(week: int, request: Request, key: str = Form(''), undo: str = Form
     return RedirectResponse(f'/student/week/{week}', status_code=303)
 
 
-def get_quiz(db, quiz_id):
+def get_quiz(db, quiz_id, user=None):
     quiz = scoped(db, Quiz, quiz_id, 'student')
-    if not quiz or not quiz.present or not policy.week_open(quiz.week):
+    if not quiz or not quiz.present or not policy.week_open(quiz.week) or (user is not None and not logic.quiz_for(quiz, user.id, db)):
         raise HTTPException(404)
     return quiz
 
 
 @router.get('/quiz/{quiz_id}')
 def quiz_page(quiz_id: int, request: Request, user=Depends(require_student), db: Session = Depends(get_db)):
-    quiz = get_quiz(db, quiz_id)
-    state = logic.quiz_state(quiz)
+    quiz = get_quiz(db, quiz_id, user)
+    state = logic.state_for(db, quiz, user)                # 2.17.0: a personal window end keeps it open for this student
     mine = [a for a in logic.attempts_of(db, quiz, user, include_void=True) if a.status == 'in_progress' and logic.time_up(a)]
     if mine and not request.session.get('view_as'):
         for a in mine:
@@ -366,7 +369,10 @@ def quiz_page(quiz_id: int, request: Request, user=Depends(require_student), db:
     atts = logic.attempts_of(db, quiz, user, include_void=True)
     allowed = logic.attempts_allowed(db, quiz, user)
     used = logic.attempts_used(db, quiz, user)
-    ctx = dict(user=user, quiz=quiz, state=state, attempts=atts, used=used, allowed=allowed, visible=logic.results_visible(quiz))
+    acc = logic.accommodation(db, quiz.id, user.id)
+    ctx = dict(user=user, quiz=quiz, state=state, attempts=atts, used=used, allowed=allowed, visible=logic.results_visible(quiz),
+               start_minutes=logic.minutes_on_start(quiz, acc) if quiz.kind == 'graded' and state == 'open' else None,
+               window_end=logic.window_end(quiz, acc))
     if quiz.kind == 'practice' and state == 'open' and used < allowed:
         seed = secrets.randbelow(10 ** 6)
         ctx.update(questions=quizfmt.public_quiz(quiz.content, seed), action=f'/student/practice/{quiz.id}', attempt=None)
@@ -375,7 +381,7 @@ def quiz_page(quiz_id: int, request: Request, user=Depends(require_student), db:
 
 @router.post('/quiz/{quiz_id}/start')
 def start(quiz_id: int, request: Request, user=Depends(require_student), db: Session = Depends(get_db)):
-    quiz = get_quiz(db, quiz_id)
+    quiz = get_quiz(db, quiz_id, user)
     if quiz.kind != 'graded':
         raise HTTPException(400, 'Practice sets have no start step.')
     a = logic.start_attempt(db, quiz, user)
@@ -403,7 +409,7 @@ def attempt_page(attempt_id: int, request: Request, user=Depends(require_student
         ok, why = logic.can_submit(a, quiz)
         if not ok:
             raise HTTPException(403, why)
-        return render(request, 'student/quiz.html', user=user, quiz=quiz, state='open', attempt=a, deadline=logic.deadline_of(a),
+        return render(request, 'student/quiz.html', user=user, quiz=quiz, state='open', attempt=a, deadline=logic.deadline_of(a, grace=False),
                       draft=a.draft or {}, save_url=f'/student/attempt/{a.id}/save',
                       questions=quizfmt.public_quiz(a.snapshot, a.seed), action=f'/student/attempt/{a.id}/submit',
                       attempts=[], used=0, allowed=0, visible=False)
@@ -462,7 +468,7 @@ async def save_attempt(attempt_id: int, request: Request, user=Depends(require_s
 
 @router.post('/practice/{quiz_id}')
 async def practice(quiz_id: int, request: Request, user=Depends(require_student), db: Session = Depends(get_db)):
-    quiz = get_quiz(db, quiz_id)
+    quiz = get_quiz(db, quiz_id, user)
     form = await request.form()
     a = logic.submit_practice(db, quiz, user, {k: form.getlist(k) for k in form.keys()})
     db.commit()
@@ -607,7 +613,7 @@ def progress_page(request: Request, view: str = '', period: str = '', course: in
     wp = logic.progress(db, [user], for_student=True)[user.id]          # 2.11.6 (QW-6): the week-by-week table moved here from Home
     return render(request, 'student/progress.html', user=user, cats=cats, view=view, period=period, periods=learner.PERIODS, head=head,
                   P=prof, weights=weights, mine=res[user.id] if res else None, courses=mine, nxt=nxt,
-                  prog=wp, weeks={q.week for q in week_quizzes(db)} | {w for w, c in wp.items() if c['tasks']})
+                  prog=wp, weeks={q.week for q in week_quizzes(db, user=user)} | {w for w, c in wp.items() if c['tasks']})
 
 
 @router.post('/attempt/{attempt_id}/explain/{qid}')

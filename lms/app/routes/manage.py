@@ -435,7 +435,9 @@ def questions_create(jid: int, request: Request, user=Depends(require_staff), db
 @router.get('/ai/questions')
 def questions_page(request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
     recent = list(db.scalars(select(AIJob).where(AIJob.course_id == cid(), AIJob.kind == 'questions').order_by(AIJob.id.desc()).limit(10)))
-    return render(request, 'teacher/questions.html', user=user, recent=recent, types=quizfmt.AUTO_TYPES, ai_ok=policy.ai_on())
+    wk = request.query_params.get('week', '')                   # 2.17.0: the integrity advisor opens it for the quiz's week
+    return render(request, 'teacher/questions.html', user=user, recent=recent, types=quizfmt.AUTO_TYPES, ai_ok=policy.ai_on(),
+                  week=int(wk) if wk.isdigit() else None)
 
 
 @router.post('/ai/questions')

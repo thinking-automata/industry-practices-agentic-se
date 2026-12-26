@@ -159,8 +159,9 @@ def _assessments(db, s, period, for_student, ch):
         if g is not None:
             labels.append(x.title)
             vals.append(round(100 * g / x.max_points) if x.max_points else None)
+    applies = logic.quiz_filter(db)
     for q in db.scalars(select(Quiz).where(Quiz.course_id == cid(), Quiz.kind == 'graded', Quiz.present.is_(True)).order_by(Quiz.week)):
-        if q.week not in weeks or (for_student and not logic.results_visible(q)):
+        if q.week not in weeks or (for_student and not logic.results_visible(q)) or not applies(q, s.id):
             continue
         best = [a.percent for a in db.scalars(select(Attempt).where(Attempt.quiz_id == q.id, Attempt.user_id == s.id, logic.graded_attempt_filter()))
                 if not a.needs_grading]

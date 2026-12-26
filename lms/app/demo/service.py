@@ -242,3 +242,44 @@ def validate(db, e):
 
 __all__ = ['STAGES', 'env', 'course', 'build', 'ensure', 'refresh', 'advance', 'academic_date', 'save_snapshot', 'restore_snapshot', 'stats',
            'personas', 'persona_by_key', 'validate']
+
+
+# ---------------------------------------------------------------- 2.17.0: a central exam to show timed quizzes
+EXAM_KEY = 'demo/central-exam'
+
+
+def add_exam_demo(db, e, minutes=50):
+    """A graded central exam in DEMO-SE301 that opens now for `minutes` (fixed window), draws 5 of 10 questions per attempt, and
+    has 3 students who already finished (so the integrity advisor has something to count). Built again on each call."""
+    from datetime import timedelta
+    from .. import ctx, logic
+    from ..models import Attempt, QuizAccommodation
+    from .seed import slug
+    c = course(db, e)
+    if c is None:
+        return None
+    for old in db.scalars(select(Quiz).where(Quiz.course_id == c.id, (Quiz.key == EXAM_KEY) | (Quiz.replaces_id.in_(
+            select(Quiz.id).where(Quiz.course_id == c.id, Quiz.key == EXAM_KEY))))):
+        db.delete(old)
+    db.flush()
+    pool = [x for q in db.scalars(select(Quiz).where(Quiz.course_id == c.id, Quiz.kind == 'graded').order_by(Quiz.week))
+            for x in (q.content or {}).get('questions') or [] if isinstance(x, dict) and x.get('type') in ('single', 'true_false', 'multiple')][:10]
+    content = {'format': 2, 'title': 'Week 6 central exam', 'week': 6, 'kind': 'graded', 'time_limit_minutes': minutes,
+               'questions': [dict(x, id=f'q{i:02d}') for i, x in enumerate(pool, 1)]}
+    t = now()
+    q = Quiz(course_id=c.id, source='portal', key=EXAM_KEY, week=6, kind='graded', title=content['title'], content=content, content_hash='demo',
+             source_path='(demo)', locked=False, opens_at=t - timedelta(minutes=1), closes_at=t + timedelta(minutes=minutes), fixed_window=True,
+             pool_size=5, max_attempts=1, show_results='after_release')
+    db.add(q)
+    db.flush()
+    featured = {f'{slug(n)}@{C.DOMAIN}' for _, n, _ in C.FEATURED}
+    done = [u for u in db.scalars(select(User).join(CourseMember, CourseMember.user_id == User.id).where(
+        CourseMember.course_id == c.id, CourseMember.role == 'student').order_by(User.full_name)) if u.email not in featured][:3]
+    with ctx.using(c.id):
+        for i, u in enumerate(done):
+            a = Attempt(quiz_id=q.id, user_id=u.id, number=1, snapshot=logic.draw(content, 5), seed=7 + i, started_at=t - timedelta(minutes=1))
+            db.add(a)
+            db.flush()
+            logic._record(db, a, {}, t)
+    db.flush()
+    return q, len(done)

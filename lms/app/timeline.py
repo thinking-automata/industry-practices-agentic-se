@@ -45,7 +45,7 @@ def _course_items(db, user, course):
             out.append({'when': x.due_at, 'kind': 'assignment', 'title': x.title, 'url': f'/student/task/{x.id}', 'done': done, 'open': still,
                         'note': 'submitted' if done else (('overdue' if still else 'missed') if x.due_at < t else 'due'), 'course': code, 'cid': course.id})
     if policy.feature('quizzes'):
-        qs = week_quizzes(db)
+        qs = week_quizzes(db, user=user)
         tried = set(db.scalars(select(Attempt.quiz_id).where(Attempt.quiz_id.in_([q.id for q in qs]), Attempt.user_id == user.id,
                                                               Attempt.status == 'submitted'))) if qs else set()   # 2.15.0: one query
         for q in qs:

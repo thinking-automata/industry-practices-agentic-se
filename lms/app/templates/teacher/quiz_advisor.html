@@ -1,0 +1,20 @@
+{% extends 'base.html' %}{% set title = 'Before you extend: ' ~ q.title %}
+{% block content %}
+<p class="small"><a href="/teacher/quiz/{{ q.id }}">← {{ q.title }}</a></p>
+<h1>Before you give {{ s.full_name }} more time</h1>
+<div class="note"><p><b>{% if n %}{{ n }} student{{ 's have' if n != 1 else ' has' }} already finished this quiz{% else %}The quiz window has already closed{% endif %}</b>{% if n and closed %}, and the quiz window has closed{% endif %}. {{ 'They' if n else 'Classmates' }} could help {{ s.full_name }}, for example by sitting next to them.
+Consider giving {{ s.full_name }} a different question set.</p>
+<p class="small muted">The count comes from the LMS's own records (submitted attempts); no AI is involved in this advice.</p></div>
+<p>You asked for: {% if extra %}<b>{{ extra }} extra minutes</b>{% endif %}{% if extra and until %} and {% endif %}{% if until %}<b>a personal window until {{ until|dt }}</b>{% endif %}. Reason: {{ reason }}</p>
+<form method="post" action="/teacher/quiz/{{ q.id }}/accommodation"><input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="student" value="{{ s.student_id or s.username }}"><input type="hidden" name="extra_minutes" value="{{ extra }}">
+<input type="hidden" name="until" value="{{ until_raw }}"><input type="hidden" name="reason" value="{{ reason }}">
+<div class="grid">
+<section class="card"><h2 class="h3">Make a different set from the question bank</h2><p class="small">Saves the extra time, then opens a make-up for {{ s.full_name }} drawn from the course's other questions (by course outcome or topic). Only {{ s.full_name }} sees it, and it counts in place of this quiz.</p>
+<p><button class="btn" name="choice" value="bank">Save and make a different set</button></p></section>
+<section class="card"><h2 class="h3">Draft equivalent questions with AI</h2><p class="small">Saves the extra time, then opens AI question drafts for week {{ q.week }} (your course's AI policy applies). Nothing is used until you review it and put it in a quiz.</p>
+<p><button class="btn secondary" name="choice" value="ai">Save and draft questions with AI</button></p></section>
+<section class="card"><h2 class="h3">Keep the same questions</h2><p class="small">Saves the extra time on this quiz as it is. Your choice is kept with the accommodation.</p>
+<p><button class="btn secondary" name="choice" value="same">Save with the same questions</button></p></section>
+</div></form>
+{% endblock %}

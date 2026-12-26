@@ -162,6 +162,20 @@ def snapshot_action(sid: int, action: str, request: Request, confirm: str = Form
     return go(back_to, request, f'Restored "{s.name}" ({n} records).')
 
 
+@router.post('/admin/demo/exam')
+def exam_demo(request: Request, p=Depends(require_admin_presenter), db: Session = Depends(get_db)):
+    """2.17.0: a central exam in DEMO-SE301 that opens now (timed quizzes, accommodations, the integrity advisor, make-ups)."""
+    e = D.env(db)
+    got = D.add_exam_demo(db, e) if e else None
+    if not got:
+        return go('/admin/demo', request, 'Create the demo first.', 'error')
+    q, n = got
+    audit(db, request, p, 'demo_exam', f'quiz:{q.id}', finished=n)
+    db.commit()
+    return go('/admin/demo#exam', request, f'"{q.title}" is open now until {q.closes_at.astimezone(__import__("app.web", fromlist=["tz"]).tz()):%H:%M} '
+              f'(central exam, 5 of 10 questions per attempt); {n} students have already finished.')
+
+
 # ---------------- 2.16.0: the new-course scenario ----------------
 
 @router.post('/admin/demo/newcourse/build')

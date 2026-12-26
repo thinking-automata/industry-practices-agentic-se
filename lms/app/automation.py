@@ -198,8 +198,10 @@ def deadlines(db, t, cfg):
                 continue
             studs = studs if studs is not None else list(db.scalars(select(User).where(User.class_member(), User.active.is_(True))))
             took = set(db.scalars(select(Attempt.user_id).where(Attempt.quiz_id == q.id, Attempt.status == 'submitted')))
+            from . import logic as _L
+            applies = _L.quiz_filter(db)                 # 2.17.0: reminders only to the students the quiz is for
             for s in studs:
-                if s.id in took:
+                if s.id in took or not applies(q, s.id):
                     continue
                 if opening:
                     n += notify(db, s, 'quiz_open', f'quiz_open:{q.id}', f'{q.title} is open' + (f' until {_dt(q.closes_at)}.' if q.closes_at else '.'),

@@ -30,6 +30,7 @@ def compute(db: Session, students, for_student=False):
         if k not in best or a.percent > best[k]:
             best[k] = a.percent
     out = {}
+    applies = logic.quiz_filter(db)                 # 2.17.0: a make-up counts in place of the quiz it replaces, never both
     for s in students:
         cats = {}
         for w in weights:
@@ -37,6 +38,8 @@ def compute(db: Session, students, for_student=False):
             items = []
             if w['key'] == 'quizzes':
                 for q in quizzes:
+                    if not applies(q, s.id):
+                        continue
                     p = best.get((q.id, s.id))
                     all_max += 100
                     if p is not None:

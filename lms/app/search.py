@@ -64,7 +64,7 @@ def run(db, user, q, limit=24):
                 if (not t.week or policy.week_open(t.week)) and _hit(q, t.title):
                     add('This course', t.title, f'/student/task/{t.id}', 'assignment')
         if policy.feature('quizzes'):
-            for x in week_quizzes(db):
+            for x in week_quizzes(db, user=user):
                 if _hit(q, x.title):
                     add('This course', x.title, f'/student/quiz/{x.id}', 'quiz')
         if policy.feature('reflections') or policy.feature('templates'):

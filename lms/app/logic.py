@@ -150,10 +150,23 @@ def _lock_user(db: Session, user: User):
     db.execute(select(User.id).where(User.id == user.id).with_for_update())
 
 
+def state_for(db: Session, quiz: Quiz, user: User, t=None):
+    """quiz_state for one student: a personal window end keeps the quiz open for them after it closed for the class."""
+    t = t or now()
+    s = quiz_state(quiz, t)
+    if s == 'closed':
+        acc = accommodation(db, quiz.id, user.id)
+        if acc is not None and acc.until and t <= acc.until:
+            return 'open'
+    return s
+
+
 def start_attempt(db: Session, quiz: Quiz, user: User):
     """Start (or resume) a graded attempt. Starting counts against the limit."""
-    if quiz_state(quiz) != 'open':
+    if state_for(db, quiz, user) != 'open':
         raise HTTPException(403, 'This quiz is not open.')
+    if not quiz_for(quiz, user.id, db):
+        raise HTTPException(404)
     _lock_user(db, user)
     current = attempts_of(db, quiz, user)
     for a in current:
@@ -162,10 +175,42 @@ def start_attempt(db: Session, quiz: Quiz, user: User):
     if attempts_used(db, quiz, user) >= attempts_allowed(db, quiz, user):
         raise HTTPException(403, 'You have used all your attempts for this quiz.')
     number = (db.scalar(select(func.max(Attempt.number)).where(Attempt.quiz_id == quiz.id, Attempt.user_id == user.id)) or 0) + 1
-    a = Attempt(quiz_id=quiz.id, user_id=user.id, number=number, snapshot=quiz.content, seed=secrets.randbelow(10 ** 6))
+    left = minutes_on_start(quiz, accommodation(db, quiz.id, user.id))
+    if quiz.fixed_window and left is not None and left < 1:
+        raise HTTPException(403, 'This exam is about to close: there is no time left to start it.')
+    a = Attempt(quiz_id=quiz.id, user_id=user.id, number=number, snapshot=draw(quiz.content, quiz.pool_size), seed=secrets.randbelow(10 ** 6))
     db.add(a)
     db.flush()
     return a
+
+
+def draw(content, pool_size):
+    """2.17.0: a random selection of pool_size questions for one attempt (the attempt keeps it; grading uses the attempt's copy)."""
+    qs = list((content or {}).get('questions') or [])
+    if not pool_size or pool_size >= len(qs):
+        return content
+    pick = sorted(secrets.SystemRandom().sample(range(len(qs)), pool_size))
+    return dict(content, questions=[qs[i] for i in pick], pool=f'{pool_size} of {len(qs)}')
+
+
+def quiz_filter(db):
+    """2.17.0: one query, then f(quiz, user_id) -> does the quiz count for this student (quiz_for for many students at once)."""
+    replaced = {}
+    for v in db.scalars(select(Quiz).where(Quiz.course_id == cid(), Quiz.replaces_id.is_not(None), Quiz.present.is_(True))):
+        for uid in v.audience or []:
+            replaced.setdefault(v.replaces_id, set()).add(uid)
+    return lambda q, uid: (uid in q.audience) if q.audience is not None else uid not in replaced.get(q.id, ())
+
+
+def quiz_for(quiz: Quiz, user_id, db=None):
+    """2.17.0: is this quiz this student's? A make-up only for its chosen students, and the quiz it replaces not for them."""
+    if quiz.audience is not None:
+        return user_id in quiz.audience
+    if db is not None:
+        for v in db.scalars(select(Quiz).where(Quiz.replaces_id == quiz.id, Quiz.present.is_(True))):
+            if user_id in (v.audience or []):
+                return False
+    return True
 
 
 def can_submit(attempt: Attempt, quiz: Quiz, t=None):
@@ -174,7 +219,8 @@ def can_submit(attempt: Attempt, quiz: Quiz, t=None):
         return False, 'This attempt was already submitted or was voided.'
     state = quiz_state(quiz, t)
     grace = timedelta(minutes=config.SUBMIT_GRACE_MIN)
-    if state == 'closed' and quiz.closes_at and t <= quiz.closes_at + grace:
+    end = window_end(quiz, _acc_of(attempt))                  # 2.17.0: a personal window end counts here too
+    if state == 'closed' and end and t <= end + grace:
         state = 'open'
     # locked while the student was writing (the teacher pressed Lock at the end of class): the attempt may still be handed in
     if state == 'locked' and quiz.updated_at and attempt.started_at <= quiz.updated_at and t <= quiz.updated_at + grace:
@@ -184,9 +230,51 @@ def can_submit(attempt: Attempt, quiz: Quiz, t=None):
     return True, ''
 
 
-def deadline_of(attempt: Attempt):
+def accommodation(db, quiz_id, user_id):
+    """2.17.0: the student's extra minutes / personal window end on this quiz, or None."""
+    from .models import QuizAccommodation
+    if db is None:
+        return None
+    return db.scalar(select(QuizAccommodation).where(QuizAccommodation.quiz_id == quiz_id, QuizAccommodation.user_id == user_id))
+
+
+def window_end(quiz: Quiz, acc=None):
+    """When the quiz closes for this student: their personal window end, else the quiz's closing time (None: no end)."""
+    return acc.until if acc is not None and acc.until else quiz.closes_at
+
+
+def _acc_of(attempt):
+    from sqlalchemy.orm import object_session
+    if '_acc' not in attempt.__dict__:
+        attempt.__dict__['_acc'] = accommodation(object_session(attempt), attempt.quiz_id, attempt.user_id)
+    return attempt.__dict__['_acc']
+
+
+def deadline_of(attempt: Attempt, grace=True):
+    """2.17.0: when the attempt must be handed in: the time limit (plus the student's extra minutes) from the start, but never
+    after the quiz closes for the student. A central exam (fixed window) or a personal window ends exactly then; an ordinary
+    quiz keeps the SUBMIT_GRACE_MIN after closing. grace=False gives the time shown to the student (no grace). Until 2.17 the
+    closing time was ignored here, so a late starter's attempt could outlive the quiz and never be finalised."""
+    quiz, acc = attempt.quiz, _acc_of(attempt)
     limit = (attempt.snapshot or {}).get('time_limit_minutes')
-    return attempt.started_at + timedelta(minutes=limit) if limit else None
+    dl = attempt.started_at + timedelta(minutes=limit + (acc.extra_minutes if acc is not None else 0)) if limit else None
+    end = window_end(quiz, acc) if quiz is not None else None
+    if end is not None:
+        exact = quiz.fixed_window or (acc is not None and acc.until is not None) or not grace
+        cap = end if exact else end + timedelta(minutes=config.SUBMIT_GRACE_MIN)
+        dl = min(dl, cap) if dl else cap
+    return dl
+
+
+def minutes_on_start(quiz: Quiz, acc=None, t=None):
+    """What a student starting now would get, in whole minutes (None: no limit and no end)."""
+    t = t or now()
+    limit = (quiz.content or {}).get('time_limit_minutes')
+    dl = t + timedelta(minutes=limit + (acc.extra_minutes if acc is not None else 0)) if limit else None
+    end = window_end(quiz, acc)
+    if end is not None:
+        dl = min(dl, end) if dl else end
+    return max(0, int((dl - t).total_seconds() // 60)) if dl else None
 
 
 TIME_GRACE = timedelta(seconds=30)      # LMS-019: network grace after the time limit; then the saved answers are submitted
@@ -240,7 +328,7 @@ def finalize_expired(db: Session, attempt: Attempt, t=None):
     """Time is up: submit the attempt with the answers saved so far (unanswered questions score nothing). Idempotent."""
     if attempt.status != 'in_progress' or not time_up(attempt, t):
         return attempt
-    _record(db, attempt, attempt.draft or {}, deadline_of(attempt))
+    _record(db, attempt, attempt.draft or {}, min(t or now(), deadline_of(attempt, grace=False)))
     attempt.auto_submitted = True
     attempt.over_time = False
     return attempt
@@ -277,6 +365,7 @@ def submit_practice(db: Session, quiz: Quiz, user: User, form):
     db.add(a)
     db.flush()
     return record_answers(db, a, form)
+    # note: a practice set is answered on one page, so its questions come from quiz.content (a pool applies to graded attempts)
 
 
 def best_for_grade(attempts):

@@ -318,8 +318,29 @@ class Quiz(Base):
     release_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ai_enabled: Mapped[bool] = mapped_column(Boolean, default=False)       # AI assessment of written answers
     ai_mode: Mapped[str] = mapped_column(String(6), default='draft')
+    # 2.17.0: a central exam: every attempt ends at closes_at (a late starter gets only the time left)
+    fixed_window: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')
+    audience: Mapped[list | None] = mapped_column(JSON)                  # 2.17.0: only these students (user ids); None = the class
+    replaces_id: Mapped[int | None] = mapped_column(ForeignKey('quizzes.id', ondelete='SET NULL'))   # a make-up for that quiz
+    pool_size: Mapped[int | None] = mapped_column(Integer)               # 2.17.0: each attempt draws this many questions at random
     synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class QuizAccommodation(Base):
+    """2.17.0: extra minutes and/or a personal window end for one student on one quiz (separate from extra attempts)."""
+    __tablename__ = 'quiz_accommodations'
+    __table_args__ = (UniqueConstraint('quiz_id', 'user_id', name='uq_quiz_accommodation'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    quiz_id: Mapped[int] = mapped_column(ForeignKey('quizzes.id', ondelete='CASCADE'), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'))
+    extra_minutes: Mapped[int] = mapped_column(Integer, default=0, server_default='0')
+    until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reason: Mapped[str] = mapped_column(Text, default='', server_default='')
+    advice: Mapped[str | None] = mapped_column(String(10))               # the integrity advisor's choice: bank | ai | same
+    granted_by: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    granted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=now)
+    user: Mapped['User'] = relationship(foreign_keys=[user_id])
 
 
 class AttemptGrant(Base):
