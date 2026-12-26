@@ -160,6 +160,34 @@ two days, and the first assignment loses 10% for each day late (up to 3 days, th
 3. As Ava, the first assignment shows the late rule before the deadline. A late result shows "Includes the 20% late penalty · 2 day(s) late".
 4. As the coordinator, on a late submission, use "Waive the late penalty" with a reason (this is audited).
 
+## AI drafts for teachers (2.20.0) and the P1 journey
+
+These are drafts only. The teacher reviews and edits everything; nothing is applied or posted without them, and no AI marks anything.
+Each draft uses the teacher's own free AI (the coordinator persona has one), the course AI switch and the usage log.
+
+- **Course setup from a syllabus:** go to Course setup › Guided setup › "Or draft it from a syllabus with AI" and upload
+  `CSE-4105-syllabus.docx` (the Demo Centre has it). After a minute or two the review page lists every change.
+- **Rubric draft:** on an assignment's rubric page, "Draft a rubric with AI" opens the editor with a draft. Nothing is saved until
+  the teacher saves.
+- **Thread summary:** on a discussion thread, "Summarise this thread (AI draft)". No names are sent to the AI.
+- **Translation:** on Announcements, "Translate EN ↔ BN (AI draft)" gives an editable draft to post as a new announcement.
+
+The journey "Exams, release rules, late penalties and AI drafts (P1)" covers 2.17 to 2.20. Press "Open the central exam now" and "Set up the rules" first.
+
+| Step | As | Title | Opens | What to show |
+|---|---|---|---|---|
+| P1 | coord | Central exam and more time | `/teacher/quiz/{exam}` | Exam time: a fixed window and 5 of 10 questions per student. More time for one student, with the integrity advisor. |
+| P2 | coord | Item analysis | `/teacher/quiz/{exam}/items` | Difficulty, discrimination (top third minus bottom third) and option counts. Question 1 is too easy; question 4 misleads the stronger students. |
+| P3 | coord | Course-wide extra time | `/teacher/student/{student:mia}#accommodation` | Mia has ×1.5 on every timed quiz of the course, with the reason; it also extends each quiz window for her. |
+| P4 | mia | Mia sees her time | `/student/quiz/{exam}` | She is offered 75 minutes instead of 50, and the exam stays open for her. |
+| P5 | coord | Release rules | `/teacher/release` | Each rule in words, and who has the item open. |
+| P6 | liam | "Opens after you submit …" | `/student/tasks` | Liam sees the second assignment with what opens it, instead of not seeing it. |
+| P7 | ava | The late rule | `/student/tasks` | Minus 10% for each day late, up to 3 days: shown before the deadline and on the result. |
+| P8 | coord | Waive a late penalty | `/teacher/grading` | On a late submission: "Waive the late penalty" with the reason (audited). |
+| P9 | coord | Course setup from a syllabus (AI) | `/teacher/course/ai-setup` | Upload the sample syllabus: the free AI drafts weeks, outcomes, CO–PO, assessment, assignments and rubrics; every change goes to the review page. |
+| P10 | coord | English ↔ Bangla drafts | `/teacher/announcements` | Translate an announcement: an editable draft to post as a new announcement. |
+| P11 | coord | Summarise a thread | `/discussions` | Open a thread: "Summarise this thread (AI draft)"; names never go to the AI. |
+
 ## Featured scenarios (one click each)
 
 New student onboarding (Ava) · Student without a team (Sofia) · Student receiving an invitation (Olivia) · Student needing

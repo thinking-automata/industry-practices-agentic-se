@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% set title = 'Course setup draft' %}
+{% block content %}
+<p class="small"><a href="/teacher/course/ai-setup">← Course setup from a syllabus</a></p>
+<h1>Course setup draft from {{ job.params.file or 'the syllabus' }}</h1>
+{% if job.status in ('queued', 'running') %}<p class="note" data-ai-pending>Your free AI is reading the syllabus and drafting the course (this can take a minute or two). This page refreshes by itself, then opens the review page.</p>
+{% elif job.status == 'failed' %}<p class="flash error">{{ job.error }}</p><p><a class="btn secondary" href="/teacher/course/ai-setup">Try again</a></p>
+{% else %}<p>The draft is ready. <a class="btn" href="/teacher/course/import">Review every change</a></p>{% endif %}
+{% endblock %}

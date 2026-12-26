@@ -46,6 +46,14 @@
 <li>As the coordinator, on a late submission: "Waive the late penalty" with a reason (audited).</li></ol>
 <form method="post" action="/admin/demo/rules"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small">Set up the rules</button></form></section>
 
+<section class="card" id="aidrafts"><h2>AI drafts for teachers (2.20)</h2>
+<p class="small">Drafts only: the teacher reviews and edits; nothing is applied or posted without them, and no AI marks anything. Each uses the teacher's own free AI (the coordinator has one), the course AI switch and the usage log.</p>
+<ol class="small"><li><b>Course setup from a syllabus:</b> as the coordinator, Course setup › Guided setup › "Or draft it from a syllabus with AI"; upload <a href="/admin/demo/newcourse/syllabus.docx">CSE-4105-syllabus.docx</a>. After a minute or two the review page lists every change.</li>
+<li><b>Rubric draft:</b> on an assignment's rubric page, "Draft a rubric with AI": the editor opens with the draft, saved only when the teacher saves.</li>
+<li><b>Thread summary:</b> open a discussion thread, "Summarise this thread (AI draft)". Names never go to the AI (student posts count as restricted data).</li>
+<li><b>Translation:</b> Announcements, "Translate EN ↔ BN (AI draft)": an editable draft to post as a new announcement.</li></ol>
+<p class="small">The journey "Exams, release rules, late penalties and AI drafts (P1)" walks all of these (press the two buttons above first).</p></section>
+
 <section class="grid two">
 <div class="card"><h2>Semester stage</h2>
 <form method="post" action="/admin/demo/build"><input type="hidden" name="csrf" value="{{ csrf }}">

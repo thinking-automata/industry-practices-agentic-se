@@ -15,13 +15,17 @@ from ..models import AICache, AIConnection, AIUsage, Attempt, now
 from . import prompts, schemas, vault
 from .providers import ProviderError, adapter
 
-MAX_TOKENS = {'notice_bn': 1500, 'summary': 500, 'explain': 400, 'planner': 400, 'chat': 700, 'drafts': 1800, 'rubric': 900}
+MAX_TOKENS = {'notice_bn': 1500, 'summary': 500, 'explain': 400, 'planner': 400, 'chat': 700, 'drafts': 1800, 'rubric': 900,
+              'setup': 3500, 'rubric_draft': 1200, 'thread_sum': 600, 'translate': 1800}      # 2.20.0: drafting features (staff)
 FEATURES = [('summary', 'Dashboard AI summary'), ('chat', 'Academic chat and course content explanations'), ('planner', 'Study planner wording'),
             ('explain', 'Analytics explanation'), ('drafts', 'Quiz question drafts (staff)'), ('rubric', 'Grading suggestions (staff)'),
-            ('notice_bn', 'Bangla drafts of notices (administrators)')]
+            ('notice_bn', 'Bangla drafts of notices (administrators)'), ('setup', 'Course setup drafts from a syllabus (staff)'),
+            ('rubric_draft', 'Rubric drafts (staff)'), ('thread_sum', 'Discussion summaries (staff)'),
+            ('translate', 'English ↔ Bangla drafts of announcements and posts (staff)')]
 OPT_IN = {'drafts'}          # 2.6.3: staff features added later are off until the user ticks them
 COURSE_SWITCHES = {'summary': 'summaries', 'chat': 'chat', 'explain': 'analytics_explain', 'planner': 'planner', 'content': 'chat',
                    'rubric': 'external_grading'}
+BUDGETS = {'setup': (240, 150)}          # 2.20.0: (seconds in all, seconds per model) for long drafts, run in the worker
 _inflight = {}
 
 FAIL_TEXT = {
@@ -187,7 +191,7 @@ def run(db, user, feature, course_id, role, context, ids=(), request='', criteri
             free_left = ((c.price or {}).get('quota') or {}).get('free_daily_remaining')
             try:
                 clean, usage, used, problems = O.run(db, ad, secret, c, system, prompt, schema, MAX_TOKENS.get(feature, 500),
-                                                     check, attempt, free_left)
+                                                     check, attempt, free_left, budget=BUDGETS.get(feature))
             except O.AllFailed as e:
                 db.commit()
                 if not e.kinds or all(k == 'blocked' for k in e.kinds):

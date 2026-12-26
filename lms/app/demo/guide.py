@@ -122,6 +122,24 @@ JOURNEYS['newcourse'] = ('New teacher: a course from scratch (CSE-4105)', [
      'Per student: delivered, failed or no email address, and the count, for example "11 of 11 delivered".'),
 ])
 NEWCOURSE = ('newcourse',)
+# 2.20.0: the P1 features in DEMO-SE301 (press "Open the central exam now" and "Set up the rules" in the Demo Centre first)
+JOURNEYS['p1'] = ('Exams, release rules, late penalties and AI drafts (P1)', [
+    ('coord', '/teacher/quiz/{exam}', 'P1 · Central exam and more time',
+     'Exam time: a fixed window and 5 of 10 questions per student. More time for one student, with the integrity advisor.'),
+    ('coord', '/teacher/quiz/{exam}/items', 'P2 · Item analysis',
+     'Difficulty, discrimination (top third minus bottom third) and option counts. Question 1 is too easy; question 4 misleads the stronger students.'),
+    ('coord', '/teacher/student/{student:mia}#accommodation', 'P3 · Course-wide extra time',
+     'Mia has ×1.5 on every timed quiz of the course, with the reason; it also extends each quiz window for her.'),
+    ('mia', '/student/quiz/{exam}', 'P4 · Mia sees her time', 'She is offered 75 minutes instead of 50, and the exam stays open for her.'),
+    ('coord', '/teacher/release', 'P5 · Release rules', 'Each rule in words, and who has the item open.'),
+    ('liam', '/student/tasks', 'P6 · "Opens after you submit …"', 'Liam sees the second assignment with what opens it, instead of not seeing it.'),
+    ('ava', '/student/tasks', 'P7 · The late rule', 'Minus 10% for each day late, up to 3 days: shown before the deadline and on the result.'),
+    ('coord', '/teacher/grading', 'P8 · Waive a late penalty', 'On a late submission: "Waive the late penalty" with the reason (audited).'),
+    ('coord', '/teacher/course/ai-setup', 'P9 · Course setup from a syllabus (AI)',
+     'Upload the sample syllabus: the free AI drafts weeks, outcomes, CO–PO, assessment, assignments and rubrics; every change goes to the review page.'),
+    ('coord', '/teacher/announcements', 'P10 · English ↔ Bangla drafts', 'Translate an announcement: an editable draft to post as a new announcement.'),
+    ('coord', '/discussions', 'P11 · Summarise a thread', 'Open a thread: "Summarise this thread (AI draft)"; names never go to the AI.'),
+])
 
 TOKEN = re.compile(r'\{([a-z-]+)(?::([a-z0-9.]+))?\}')
 
@@ -174,6 +192,8 @@ def resolve(db, env, path):
             alex = D.persona_by_key(db, env, 'alex')
             return alex and db.scalar(select(Attempt.id).join(Quiz, Quiz.id == Attempt.quiz_id).where(
                 Quiz.course_id == c.id, Quiz.kind == 'practice', Attempt.user_id == alex.id).order_by(Attempt.id.desc()))
+        if kind == 'exam':
+            return db.scalar(select(Quiz.id).where(Quiz.course_id == c.id, Quiz.key == D.EXAM_KEY))
         if kind == 'charter':
             return db.scalar(select(FormTemplate.id).where(FormTemplate.course_id == c.id, FormTemplate.kind == 'document'))
         if kind == 'peer':
@@ -184,7 +204,7 @@ def resolve(db, env, path):
             name = next((n for k, n, _ in C.FEATURED if k == key), None)
             return name and db.scalar(select(User.id).where(User.demo_env_id == env.id, User.email == f'{slug(name)}@{C.DOMAIN}'))
         return None
-    fallback = {'task': '/student/tasks', 'quiz': '/student', 'practice': '/student', 'practice-attempt': '/student', 'charter': '/team/members',
+    fallback = {'exam': '/teacher/quizzes', 'task': '/student/tasks', 'quiz': '/student', 'practice': '/student', 'practice-attempt': '/student', 'charter': '/team/members',
                 'peer': '/feedback', 'student': '/teacher/students'}
     missing = []
 

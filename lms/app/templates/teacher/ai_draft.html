@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% set title = heading %}
+{% block content %}
+<p class="small"><a href="{{ back }}">← Back</a></p>
+<h1>{{ heading }}</h1>
+<p class="note small">Draft written by AI ({{ model or 'a free model' }}). Check and change it; nothing is posted or saved unless you do it.</p>
+{% if post_as %}<form method="post" action="/teacher/announcements" class="card"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="target" value="all">
+<label for="dt">Title</label><input id="dt" name="title" value="{{ title }}" maxlength="200" required>
+<label for="db">Message</label><textarea id="db" name="body" rows="10" required>{{ body }}</textarea>
+<label class="plain"><input type="checkbox" name="send_email" value="1"> Also email it to the students</label>
+<p><button class="btn">Post as a new announcement</button></p></form>
+{% else %}<label for="db">Draft (edit and copy)</label><textarea id="db" rows="12">{{ body }}</textarea>{% endif %}
+{% endblock %}

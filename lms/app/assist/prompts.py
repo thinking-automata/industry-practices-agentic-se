@@ -43,6 +43,25 @@ FEATURE = {
             'anything about this course, its tasks, deadlines, marks or policies that is not in CONTEXT; for those, set "uncertain" to '
             'true and say what to check instead. Do not write dates or figures (other than list numbering) unless they appear in CONTEXT '
             'or the question. Reply in the language of the instruction below, even if the excerpts are in another language.',
+    # 2.20.0: drafting features for teachers; every result is a draft the teacher reviews before anything is used
+    'setup': ('From the syllabus or old course plan in CONTEXT (syllabus), draft the course setup. Use only what the text states; leave a '
+              'field empty when the text does not say it, and never invent dates, weights or marks. Reply {"weeks": [{"week": 1, "title": "...", '
+              '"lecture": "...", "reading": "...", "deliverable": "..."}], "outcomes": [{"code": "CO1", "text": "...", "assessed": "..."}], '
+              '"copo": [{"co": "CO1", "po": "PO1", "level": 1-3}] (suggestions with the twelve standard programme outcomes PO1-PO12 in CONTEXT pos), '
+              '"assessment": [{"key": "short_key", "label": "...", "weight": number}] (weights as the text gives them), "assignments": [{"key": "A1", '
+              '"title": "...", "week": n, "points": n, "work": "Individual" or "Team", "description": "..."}], "rubrics": [{"assignment": "A1", '
+              '"criterion": "...", "levels": [{"label": "...", "points": n, "desc": "..."}]}] (2 to 4 levels, a draft), "about": {"description": '
+              '"...", "reading": "...", "policies": "...", "schedule": "..."}}.'),
+    'rubric_draft': ('Draft an assessment rubric for the assignment in CONTEXT (title, instructions, marks, course outcomes): 3 to 5 criteria, '
+                     'each with 3 or 4 levels from best to weakest, each level with points, a short label and what work at that level looks '
+                     'like. Tag a criterion with the course outcome codes it shows, from CONTEXT. Reply {"criteria": [{"name": "...", "cos": ["CO1"], '
+                     '"levels": [{"label": "...", "points": n, "desc": "..."}]}]}. This is a draft for the teacher; it never marks anyone.'),
+    'thread_sum': ('Summarise the discussion thread in CONTEXT for the teacher: a headline and up to 6 short points: the main questions, '
+                   'what was answered, what is still open, misunderstandings to address. Refer to people only as "a student" or "the '
+                   'teacher". Do not judge or rate anyone. Reply {"headline": "...", "points": ["..."]}.'),
+    'translate': ('Translate the text in CONTEXT (title, body) into the target language in CONTEXT (target). Keep names, course codes, '
+                  'numbers, dates, times and links exactly as written, and the meaning exactly; for Bangla, keep common English key terms '
+                  '(Assignment, Quiz, Deadline, Team) as Bangladeshi students use them. Reply {"title": "...", "body": "..."}.'),
     'rubric': 'Suggest a mark for each rubric criterion with the evidence from the submission that supports it and one feedback '
               'sentence. Stay within each criterion\'s maximum. Mark uncertainty honestly. Do not comment on the person, only the work. '
               'Do not allege misconduct. The teacher decides.',
@@ -62,5 +81,5 @@ def compose(feature, role, context, schema, request='', language='en'):
     system = '\n'.join([SYSTEM, ROLE.get(role, ''), INTEGRITY, FEATURE[feature], LANG.get(language, LANG['en'])])
     user = ('CONTEXT:\n' + json.dumps(context, ensure_ascii=False, sort_keys=True, default=str) + '\n\nSCHEMA:\n'
             + json.dumps(schema, sort_keys=True) + ('\n\nREQUEST:\n' + request[:2000] if request else '')
-            + ('\n\nLANGUAGE: ' + LANG_REMINDER[language] if feature == 'chat' and language in LANG_REMINDER else ''))
+            + ('\n\nLANGUAGE: ' + LANG_REMINDER[language] if feature in ('chat', 'translate') and language in LANG_REMINDER else ''))
     return system, user

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% set title = 'Course setup from a syllabus (AI)' %}
+{% block content %}
+<p class="small"><a href="/teacher/course/guided?step=0">← Guided course setup</a></p>
+<h1>Course setup from a syllabus</h1>
+<p class="muted">Upload a syllabus or an old course plan (PDF, Word .docx or text, up to 5 MB). Your own free AI drafts the weeks, course outcomes, CO–PO suggestions, the assessment, assignments and rubric drafts. You then see every change on the review page, exactly as for an Excel file; nothing is applied until you press Apply.</p>
+{% if not ai_site %}<p class="note">AI is switched off for this course (Course setup › AI).</p>
+{% elif not ready %}<p class="note">Connect your free AI first (<a href="/assistant/settings">My AI assistant</a>), and check that AI is allowed in this course's settings.</p>{% endif %}
+<form method="post" action="/teacher/course/ai-setup" enctype="multipart/form-data" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="sf">Syllabus or course plan</label><input id="sf" type="file" name="file" accept=".pdf,.docx,.txt,.md" required>
+<p class="small muted">Only the text of the file is sent to your AI provider (free models only); the request is in your AI usage log. Scanned PDFs have no text: upload the Word file instead.</p>
+<p><button class="btn"{% if not ready %} disabled{% endif %}>Draft the course setup</button></p></form>
+{% endblock %}

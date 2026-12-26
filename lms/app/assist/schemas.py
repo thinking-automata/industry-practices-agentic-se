@@ -23,7 +23,12 @@ RUBRIC = {'type': 'object', 'additionalProperties': False, 'required': ['criteri
                                                                                 'feedback': _S}}}}}
 DRAFTS = {'type': 'object', 'required': ['questions'], 'properties': {'questions': {'type': 'array', 'items': {'type': 'object'}}}}
 NOTICE_BN = {'type': 'object', 'required': ['title', 'body'], 'properties': {'title': {'type': 'string'}, 'body': {'type': 'string'}}}
-BY_FEATURE = {'notice_bn': NOTICE_BN, 'drafts': DRAFTS, 'summary': SUMMARY, 'explain': EXPLAIN, 'planner': EXPLAIN, 'chat': CHAT, 'rubric': RUBRIC}
+SETUP = {'type': 'object', 'required': ['weeks'], 'properties': {'weeks': {'type': 'array'}, 'outcomes': {'type': 'array'}, 'copo': {'type': 'array'},
+         'assessment': {'type': 'array'}, 'assignments': {'type': 'array'}, 'rubrics': {'type': 'array'}, 'about': {'type': 'object'}}}
+RUBRIC_DRAFT = {'type': 'object', 'required': ['criteria'], 'properties': {'criteria': {'type': 'array', 'items': {'type': 'object'}}}}
+TRANSLATE = {'type': 'object', 'required': ['body'], 'properties': {'title': {'type': 'string'}, 'body': {'type': 'string'}}}
+BY_FEATURE = {'notice_bn': NOTICE_BN, 'drafts': DRAFTS, 'summary': SUMMARY, 'explain': EXPLAIN, 'planner': EXPLAIN, 'chat': CHAT, 'rubric': RUBRIC,
+              'setup': SETUP, 'rubric_draft': RUBRIC_DRAFT, 'thread_sum': EXPLAIN, 'translate': TRANSLATE}      # 2.20.0
 
 BN_DIGITS = str.maketrans('০১২৩৪৫৬৭৮৯', '0123456789')
 NUM = re.compile(r'\d+(?:[.,:]\d+)*')
@@ -100,7 +105,40 @@ def validate(feature, data, facts, ids=(), criteria=None):
         if not isinstance(qs, list) or not qs or not all(isinstance(q, dict) for q in qs):
             return None, ['no list of questions']
         return {'questions': qs[:20]}, problems
-    if feature in ('explain', 'planner'):
+    if feature == 'setup':                 # 2.20.0: a draft that goes through the course import review (every check there applies)
+        weeks = data.get('weeks')
+        if not isinstance(weeks, list) or not weeks:
+            return None, ['no weeks in the draft']
+        out = {k: [x for x in (data.get(k) or []) if isinstance(x, dict)][:60] for k in ('weeks', 'outcomes', 'copo', 'assessment', 'assignments', 'rubrics')}
+        out['about'] = {k: str(v)[:8000] for k, v in (data.get('about') or {}).items() if isinstance(v, str)} if isinstance(data.get('about'), dict) else {}
+        if len(json.dumps(out)) > 200_000 or '<script' in json.dumps(out).lower():
+            return None, ['the draft is too large or contains markup']
+        return out, problems
+    if feature == 'rubric_draft':
+        crit = []
+        for c in (data.get('criteria') or [])[:10]:
+            if not isinstance(c, dict) or not str(c.get('name') or '').strip():
+                continue
+            lv = []
+            for x in (c.get('levels') or [])[:5]:
+                try:
+                    lv.append({'points': float(x.get('points')), 'label': str(x.get('label') or 'Level')[:60], 'desc': str(x.get('desc') or '')[:500]})
+                except (TypeError, ValueError, AttributeError):
+                    continue
+            if 2 <= len(lv) <= 5:
+                crit.append({'name': str(c['name'])[:200], 'cos': [str(x).upper()[:4] for x in (c.get('cos') or []) if re.fullmatch(r'CO\d{1,2}', str(x).upper())],
+                             'levels': sorted(lv, key=lambda v: -v['points'])})
+        return ({'criteria': crit}, problems) if crit else (None, ['no usable criterion'])
+    if feature == 'translate':
+        body = data.get('body')
+        if not isinstance(body, str) or not body.strip() or len(body) > 12000 or '<' in body:
+            return None, ['no usable translation']
+        bangla = bool(re.search('[\u0980-\u09FF]', body))
+        target = str(facts.get('target') or '').lower()
+        if (target == 'bangla' and not bangla) or (target == 'english' and len(re.findall('[\u0980-\u09FF]', body)) > len(body) / 3):
+            return None, ['the reply is not in the target language']
+        return {'title': str(data.get('title') or '')[:200], 'body': body.strip()}, problems
+    if feature in ('explain', 'planner', 'thread_sum'):
         head = clean_text(data.get('headline'), 200, allowed)
         pts = [p for p in (clean_text(x, 300, allowed) for x in (data.get('points') or [])[:6]) if p]
         if not head or not pts:

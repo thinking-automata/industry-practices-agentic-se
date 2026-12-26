@@ -226,6 +226,13 @@ def newcourse_slides(p=Depends(require_admin_presenter)):
     return Response(NC.slides_pdf(), media_type='application/pdf', headers={'Content-Disposition': 'attachment; filename="CSE-4105-week1-slides.pdf"'})
 
 
+@router.get('/admin/demo/newcourse/syllabus.docx')
+def newcourse_syllabus(p=Depends(require_admin_presenter)):
+    from fastapi.responses import Response
+    return Response(NC.syllabus_docx(), media_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    headers={'Content-Disposition': 'attachment; filename="CSE-4105-syllabus.docx"'})
+
+
 @router.get('/admin/demo/newcourse/course-setup.xlsx')
 def newcourse_setup(p=Depends(require_admin_presenter)):
     return _xlsx(NC.course_setup_xlsx(), 'CSE-4105-course-setup.xlsx')

@@ -370,7 +370,28 @@ def _rubric_suggest(db, job):
     return r, r.get('model')
 
 
-KINDS = {'reflection_feedback': _reflection_feedback, 'rubric_suggest': _rubric_suggest, 'assess_answer': _assess_answer, 'assess_submission': _assess_submission, 'draft_feedback': _draft_feedback,
+def _course_setup(db, job):
+    """2.20.0: the AI course-setup draft (the teacher's own free AI, a long budget): the draft goes to the import review page."""
+    from sqlalchemy.orm.attributes import flag_modified
+    from . import aisetup, settings as S
+    from .assist import gateway as G
+    from .copo import STANDARD_POS
+    from .models import Course
+    from .routes.courseplan import parse
+    user, c = _actor(db, job), db.get(Course, job.course_id)
+    p = job.params or {}
+    r = G.run(db, user, 'setup', c.id, 'FACULTY', {'course': {'code': c.code, 'title': c.title}, 'pos': [f'{k} {v}' for k, v in STANDARD_POS],
+                                                   'syllabus': p.get('text') or ''}, use_cache=False)
+    if not r.get('ok'):
+        raise RuntimeError(r.get('text') or 'The AI could not write a draft this time.')
+    ch, problems = parse(aisetup.to_workbook(r['data'], c), c.code, [k for k, _ in S.categories(db)], int(S.get(db, 'calendar').get('weeks') or 14))
+    c.settings = dict(c.settings or {}, import_pending={'by': user.id, 'changes': ch, 'problems': problems,
+                                                       'file': f'AI draft from {(p.get("file") or "the syllabus")[:80]} ({r.get("model") or "free model"})'})
+    flag_modified(c, 'settings')
+    return {'weeks': len((ch.get('weeks') or {})), 'problems': len(problems)}, r.get('model')
+
+
+KINDS = {'course_setup': _course_setup, 'reflection_feedback': _reflection_feedback, 'rubric_suggest': _rubric_suggest, 'assess_answer': _assess_answer, 'assess_submission': _assess_submission, 'draft_feedback': _draft_feedback,
          'explain': _explain, 'questions': _questions, 'similarity': _similarity, 'at_risk': _at_risk_explain,
          'digest': _digest_summary}
 

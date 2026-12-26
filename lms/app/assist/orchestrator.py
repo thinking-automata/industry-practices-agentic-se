@@ -80,10 +80,11 @@ def note(db, model, outcome, latency_ms=None):
     db.flush()
 
 
-def run(db, ad, key, conn, system, prompt, schema, max_tokens, check, on_attempt, free_left=None):
+def run(db, ad, key, conn, system, prompt, schema, max_tokens, check, on_attempt, free_left=None, budget=None):
     """check(text, usage) -> (clean or None, problems). Returns (clean, usage, model, attempts). Raises ProviderError for
     auth, quota or a charge (stop at once) and AllFailed when no model gave an acceptable reply in the budget."""
-    deadline = time.monotonic() + BUDGET_S
+    budget_s, try_max_s = budget or (BUDGET_S, TRY_MAX_S)      # 2.20.0: a long draft (course setup) gets a longer budget, in the worker
+    deadline = time.monotonic() + budget_s
     kinds = []
     for m in candidates(db, ad, conn, free_left):
         left = deadline - time.monotonic()
@@ -95,7 +96,7 @@ def run(db, ad, key, conn, system, prompt, schema, max_tokens, check, on_attempt
             continue
         t0 = time.monotonic()
         try:
-            text, usage = ad.generate(key, m, system, prompt, schema, max_tokens, timeout=min(TRY_MAX_S, left))
+            text, usage = ad.generate(key, m, system, prompt, schema, max_tokens, timeout=min(try_max_s, left))
         except ProviderError as e:
             note(db, m, e.kind)
             on_attempt(m, e.kind, {})

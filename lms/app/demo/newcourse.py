@@ -268,3 +268,35 @@ def slides_pdf():
             pdf.set_xy(26, 80 + i * 16)
             pdf.cell(0, 12, '- ' + line)
     return bytes(pdf.output())
+
+
+SYLLABUS = """CSE-4105 Software Project Management, Spring 2027. Department of Computer Science and Engineering.
+Course description: How software projects are selected, planned, estimated, scheduled, run and closed, with plan-driven and agile methods. Students run a team project through the whole life cycle.
+Course outcomes: CO1 Define a project's scope, charter and work breakdown structure. CO2 Estimate and schedule a software project with the critical path method. CO3 Identify and plan responses to project risks. CO4 Plan, monitor and close a project as a team.
+Weekly plan: Week 1 Introduction to project management. Week 2 Project selection, charter and scope. Week 3 Work breakdown structure. Week 4 Estimation. Week 5 Scheduling with the critical path and Gantt charts. Week 6 Risk management. Week 7 Agile delivery: Scrum and Kanban. Week 8 Mid-term examination. Week 9 Teams and stakeholders. Week 10 Quality and metrics. Week 11 Earned value. Week 12 Closure and retrospective.
+Assessment: Assignments 20%, Final team project 30%, Mid-term examination 20%, Final examination 30%.
+Assignments: A1 Project charter (individual, week 2, 10 marks). A2 WBS and schedule (team, week 5, 10 marks). A3 Risk register (team, week 6, 10 marks). A4 Final project report (team, week 12, 30 marks).
+Policies: Late work loses 10% a day up to three days. AI use must be disclosed in each submission.
+Reading: A Guide to the Project Management Body of Knowledge (PMBOK); The Scrum Guide."""
+
+
+def syllabus_docx():
+    """2.20.0: a sample syllabus (Word) for the AI course-setup assistant."""
+    import zipfile
+    from xml.sax.saxutils import escape
+    body = ''.join(f'<w:p><w:r><w:t xml:space="preserve">{escape(line)}</w:t></w:r></w:p>' for line in SYLLABUS.split('\n'))
+    files = {
+        '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                               '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                               '<Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" '
+                               'ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+        '_rels/.rels': '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                       '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" '
+                       'Target="word/document.xml"/></Relationships>',
+        'word/document.xml': '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+                             f'<w:body>{body}</w:body></w:document>'}
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
+        for k, v in files.items():
+            z.writestr(k, v)
+    return buf.getvalue()
