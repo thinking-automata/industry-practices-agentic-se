@@ -132,7 +132,9 @@ async def defaults_save(request: Request, user=Depends(require_staff), db: Sessi
     except (ValueError, AssertionError):
         return back(request, 'Attempts must be 1 or 2 and the late penalty 0 to 100.', 'error', '#defaults')
     before = {'defaults': settings.get(db, 'defaults'), 'course_ai': settings.get(db, 'course_ai')}
-    settings.put(db, 'defaults', {'graded_attempts': ga, 'late_penalty': lp}, user)
+    lpol = form.get('late_policy') if form.get('late_policy') in ('allow', 'penalty', 'daily', 'block') else 'penalty'
+    ld = int(form.get('late_max_days')) if str(form.get('late_max_days') or '').isdigit() and int(form.get('late_max_days')) <= 60 else None
+    settings.put(db, 'defaults', {'graded_attempts': ga, 'late_penalty': lp, 'late_policy': lpol, 'late_max_days': ld}, user)   # 2.19.0
     admin_ai = policy.get('ai')
     aud = form.get('ai_help') if form.get('ai_help') in dict(policy.AI_AUDIENCES) else policy.ai_audience()
     ca = {'enabled': aud != 'off', 'audience': aud,                  # 2.12.7 (Q-9): the one switch; details under Advanced

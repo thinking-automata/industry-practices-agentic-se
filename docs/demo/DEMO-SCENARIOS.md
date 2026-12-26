@@ -150,6 +150,16 @@ it is rebuilt each time and does not change the stage snapshots.
 6. **Course-wide time (2.18):** Mia's student page shows "Exam accommodation in this course: ×1.5". As Mia, the exam offers 75 minutes, and
    the window is extended for her.
 
+## Release rules and late penalties (2.19.0, DEMO-SE301)
+
+"Set up the rules" in the Demo Centre does three things: the second assignment opens only after the first is submitted, Week 8 opens in
+two days, and the first assignment loses 10% for each day late (up to 3 days, then it is not accepted).
+
+1. As the coordinator, open More › Release rules: each rule is written out in words, with "N of 60 have it open" and the names.
+2. As Liam (missing work), the second assignment says "Opens after you submit …" and Week 8 says "Opens on …".
+3. As Ava, the first assignment shows the late rule before the deadline. A late result shows "Includes the 20% late penalty · 2 day(s) late".
+4. As the coordinator, on a late submission, use "Waive the late penalty" with a reason (this is audited).
+
 ## Featured scenarios (one click each)
 
 New student onboarding (Ava) · Student without a team (Sofia) · Student receiving an invitation (Olivia) · Student needing

@@ -39,7 +39,9 @@ Weighting is on <a href="/teacher/weights">Weighting</a>; quizzes on <a href="/t
 <h2 id="defaults">Defaults and AI</h2>
 <form method="post" action="/teacher/course/defaults" class="card" data-unsaved><input type="hidden" name="csrf" value="{{ csrf }}"><p class="unsaved small" hidden role="status">Unsaved changes in this section: press its Save button.</p>
 <label for="ga">Graded quiz attempts for new quizzes</label><select id="ga" name="graded_attempts"><option {{ 'selected' if d.graded_attempts == 1 }}>1</option><option {{ 'selected' if d.graded_attempts == 2 }}>2</option></select>
-<label for="lp">Default late penalty for new assignments (%)</label><input type="number" id="lp" name="late_penalty" min="0" max="100" value="{{ d.late_penalty }}" class="input-narrow">
+<label for="lpol">Default late rule for new assignments</label><select id="lpol" name="late_policy">{% for v, lab in (('allow', 'Accept, mark as late'), ('penalty', 'A flat penalty'), ('daily', 'A penalty for each day late'), ('block', 'Not accepted')) %}<option value="{{ v }}"{% if v == (d.late_policy or 'penalty') %} selected{% endif %}>{{ lab }}</option>{% endfor %}</select>
+<label for="lp">Default late penalty for new assignments (%, flat or for each day)</label><input type="number" id="lp" name="late_penalty" min="0" max="100" value="{{ d.late_penalty }}" class="input-narrow">
+<label for="lmd">Accepted up to … days late (each-day rule)</label><input type="number" id="lmd" name="late_max_days" min="0" max="60" value="{{ d.late_max_days or '' }}" class="input-narrow">
 <fieldset><legend>AI in this course (within the admin's limits)</legend>
 {% if not admin_ai.enabled %}<p class="muted small">The admin has turned AI off for the whole site.</p>{% endif %}
 <p><b>AI help in this course</b></p>

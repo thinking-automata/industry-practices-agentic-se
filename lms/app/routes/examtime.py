@@ -268,3 +268,27 @@ async def course_accommodation(sid: int, request: Request, user=Depends(require_
     db.commit()
     what = ' and '.join(x for x in (f'×{mult:g} time' if mult else '', f'+{extra} minutes' if extra else '') if x)
     return back(url, request, f'{s.full_name}: {what} on every timed quiz of this course (and in each quiz window).')
+
+
+# ---------------------------------------------------------------- 2.19.0: waive a late penalty for one student
+@router.post('/submission/{sid}/late-waiver')
+async def late_waiver(sid: int, request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    from ..models import Submission, Task
+    from ..scope import scoped
+    s = db.get(Submission, sid)
+    if s is None or scoped(db, Task, s.task_id) is None:
+        raise HTTPException(404)
+    form = await request.form()
+    before = s.late_waiver
+    if form.get('remove'):
+        s.late_waiver = None
+        msg = 'The late penalty applies again.'
+    else:
+        reason = (form.get('reason') or '').strip()[:300]
+        if len(reason) < REASON_MIN:
+            return back(f'/teacher/submission/{sid}#waiver', request, 'Give the reason (at least 5 characters).', 'error')
+        s.late_waiver = reason
+        msg = f'Late penalty waived for {s.user.full_name}.'
+    audit(db, request, user, 'late_waiver', f'submission:{s.id}', task=s.task_id, student=s.user_id, before=before, after=s.late_waiver)
+    db.commit()
+    return back(f'/teacher/submission/{sid}#waiver', request, msg)

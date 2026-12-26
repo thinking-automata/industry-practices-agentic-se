@@ -140,7 +140,8 @@ templates.env.globals.update(asset=asset, version=__version__, course_site=confi
                              owner_email=config.OWNER_ADMIN_EMAIL, units=_policy.units, unit=_policy.unit_label,
                              attempt_status=logic.attempt_status_text, may_void=logic.may_void,
                              feature=_policy.feature, has_team_word=_i18n.has_team_word, team_label=_i18n.team_label,
-                             now=lambda: __import__('app.models', fromlist=['now']).now())      # 2.16.0
+                             now=lambda: __import__('app.models', fromlist=['now']).now(),      # 2.16.0
+                             late_rule_text=logic.late_rule_text, late_pct=logic.late_pct, days_late=logic.days_late)   # 2.19.0
 
 
 def render(request: Request, name, status_code=200, **ctx):

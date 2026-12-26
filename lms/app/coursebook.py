@@ -22,7 +22,8 @@ from sqlalchemy import select
 
 ASSIGN_COLS = ['Key', 'Title', 'Week', 'Counts towards (Assessment key)', 'Students see it from (YYYY-MM-DD HH:MM)',
                'Due (YYYY-MM-DD HH:MM)', 'Out of (marks)', 'Work (Individual/Team)', 'Submission (File/Text)',
-               'Late work (Accept/Penalty/Block)', 'Late penalty %', 'Peer review (Yes/No)', 'Instructions']
+               'Late work (Accept/Penalty/Per day/Block)', 'Late penalty % (flat or per day)', 'Peer review (Yes/No)', 'Instructions',
+               'Late: days accepted (Per day)']
 RUBRIC_COLS = ['Assignment key', 'Criterion', 'Course outcomes (CO1, CO2)', 'Level', 'Points', 'What this level looks like']
 PEER_COLS = ['Title', 'Kind (peer/team/self/course)', 'Week', 'Opens (YYYY-MM-DD HH:MM)', 'Closes (YYYY-MM-DD HH:MM)',
              'Anonymous (Yes/No)', 'For assignment key', 'Rating items (one per line)', 'Written questions (one per line)']
@@ -106,8 +107,8 @@ def export(db, c, wb, style):
     for t in tasks:
         ws.append([keys[t.id], t.title, t.week or '', t.category, fmt(t.opens_at), fmt(t.due_at), t.max_points,
                    'Team' if t.work == 'team' else 'Individual', 'File' if t.allow_files else 'Text',
-                   {'allow': 'Accept', 'penalty': 'Penalty', 'block': 'Block'}[t.late_policy], t.late_penalty or 0,
-                   'Yes' if t.id in with_peer else 'No', t.description or ''])
+                   {'allow': 'Accept', 'penalty': 'Penalty', 'daily': 'Per day', 'block': 'Block'}[t.late_policy], t.late_penalty or 0,
+                   'Yes' if t.id in with_peer else 'No', t.description or '', t.late_max_days if t.late_max_days is not None else ''])
     style(ws, [7, 34, 7, 16, 18, 18, 9, 12, 12, 14, 9, 10, 60])
     ws = wb.create_sheet('Rubric')
     ws.append(RUBRIC_COLS)
@@ -145,7 +146,7 @@ def parse(wb, out, problems, categories, n_units):
     if 'Assignments' in wb.sheetnames:
         rows = []
         for r in wb['Assignments'].iter_rows(min_row=2, values_only=True):
-            r = (list(r or []) + [None] * 13)[:13]
+            r = (list(r or []) + [None] * 14)[:14]
             if not r[1] and not r[0]:
                 continue
             key, title = _txt(r[0]) or f'row{len(rows) + 2}', _txt(r[1])[:300]
@@ -178,9 +179,16 @@ def parse(wb, out, problems, categories, n_units):
             except (ValueError, AssertionError):
                 problems.append(f'{where}: marks must be 0 to 1000 and the late penalty 0 to 100.')
                 continue
-            late = {'accept': 'allow', 'allow': 'allow', 'penalty': 'penalty', 'block': 'block'}.get(_txt(r[9]).lower() or 'accept')
+            late = {'accept': 'allow', 'allow': 'allow', 'penalty': 'penalty', 'per day': 'daily', 'daily': 'daily', 'block': 'block'}.get(
+                _txt(r[9]).lower() or 'accept')
             if late is None:
-                problems.append(f'{where}: late work must be Accept, Penalty or Block.')
+                problems.append(f'{where}: late work must be Accept, Penalty, Per day or Block.')
+                continue
+            try:
+                max_days = int(float(r[13])) if late == 'daily' and _txt(r[13]) else None
+                assert max_days is None or 0 <= max_days <= 60
+            except (ValueError, AssertionError):
+                problems.append(f'{where}: the days accepted must be 0 to 60.')
                 continue
             if key in keys:
                 problems.append(f'{where}: the key {key} is used twice.')
@@ -189,7 +197,7 @@ def parse(wb, out, problems, categories, n_units):
             rows.append({'key': key, 'title': title, 'week': week, 'category': cat, 'opens': opens, 'due': due, 'points': pts,
                          'work': 'team' if _txt(r[7]).lower().startswith('team') else 'individual',
                          'files': not _txt(r[8]).lower().startswith('text'), 'late': late, 'penalty': pen,
-                         'peer': _txt(r[11]).lower() in YES, 'description': _txt(r[12])[:20000], 'rubric': None})
+                         'peer': _txt(r[11]).lower() in YES, 'description': _txt(r[12])[:20000], 'rubric': None, 'max_days': max_days})
         out['assignments'] = rows
     if 'Rubric' in wb.sheetnames:
         by_key = {a['key']: a for a in out.get('assignments') or []}
@@ -366,7 +374,8 @@ def _task_changes(t, a):
         ch.append('marks')
     if (t.work or 'individual') != a['work'] or bool(t.allow_files) != a['files']:
         ch.append('work')
-    if t.late_policy != a['late'] or (a['late'] == 'penalty' and (t.late_penalty or 0) != a['penalty']):
+    if t.late_policy != a['late'] or (a['late'] in ('penalty', 'daily') and (t.late_penalty or 0) != a['penalty']) \
+            or (a['late'] == 'daily' and t.late_max_days != a.get('max_days')):
         ch.append('late work')
     if (t.description or '') != a['description']:
         ch.append('instructions')
@@ -467,7 +476,8 @@ def apply(db, c, ch, user):
         if t.id is None or changes:
             t.week, t.category, t.opens_at, t.due_at = a['week'], a['category'], _dt(a['opens']), _dt(a['due'])
             t.max_points, t.work, t.allow_files, t.late_policy = a['points'], a['work'], a['files'], a['late']
-            t.late_penalty, t.description = a['penalty'] if a['late'] == 'penalty' else 0, a['description']
+            t.late_penalty, t.description = a['penalty'] if a['late'] in ('penalty', 'daily') else 0, a['description']
+            t.late_max_days = a.get('max_days') if a['late'] == 'daily' else None
             if a['rubric'] is not None:
                 t.rubric_data = a['rubric']
             n += 1

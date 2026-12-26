@@ -861,7 +861,9 @@ def tasks_page(request: Request, user=Depends(require_staff), db: Session = Depe
     to_mark = dict(db.execute(select(Submission.task_id, func.count()).where(Submission.graded_at.is_(None), Submission.submitted_at.is_not(None),
                                                                            logic.awaiting_marking()).group_by(Submission.task_id)).all())   # 2.13.1 (staff F6)
     teams = sorted({s.team for s in students(db) if s.team})
-    return render(request, 'teacher/tasks.html', user=user, tasks=tasks, counts=counts, to_mark=to_mark, teams=teams, late_default=policy.course_default('late_penalty'), categories=settings.categories(db), ai_ok=policy.ai_on(),
+    return render(request, 'teacher/tasks.html', user=user, tasks=tasks, counts=counts, to_mark=to_mark, teams=teams, late_default=policy.course_default('late_penalty'),
+                  late_policy_default=(settings.get(db, 'defaults') or {}).get('late_policy') or 'penalty',
+                  late_days_default=(settings.get(db, 'defaults') or {}).get('late_max_days'), categories=settings.categories(db), ai_ok=policy.ai_on(),
                   expected={t.id: len(logic.students_for_task(db, t)) for t in tasks})
 
 
@@ -870,11 +872,11 @@ def create_task(request: Request, title: str = Form(''), description: str = Form
                 team: str = Form(''), student: str = Form(''), due_at: str = Form(''), late_policy: str = Form('allow'),
                 late_penalty: int = Form(0), max_points: float = Form(10), allow_files: str = Form(''),
                 category: str = Form('other'), rubric: str = Form(''), rubric_hidden: str = Form(''), ai_enabled: str = Form(''), ai_mode: str = Form('draft'),
-                opens_at: str = Form(''), work: str = Form('individual'), next: str = Form(''), user=Depends(require_staff),
-                db: Session = Depends(get_db)):
+                opens_at: str = Form(''), work: str = Form('individual'), next: str = Form(''), late_max_days: str = Form(''),
+                user=Depends(require_staff), db: Session = Depends(get_db)):
     if not title.strip():
         return back('/teacher/tasks', request, 'A task needs a title.', 'error')
-    if target not in ('all', 'team', 'student') or late_policy not in ('allow', 'penalty', 'block'):
+    if target not in ('all', 'team', 'student') or late_policy not in ('allow', 'penalty', 'daily', 'block'):
         raise HTTPException(400)
     t = Task(course_id=cid(), title=title.strip()[:300], description=description.strip()[:20000], target=target, late_policy=late_policy,
              late_penalty=max(0, min(100, late_penalty)), max_points=max(0.0, max_points), allow_files=bool(allow_files), created_by=user.id,
@@ -885,6 +887,7 @@ def create_task(request: Request, title: str = Form(''), description: str = Form
     if due_at.strip() and not t.due_at:
         return back('/teacher/tasks', request, 'The due date is not valid.', 'error')
     t.opens_at, t.work = parse_local(opens_at), 'team' if work == 'team' else 'individual'     # 2.16.0
+    t.late_max_days = int(late_max_days) if late_policy == 'daily' and late_max_days.strip().isdigit() and int(late_max_days) <= 60 else None
     if opens_at.strip() and not t.opens_at:
         return back('/teacher/tasks', request, 'The release date is not valid.', 'error')
     if target == 'team':
@@ -967,13 +970,17 @@ async def rubric_save(tid: int, request: Request, user=Depends(require_staff), d
 
 
 @router.post('/task/{tid}/edit')
-def edit_task(tid: int, request: Request, due_at: str = Form(''), active: str = Form(''), opens_at: str = Form(''), user=Depends(require_staff),
-              db: Session = Depends(get_db)):
+def edit_task(tid: int, request: Request, due_at: str = Form(''), active: str = Form(''), opens_at: str = Form(''), late_policy: str = Form(''),
+              late_penalty: str = Form(''), late_max_days: str = Form(''), user=Depends(require_staff), db: Session = Depends(get_db)):
     t = get_task(db, tid)
     d, o = parse_local(due_at), parse_local(opens_at)
     if (due_at.strip() and not d) or (opens_at.strip() and not o):
         return back(f'/teacher/task/{tid}', request, 'The date is not valid.', 'error')
     t.due_at, t.active, t.opens_at = d, bool(active), o
+    if late_policy in ('allow', 'penalty', 'daily', 'block'):            # 2.19.0: the late rule can be changed later
+        t.late_policy = late_policy
+        t.late_penalty = max(0, min(100, int(late_penalty))) if late_penalty.strip().isdigit() else t.late_penalty
+        t.late_max_days = int(late_max_days) if late_policy == 'daily' and late_max_days.strip().isdigit() and int(late_max_days) <= 60 else None
     audit(db, request, user, 'task_edit', f'task:{t.id}', due_at=str(d), active=t.active)
     db.commit()
     return back(f'/teacher/task/{tid}', request, 'Assignment updated.')

@@ -299,3 +299,25 @@ def add_exam_demo(db, e, minutes=50):
             m.exam_multiplier, m.exam_reason = 1.5, 'Disability support plan (demo)'
     db.flush()
     return q, len(done)
+
+
+def add_rules_demo(db, e):
+    """2.19.0: release rules and a late rule in DEMO-SE301 (built again on each call): the second assignment opens after the
+    first is submitted, Week 8 opens in two days, and the first assignment loses 10% a day late, up to 3 days."""
+    from datetime import timedelta
+    from ..models import ReleaseRule
+    c = course(db, e)
+    if c is None:
+        return None
+    tasks = list(db.scalars(select(Task).where(Task.course_id == c.id, Task.active.is_(True)).order_by(Task.week, Task.id)))[:2]
+    if len(tasks) < 2:
+        return None
+    for r in db.scalars(select(ReleaseRule).where(ReleaseRule.course_id == c.id)):
+        db.delete(r)
+    db.flush()
+    first, second = tasks
+    db.add(ReleaseRule(course_id=c.id, item_kind='task', item_id=second.id, conditions=[{'type': 'done', 'kind': 'task', 'id': first.id}]))
+    db.add(ReleaseRule(course_id=c.id, item_kind='week', item_id=8, conditions=[{'type': 'date', 'at': (now() + timedelta(days=2)).isoformat()}]))
+    first.late_policy, first.late_penalty, first.late_max_days = 'daily', 10, 3
+    db.flush()
+    return first, second

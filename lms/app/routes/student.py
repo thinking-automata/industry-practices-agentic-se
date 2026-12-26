@@ -232,6 +232,10 @@ def _next_activity(overdue, invites, needs_team, team_deadline, quiz_todo, forms
 def week_page(week: int, request: Request, user=Depends(require_student), db: Session = Depends(get_db)):
     if not 1 <= week <= policy.n_units() or not policy.week_open(week):
         raise HTTPException(404)
+    from .. import release                                  # 2.19.0: conditional release of a week
+    why = release.check(db, user, 'week', week)
+    if why:
+        return render(request, 'student/locked.html', user=user, item_title=policy.unit_label(week), reasons=why, back='/student')
     quizzes = week_quizzes(db, week, user=user)
     rows = []
     for q in quizzes:
@@ -249,6 +253,8 @@ def week_page(week: int, request: Request, user=Depends(require_student), db: Se
                   practice=[r for r in rows if r['quiz'].kind == 'practice'], tasks=tasks, subs=subs, feedback=feedback, steps=steps,
                   done=sum(1 for x in steps if x['done']), purpose=_week_purpose(week) if _has_materials(db) else _own_purpose(db, week),
                   more=_M.unit_pages(week) if _has_materials(db) else _own_pages(db, week),
+                  locks={**{('quiz', r['quiz'].id): (release.check(db, user, 'quiz', r['quiz'].id) or [None])[0] for r in rows},
+                         **{('task', t.id): (release.check(db, user, 'task', t.id) or [None])[0] for t in tasks}},
                   resources=resources, res_done=_RS.done_keys(db, user, cid()), describe=_RS.describe, big=_RS.BIG)
 
 
@@ -360,6 +366,10 @@ def get_quiz(db, quiz_id, user=None):
 @router.get('/quiz/{quiz_id}')
 def quiz_page(quiz_id: int, request: Request, user=Depends(require_student), db: Session = Depends(get_db)):
     quiz = get_quiz(db, quiz_id, user)
+    from .. import release                                  # 2.19.0: conditional release
+    why = release.check(db, user, 'quiz', quiz.id)
+    if why:
+        return render(request, 'student/locked.html', user=user, item_title=quiz.title, reasons=why, back=f'/student/week/{quiz.week}')
     state = logic.state_for(db, quiz, user)                # 2.17.0: a personal window end keeps it open for this student
     mine = [a for a in logic.attempts_of(db, quiz, user, include_void=True) if a.status == 'in_progress' and logic.time_up(a)]
     if mine and not request.session.get('view_as'):
@@ -385,6 +395,9 @@ def start(quiz_id: int, request: Request, user=Depends(require_student), db: Ses
     quiz = get_quiz(db, quiz_id, user)
     if quiz.kind != 'graded':
         raise HTTPException(400, 'Practice sets have no start step.')
+    from .. import release
+    if release.check(db, user, 'quiz', quiz.id):
+        raise HTTPException(403, 'This quiz is not open for you yet.')
     a = logic.start_attempt(db, quiz, user)
     audit(db, request, user, 'attempt_start', f'attempt:{a.id}', quiz=quiz.key, number=a.number)
     db.commit()
@@ -493,9 +506,17 @@ def visible_task(db, task_id, user):
     return t
 
 
+def _task_lock(db, task, user):
+    from .. import release                                  # 2.19.0: conditional release
+    return release.check(db, user, 'task', task.id)
+
+
 @router.get('/task/{task_id}')
 def task_page(task_id: int, request: Request, user=Depends(require_student), db: Session = Depends(get_db)):
     task = visible_task(db, task_id, user)
+    why = _task_lock(db, task, user)
+    if why:
+        return render(request, 'student/locked.html', user=user, item_title=task.title, reasons=why, back='/student/tasks')
     sub = db.scalar(select(Submission).where(Submission.task_id == task.id, Submission.user_id == user.id))
     return render(request, 'student/task.html', user=user, task=task, sub=sub, blocked=logic.submission_blocked(task, sub),
                   now=now(), effective_grade=logic.effective_grade, versions=logic.versions(db, sub) if sub else [])
@@ -505,6 +526,8 @@ def task_page(task_id: int, request: Request, user=Depends(require_student), db:
 async def submit_task(task_id: int, request: Request, text: str = Form(''), files: list[UploadFile] = File(default=[]),
                       user=Depends(require_student), db: Session = Depends(get_db)):
     task = visible_task(db, task_id, user)
+    if _task_lock(db, task, user):
+        raise HTTPException(403, 'This assignment is not open for you yet.')
     sub = db.scalar(select(Submission).where(Submission.task_id == task.id, Submission.user_id == user.id).with_for_update())
     blocked = logic.submission_blocked(task, sub)
     errors = [blocked] if blocked else []

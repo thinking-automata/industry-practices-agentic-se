@@ -459,7 +459,46 @@ def submission_blocked(task: Task, sub: Submission | None, t=None):
     due = due_for(task, sub)
     if due and t > due and task.late_policy == 'block':
         return 'The deadline has passed and this task does not accept late work.'
+    if due and task.late_policy == 'daily' and task.late_max_days is not None and t > due + timedelta(days=task.late_max_days):
+        return f'Late work was accepted up to {task.late_max_days} day{"s" if task.late_max_days != 1 else ""} after the deadline; that time has passed.'
     return None
+
+
+def days_late(task: Task, sub: Submission):
+    """2.19.0: started days after the deadline that counts for this student (their revision due date after a return)."""
+    due = due_for(task, sub)
+    if not (sub and sub.is_late and due and sub.submitted_at and sub.submitted_at > due):
+        return 0
+    import math
+    return max(1, math.ceil((sub.submitted_at - due).total_seconds() / 86400))
+
+
+def late_pct(sub: Submission):
+    """2.19.0: the late penalty in percent for this submission (0 when on time, not penalised, or waived)."""
+    t = sub.task
+    if not sub.is_late or sub.late_waiver:
+        return 0
+    if t.late_policy == 'penalty':
+        return t.late_penalty or 0
+    if t.late_policy == 'daily':
+        d = days_late(t, sub)
+        if t.late_max_days is not None:
+            d = min(d, t.late_max_days)
+        return min(100, (t.late_penalty or 0) * d)
+    return 0
+
+
+def late_rule_text(task: Task):
+    """The late rule in words, for students before the deadline and for teachers."""
+    p = task.late_policy
+    if p == 'block':
+        return 'not accepted after the deadline'
+    if p == 'penalty':
+        return f'accepted with {task.late_penalty}% off' if task.late_penalty else 'accepted, marked late'
+    if p == 'daily':
+        cap = f', up to {task.late_max_days} day{"s" if task.late_max_days != 1 else ""}; after that it is not accepted' if task.late_max_days is not None else ''
+        return f'minus {task.late_penalty}% for each day late{cap}'
+    return 'accepted, marked late'
 
 
 # ---------------- 2.12.2 (Q-4): versions and return for revision ----------------
@@ -523,11 +562,11 @@ def use_version_grade(db: Session, actor, sub: Submission, number):
 
 
 def effective_grade(sub: Submission):
+    """The mark that counts: the grade less the late penalty (flat or per day; none when waived). 2.19.0."""
     if sub.grade is None:
         return None
-    if sub.is_late and sub.task.late_policy == 'penalty' and sub.task.late_penalty:
-        return round(sub.grade * (100 - sub.task.late_penalty) / 100, 2)
-    return sub.grade
+    pct = late_pct(sub)
+    return round(sub.grade * (100 - pct) / 100, 2) if pct else sub.grade
 
 
 SAFE_NAME = re.compile(r'[^A-Za-z0-9._ -]+')

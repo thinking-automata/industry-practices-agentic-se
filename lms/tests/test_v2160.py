@@ -69,7 +69,7 @@ def test_filled_template_dry_run_apply_and_reupload_changes_nothing(db, login):
     db.expire_all()
     tasks = {x.title: x for x in db.query(Task).filter_by(course_id=1)}
     a2, a1 = tasks['A2 WBS and schedule'], tasks['A1 Project charter and scope']
-    assert a2.work == 'team' and a2.opens_at is not None and a2.due_at > a2.opens_at and a2.week == 5 and a2.late_policy == 'penalty'
+    assert a2.work == 'team' and a2.opens_at is not None and a2.due_at > a2.opens_at and a2.week == 5 and a2.late_policy == 'daily' and a2.late_max_days == 3
     assert a1.work == 'individual' and a1.opens_at is None and len(a1.rubric_data['criteria']) == 3 and a1.category == 'assignments'
     forms = {f.title for f in db.query(PeerForm).filter_by(course_id=1)}
     assert forms == {'Peer review: Risk register', 'Peer review: A4 Final project report'}          # A4: the standard window

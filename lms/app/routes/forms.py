@@ -50,6 +50,10 @@ def form_page(tid: int, request: Request, week: int = 0, user=Depends(require_st
 
 def _form_page(tid, request, week, user, db, mine=None, status_code=200):
     t = _template(db, tid)
+    from .. import release                                  # 2.19.0: conditional release
+    why = release.check(db, user, 'form', t.id)
+    if why:
+        return render(request, 'student/locked.html', user=user, item_title=t.title, reasons=why, back='/reflections')
     if week not in F.open_weeks(t):
         raise HTTPException(404, 'This activity is not open for that week.')
     team = teams.team_of(db, user.id)
@@ -95,6 +99,9 @@ def form_sign(tid: int, request: Request, week: int = 0, agree: str = Form(''), 
 async def form_save(tid: int, request: Request, week: int = 0, user=Depends(require_student), db: Session = Depends(get_db)):
     """Autosave (JSON, from the page script) and the Save draft / Submit buttons (form post)."""
     t = _template(db, tid)
+    from .. import release
+    if release.check(db, user, 'form', t.id):
+        raise HTTPException(403, 'This form is not open for you yet.')
     form = await request.form()
     is_json = request.headers.get('x-autosave') == '1'
     answers = F.clean_answers(t, form.get)

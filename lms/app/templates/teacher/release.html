@@ -1,0 +1,24 @@
+{% extends 'base.html' %}{% set title = 'Release rules' %}
+{% block content %}
+<h1>Release rules</h1>
+<p class="muted">Open a quiz, an assignment, a week's page or a form only when every condition holds: another item completed, a minimum score, a date, or a team. Students see the item with "Opens after you …" until then. No branching paths: each item has at most one rule.</p>
+{% if rows %}{% for r, title, words, yes, no in rows %}<section class="card"><div class="row spread"><h2 class="h3">{{ kinds[r.item_kind] }}: {{ title }}</h2>
+<form method="post" action="/teacher/release/{{ r.id }}/remove"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn danger">Remove the rule<span class="sr-only"> for {{ title }}</span></button></form></div>
+<p>Opens when: <b>{{ words }}</b></p>
+<p class="small"><b>{{ yes|length }} of {{ total }}</b> student{{ 's' if total != 1 }} have it open.</p>
+<details class="small"><summary>Who has it open</summary><p><b>Open:</b> {{ yes|map(attribute='full_name')|join(', ') or 'nobody yet' }}</p><p><b>Not yet:</b> {{ no|map(attribute='full_name')|join(', ') or 'nobody' }}</p></details></section>{% endfor %}
+{% else %}<p class="muted">No rules yet: everything opens as usual.</p>{% endif %}
+<details class="addform" id="add"{% if not rows %} open{% endif %}><summary class="btn">Add or change a rule</summary>
+<form method="post" action="/teacher/release" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="ri">The item that opens</label><select id="ri" name="item" required><option value="">Choose…</option>
+{% for k in ('week', 'quiz', 'task', 'form') %}<optgroup label="{{ kinds[k] }}">{% for i, t in items[k] %}<option value="{{ k }}:{{ i }}">{{ t }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+<p class="small muted">All conditions must hold (AND). Leave a row on "—" to skip it. Saving a rule for an item that has one replaces it.</p>
+{% for c in range(n) %}<fieldset><legend>Condition {{ c + 1 }}</legend><div class="row-form">
+<label for="rt{{ c }}">Kind</label><select id="rt{{ c }}" name="type_{{ c }}"><option value="">—</option><option value="done">another item is completed</option><option value="score">a minimum score</option><option value="date">a date passes</option><option value="team">the student is in a team</option></select>
+<label for="rg{{ c }}">Item (completed or scored)</label><select id="rg{{ c }}" name="target_{{ c }}"><option value="">—</option>
+{% for k in ('task', 'quiz', 'resource', 'form') %}<optgroup label="{{ done_kinds[k] }}">{% for i, t in items[k] %}<option value="{{ k }}:{{ i }}">{{ t }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+<label for="rm{{ c }}">Minimum %</label><input id="rm{{ c }}" type="number" name="min_{{ c }}" min="1" max="100" class="input-narrow">
+<label for="rd{{ c }}">Date</label><input id="rd{{ c }}" type="datetime-local" name="date_{{ c }}">
+<label for="rtm{{ c }}">Team</label><select id="rtm{{ c }}" name="team_{{ c }}"><option value="">—</option>{% for t in teams %}<option>{{ t }}</option>{% endfor %}</select></div></fieldset>{% endfor %}
+<p><button class="btn">Save the rule</button></p></form></details>
+{% endblock %}

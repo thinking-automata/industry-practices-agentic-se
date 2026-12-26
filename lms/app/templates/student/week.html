@@ -17,7 +17,7 @@
 {% if not graded and not practice and not tasks %}<p class="muted">{{ _('No quiz, practice set or assignment this week.') }}</p>{% endif %}
 {% if graded %}<h2>{{ _('Graded quiz') }}</h2>
 {% for r in graded %}
-<div class="card"><h3>{{ r.quiz.title }}</h3>
+<div class="card"><h3>{{ r.quiz.title }}</h3>{% set lk = locks.get(('quiz', r.quiz.id)) %}{% if lk %}<p class="note small">{{ lk }}</p>{% endif %}
 {{ badge(r.state) }} {{ _('· attempts used') }} {{ r.used }} {{ _('of') }} {{ r.allowed }}{% if r.quiz.closes_at %} {{ _('· closes') }} {{ r.quiz.closes_at|dt }}{% endif %}
 {% for a in r.attempts %}<br><a href="/student/attempt/{{ a.id }}">{{ _('Attempt') }} {{ a.number }}</a>: {% if a.status == 'voided' %}<span class="badge voided">{{ _('Voided') }}</span>{% elif a.status == 'in_progress' %}{{ _('in progress') }}{% elif r.visible %}{{ a.score|num }} / {{ a.max_score|num }} ({{ a.percent }}%){% if a.needs_grading %}{{ _(', written answers not marked yet') }}{% endif %}{% else %}{{ _('submitted, awaiting release') }}{% endif %}{% endfor %}
 {% if r.state == 'open' %}<p><a class="btn small" href="/student/quiz/{{ r.quiz.id }}">{{ _('Open the quiz') }}</a></p>{% endif %}
@@ -40,7 +40,7 @@
 
 {% endif %}
 {% if tasks %}<h2>{{ _('Assignments') }}</h2>
-{% if tasks %}<ul>{% for t in tasks %}<li><a href="/student/task/{{ t.id }}">{{ t.title }}</a>{% if t.due_at %} {{ _('· due') }} {{ t.due_at|dt }}{% endif %} · {{ _('submitted') if t.id in subs else _('not submitted') }}{% if overdue(t.due_at, t.id in subs) %} <span class="badge late">{{ _('overdue') }}</span>{% endif %}</li>{% endfor %}</ul>
+{% if tasks %}<ul>{% for t in tasks %}<li><a href="/student/task/{{ t.id }}">{{ t.title }}</a>{% set lk = locks.get(('task', t.id)) %}{% if lk %} <span class="small muted">({{ lk }})</span>{% endif %}{% if t.due_at %} {{ _('· due') }} {{ t.due_at|dt }}{% endif %} · {{ _('submitted') if t.id in subs else _('not submitted') }}{% if overdue(t.due_at, t.id in subs) %} <span class="badge late">{{ _('overdue') }}</span>{% endif %}</li>{% endfor %}</ul>
 {% else %}<p class="muted">{{ _('No assignments for this week.') }}</p>{% endif %}
 
 {% endif %}

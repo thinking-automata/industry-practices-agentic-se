@@ -347,6 +347,21 @@ class QuizAccommodation(Base):
     user: Mapped['User'] = relationship(foreign_keys=[user_id])
 
 
+class ReleaseRule(Base):
+    """2.19.0: an item (quiz, assignment, week, form) opens for a student when every condition holds (AND only).
+    conditions: [{'type': 'done', 'kind': 'task'|'quiz'|'resource'|'form', 'id': n}, {'type': 'score', 'kind': 'quiz'|'task', 'id': n,
+    'min': 50}, {'type': 'date', 'at': ISO}, {'type': 'team', 'team': 'Team 02'}]"""
+    __tablename__ = 'release_rules'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey('courses.id', ondelete='CASCADE'), index=True)
+    item_kind: Mapped[str] = mapped_column(String(10))                    # quiz | task | week | form
+    item_id: Mapped[int] = mapped_column(Integer)                         # the week number for a week
+    conditions: Mapped[list] = mapped_column(JSON, default=list)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default='true')
+    created_by: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class AttemptGrant(Base):
     """Extra attempts on one quiz for one student."""
     __tablename__ = 'attempt_grants'
@@ -441,8 +456,9 @@ class Task(Base):
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     opens_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))   # 2.16.0: students see it from this time (empty: now)
     work: Mapped[str] = mapped_column(String(10), default='individual', server_default='individual')   # 2.16.0: individual | team
-    late_policy: Mapped[str] = mapped_column(String(10), default='allow')  # allow | penalty | block
-    late_penalty: Mapped[int] = mapped_column(Integer, default=0)          # percent off when late_policy = penalty
+    late_policy: Mapped[str] = mapped_column(String(10), default='allow')  # allow | penalty (flat) | daily (2.19.0) | block
+    late_penalty: Mapped[int] = mapped_column(Integer, default=0)          # percent off (penalty), or percent off per day (daily)
+    late_max_days: Mapped[int | None] = mapped_column(Integer)             # daily: accepted up to this many days late, then not
     max_points: Mapped[float] = mapped_column(Float, default=10)
     allow_files: Mapped[bool] = mapped_column(Boolean, default=True)
     ai_policy: Mapped[str] = mapped_column(String(20), default='course')   # 2.5: course | prohibited | clarify | brainstorm | language | disclose | open
@@ -461,6 +477,7 @@ class Submission(Base):
     text: Mapped[str] = mapped_column(Text, default='')
     submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     is_late: Mapped[bool] = mapped_column(Boolean, default=False)
+    late_waiver: Mapped[str | None] = mapped_column(Text)                 # 2.19.0: the teacher waived the late penalty (the reason)
     grade: Mapped[float | None] = mapped_column(Float)
     feedback: Mapped[str | None] = mapped_column(Text)
     graded_by: Mapped[int | None] = mapped_column(ForeignKey('users.id'))

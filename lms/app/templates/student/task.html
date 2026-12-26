@@ -4,10 +4,10 @@
 <h1>{{ task.title }}</h1>
 <p class="muted">{% if task.week %}{{ unit(task.week) }} · {% endif %}{% if task.due_at %}{{ _('due') }} {{ task.due_at|dt }}{% else %}{{ _('no deadline') }}{% endif %} {{ _('· out of') }} {{ task.max_points|num }} {{ _('marks') }}
 {% if task.work == 'team' %} · <span class="badge">{{ _('Team work: one submission for your team') }}</span>{% endif %}
-{% if task.due_at %} {{ _('· late work:') }} {% if task.late_policy == 'allow' %}{{ _('accepted, marked late') }}{% elif task.late_policy == 'penalty' %}{{ _('accepted with') }} {{ task.late_penalty }}{{ _('% off') }}{% else %}{{ _('not accepted') }}{% endif %}{% endif %}</p>
+{% if task.due_at %} {{ _('· late work:') }} {% if task.late_policy == 'allow' %}{{ _('accepted, marked late') }}{% elif task.late_policy == 'penalty' %}{{ _('accepted with') }} {{ task.late_penalty }}{{ _('% off') }}{% elif task.late_policy == 'daily' %}{{ late_rule_text(task) }}{% else %}{{ _('not accepted') }}{% endif %}{% endif %}</p>
 {# 2.13.0 (F7): once marked, the result comes first; the brief and the rubric fold away #}
 {% if graded %}<section class="card result" aria-labelledby="res_h"><h2 id="res_h">{{ _('Your result') }}</h2>
-{% if sub.grade is not none %}<p class="score">{{ effective_grade(sub)|num }} / {{ task.max_points|num }}</p>{% if sub.is_late and task.late_policy == 'penalty' %}<p class="muted small">{{ _('Includes the') }} {{ task.late_penalty }}{{ _('% late penalty (grade before penalty') }} {{ sub.grade|num }}).</p>{% endif %}{% endif %}
+{% if sub.grade is not none %}<p class="score">{{ effective_grade(sub)|num }} / {{ task.max_points|num }}</p>{% if late_pct(sub) %}<p class="muted small">{{ _('Includes the') }} {{ late_pct(sub) }}{{ _('% late penalty (grade before penalty') }} {{ sub.grade|num }}){% if task.late_policy == 'daily' %} · {{ days_late(task, sub) }} {{ _('day(s) late') }}{% endif %}.</p>{% elif sub.late_waiver and sub.is_late %}<p class="muted small">{{ _('Late penalty waived by your teacher.') }}</p>{% endif %}{% endif %}
 {% if sub.rubric_marks and sub.graded_at and sub.grade is not none %}{% set rm = sub.rubric_marks %}<h3>{{ _('Your scored rubric') }}</h3>
 <table class="rubview"><tr><th scope="col">{{ _('Criterion') }}</th><th scope="col">{{ _('Your level') }}</th><th scope="col">{{ _('Points') }}</th></tr>{% for c in rm.rubric.criteria %}{% set i = rm.picks.get(c.id) %}{% set lv = c.levels[i] if i is not none else none %}
 <tr><td>{{ c.name }}{% if c.cos %}<br><span class="small muted">{{ _('Course outcomes:') }} {{ c.cos|join(', ') }}</span>{% endif %}</td><td>{% if lv %}<b>{{ lv.label }}</b><br><span class="small">{{ lv.desc }}</span>{% else %}—{% endif %}</td>
@@ -27,7 +27,7 @@
 <p>{% if sub.version > 1 %}{{ _('Version') }} {{ sub.version }} · {% endif %}{{ _('Submitted') }} {{ sub.submitted_at|dt }}{% if sub.is_late %} <span class="badge late">{{ _('late') }}</span>{% endif %}</p>
 {% if sub.text %}<div class="card prewrap">{{ sub.text }}</div>{% endif %}
 {% if sub.files %}<ul>{% for f in sub.files %}<li><a href="/file/{{ f.id }}">{{ f.original_name }}</a> <span class="muted">({{ f.size|size }})</span></li>{% endfor %}</ul>{% endif %}
-{% if not graded %}{% if sub.grade is not none %}<p class="score">{{ effective_grade(sub)|num }} / {{ task.max_points|num }}</p>{% if sub.is_late and task.late_policy == 'penalty' %}<p class="muted small">{{ _('Includes the') }} {{ task.late_penalty }}{{ _('% late penalty (grade before penalty') }} {{ sub.grade|num }}).</p>{% endif %}{% endif %}
+{% if not graded %}{% if sub.grade is not none %}<p class="score">{{ effective_grade(sub)|num }} / {{ task.max_points|num }}</p>{% if late_pct(sub) %}<p class="muted small">{{ _('Includes the') }} {{ late_pct(sub) }}{{ _('% late penalty (grade before penalty') }} {{ sub.grade|num }}){% if task.late_policy == 'daily' %} · {{ days_late(task, sub) }} {{ _('day(s) late') }}{% endif %}.</p>{% elif sub.late_waiver and sub.is_late %}<p class="muted small">{{ _('Late penalty waived by your teacher.') }}</p>{% endif %}{% endif %}
 {% if sub.rubric_marks and sub.graded_at and sub.grade is not none %}{% set rm = sub.rubric_marks %}<h3>{{ _('Your scored rubric') }}</h3>
 <table class="rubview"><tr><th scope="col">{{ _('Criterion') }}</th><th scope="col">{{ _('Your level') }}</th><th scope="col">{{ _('Points') }}</th></tr>{% for c in rm.rubric.criteria %}{% set i = rm.picks.get(c.id) %}{% set lv = c.levels[i] if i is not none else none %}
 <tr><td>{{ c.name }}{% if c.cos %}<br><span class="small muted">{{ _('Course outcomes:') }} {{ c.cos|join(', ') }}</span>{% endif %}</td><td>{% if lv %}<b>{{ lv.label }}</b><br><span class="small">{{ lv.desc }}</span>{% else %}—{% endif %}</td>
@@ -55,7 +55,7 @@
   {% endif %}
   <p><button class="btn">{{ _('Submit again') if sub else _('Submit') }}</button></p>
 </form>
-{% set my_due = sub.revision_due_at if sub and sub.revision_due_at else task.due_at %}{% if my_due and my_due < now %}{% call callout('note') %}<p>{{ _('The deadline has passed, so this will be marked late') }}{% if task.late_policy == 'penalty' %} ({{ task.late_penalty }}{{ _('% off)') }}{% endif %}.</p>{% endcall %}{% endif %}
+{% set my_due = sub.revision_due_at if sub and sub.revision_due_at else task.due_at %}{% if my_due and my_due < now %}{% call callout('note') %}<p>{{ _('The deadline has passed, so this will be marked late') }}{% if task.late_policy == 'penalty' %} ({{ task.late_penalty }}{{ _('% off)') }}{% elif task.late_policy == 'daily' %} ({{ late_rule_text(task) }}){% endif %}.</p>{% endcall %}{% endif %}
 {% endif %}
 <p><a href="/student/tasks">{{ _('← All assignments') }}</a> · <a href="/messages/new?about=task:{{ task.id }}">{{ _('Ask your teacher about this') }}</a></p>
 {% endblock %}

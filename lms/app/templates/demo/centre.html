@@ -38,6 +38,14 @@
 <li><b>Course-wide time (2.18):</b> as the coordinator, open Mia's student page: "Exam accommodation in this course: ×1.5". As Mia, open the exam: she is offered 75 minutes and the window is extended for her.</li></ol>
 <form method="post" action="/admin/demo/exam"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small">Open the central exam now</button></form></section>
 
+<section class="card" id="rules"><h2>Release rules and late penalties (2.19)</h2>
+<p class="small">The second assignment opens only after the first is submitted, Week 8 opens in two days, and the first assignment loses 10% for each day late (up to 3 days, then not accepted).</p>
+<ol class="small"><li>As the coordinator: More › Release rules: each rule in words, and "N of 60 have it open" with the names.</li>
+<li>As Liam (missing work): the second assignment says "Opens after you submit …"; Week 8 says "Opens on …".</li>
+<li>As Ava, open the first assignment: the late rule is shown before the deadline; a late submission shows "Includes the 20% late penalty · 2 day(s) late".</li>
+<li>As the coordinator, on a late submission: "Waive the late penalty" with a reason (audited).</li></ol>
+<form method="post" action="/admin/demo/rules"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small">Set up the rules</button></form></section>
+
 <section class="grid two">
 <div class="card"><h2>Semester stage</h2>
 <form method="post" action="/admin/demo/build"><input type="hidden" name="csrf" value="{{ csrf }}">

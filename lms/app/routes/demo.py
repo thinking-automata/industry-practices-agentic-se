@@ -176,6 +176,20 @@ def exam_demo(request: Request, p=Depends(require_admin_presenter), db: Session 
               f'(central exam, 5 of 10 questions per attempt); {n} students have already finished.')
 
 
+@router.post('/admin/demo/rules')
+def rules_demo(request: Request, p=Depends(require_admin_presenter), db: Session = Depends(get_db)):
+    """2.19.0: release rules and a per-day late rule in DEMO-SE301."""
+    e = D.env(db)
+    got = D.add_rules_demo(db, e) if e else None
+    if not got:
+        return go('/admin/demo', request, 'Create the demo first.', 'error')
+    first, second = got
+    audit(db, request, p, 'demo_rules', f'task:{second.id}')
+    db.commit()
+    return go('/admin/demo#rules', request, f'"{second.title}" opens after "{first.title}" is submitted; Week 8 opens in two days; '
+              f'"{first.title}" loses 10% a day late, up to 3 days.')
+
+
 # ---------------- 2.16.0: the new-course scenario ----------------
 
 @router.post('/admin/demo/newcourse/build')

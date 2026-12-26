@@ -812,7 +812,7 @@ details.addform>summary::-webkit-details-marker{display:none}details.addform[ope
 .h1row h1{border:0;margin-bottom:0}
 /* F15: fields that only matter for one choice appear with it (CSS :has, no script) */
 .cond{display:none}
-form:has(input[value=penalty]:checked) .cond-penalty,form:has(option[value=penalty]:checked) .cond-penalty,
+form:has(input[value=penalty]:checked) .cond-penalty,form:has(option[value=penalty]:checked) .cond-penalty,form:has(option[value=daily]:checked) .cond-penalty,form:has(option[value=daily]:checked) .cond-daily,
 form:has(option[value=team]:checked) .cond-team,form:has(input[value=team]:checked) .cond-team,
 form:has(option[value=student]:checked) .cond-student{display:block}
 /* F16: course setup: section links and an unsaved-changes notice */

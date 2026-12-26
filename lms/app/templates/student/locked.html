@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% set title = item_title %}
+{% block mainclass %}narrow{% endblock %}
+{% block content %}
+<h1>{{ item_title }}</h1>
+<div class="note"><p><b>{{ _('Not open for you yet.') }}</b></p>{% for r in reasons %}<p>{{ r }}</p>{% endfor %}</div>
+<p><a href="{{ back or '/student' }}">{{ _('← Back') }}</a></p>
+{% endblock %}

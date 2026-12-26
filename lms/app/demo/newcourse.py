@@ -191,10 +191,10 @@ def course_setup_xlsx():
         ws.append(list(row))
     ws = wb.create_sheet('Assignments')
     ws.append(CB.ASSIGN_COLS)
-    for row in (('A1', 'A1 Project charter and scope', 2, 'assignments', '', '2027-01-31 23:59', 10, 'Individual', 'File', 'Penalty', 10, 'No',
-                 'Write a one-page charter for your project idea: goal, scope (in and out), stakeholders, success measures.'),
-                ('A2', 'A2 WBS and schedule', 5, 'assignments', '2027-02-14 09:00', '2027-02-21 23:59', 10, 'Team', 'File', 'Penalty', 10, 'No',
-                 'A work breakdown structure to three levels, estimates for each work package and a Gantt chart with the critical path.'),
+    for row in (('A1', 'A1 Project charter and scope', 2, 'assignments', '', '2027-01-31 23:59', 10, 'Individual', 'File', 'Per day', 10, 'No',
+                 'Write a one-page charter for your project idea: goal, scope (in and out), stakeholders, success measures.', 3),
+                ('A2', 'A2 WBS and schedule', 5, 'assignments', '2027-02-14 09:00', '2027-02-21 23:59', 10, 'Team', 'File', 'Per day', 10, 'No',
+                 'A work breakdown structure to three levels, estimates for each work package and a Gantt chart with the critical path.', 3),
                 ('A3', 'A3 Risk register', 6, 'assignments', '2027-02-21 09:00', '2027-03-07 23:59', 10, 'Team', 'File', 'Accept', 0, 'Yes',
                  'At least ten risks with probability, impact, owner and a response for each.'),
                 ('A4', 'A4 Final project report', 12, 'project', '', '2027-05-02 23:59', 30, 'Team', 'File', 'Block', 0, 'Yes',
