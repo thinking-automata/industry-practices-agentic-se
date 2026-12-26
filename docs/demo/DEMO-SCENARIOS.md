@@ -133,16 +133,22 @@ Software Engineering demo or its snapshots.
 ## Timed quizzes and a central exam (2.17.0, DEMO-SE301)
 
 In the Demo Centre, "Open the central exam now" adds "Week 6 central exam" to DEMO-SE301. It is open now for 50 minutes as a central
-exam (fixed window), each attempt draws 5 of 10 questions, and 3 students have already finished. Press it again just before recording;
+exam (fixed window), each new attempt draws 5 of 10 questions, 6 students have already finished with varied answers, and Mia has
+a course-wide ×1.5. Press it again just before recording;
 it is rebuilt each time and does not change the stage snapshots.
 
 1. **Late starter:** as Ava, open the exam. She sees "You will have N minutes; the quiz closes at …". After Start, the countdown ends at
    the close, and then the saved answers are submitted.
 2. **More time:** as the coordinator, open the exam and use "More time for one student": Liam, +15 minutes, a reason. The integrity
-   advisor shows "3 students have already finished this quiz" and three choices.
+   advisor shows "6 students have already finished this quiz" and three choices.
 3. **Different set:** "Make a different set from the question bank" opens a make-up that only Liam sees. It counts in place of the exam
    for him.
 4. **Missed it:** from the exam page, "Make a make-up" for Sofia, with a set drawn by course outcome.
+5. **Item analysis (2.18):** on the exam page, open "Item analysis and regrade". It shows difficulty, discrimination and option counts per
+   question: question 1 is flagged too easy and question 4 negative discrimination. Fix question 4's key in the editor, then use "Mark this
+   question again".
+6. **Course-wide time (2.18):** Mia's student page shows "Exam accommodation in this course: ×1.5". As Mia, the exam offers 75 minutes, and
+   the window is extended for her.
 
 ## Featured scenarios (one click each)
 

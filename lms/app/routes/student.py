@@ -370,9 +370,10 @@ def quiz_page(quiz_id: int, request: Request, user=Depends(require_student), db:
     allowed = logic.attempts_allowed(db, quiz, user)
     used = logic.attempts_used(db, quiz, user)
     acc = logic.accommodation(db, quiz.id, user.id)
+    cacc = logic.course_accommodation(db, quiz.course_id, user.id)      # 2.18.0: course-wide extra time
     ctx = dict(user=user, quiz=quiz, state=state, attempts=atts, used=used, allowed=allowed, visible=logic.results_visible(quiz),
-               start_minutes=logic.minutes_on_start(quiz, acc) if quiz.kind == 'graded' and state == 'open' else None,
-               window_end=logic.window_end(quiz, acc))
+               start_minutes=logic.minutes_on_start(quiz, acc, cacc=cacc) if quiz.kind == 'graded' and state == 'open' else None,
+               window_end=logic.window_end(quiz, acc, cacc))
     if quiz.kind == 'practice' and state == 'open' and used < allowed:
         seed = secrets.randbelow(10 ** 6)
         ctx.update(questions=quizfmt.public_quiz(quiz.content, seed), action=f'/student/practice/{quiz.id}', attempt=None)

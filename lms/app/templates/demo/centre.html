@@ -29,11 +29,13 @@
 <div class="personas">{% for jk, (jtitle, jsteps) in journeys.items() %}<form method="post" action="/demo/guide/{{ jk }}/1"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="persona"><b>{{ jtitle }}</b><span class="small muted">{{ jsteps|length }} steps · starts with {{ jsteps[0][2]|lower }}</span></button></form>{% endfor %}</div></section>
 
 <section class="card" id="exam"><h2>Timed quizzes and a central exam (2.17)</h2>
-<p class="small">Adds "Week 6 central exam" to {{ st.course.code }}: open now for 50 minutes as a central exam (fixed window), each attempt draws 5 of 10 questions, and 3 students have already finished. Press it again just before recording; it is rebuilt each time.</p>
+<p class="small">Adds "Week 6 central exam" to {{ st.course.code }}: open now for 50 minutes as a central exam (fixed window), each new attempt draws 5 of 10 questions, 6 students have already finished (with varied answers), and Mia has a course-wide ×1.5. Press it again just before recording; it is rebuilt each time.</p>
 <ol class="small"><li><b>Late starter:</b> as Ava, open the exam: "You will have N minutes; the quiz closes at …". Start: the countdown ends at the close, then the saved answers are submitted.</li>
-<li><b>More time:</b> as the coordinator, open the exam, More time for one student: Liam, +15 minutes, a reason. The integrity advisor shows "3 students have already finished" and the three choices.</li>
+<li><b>More time:</b> as the coordinator, open the exam, More time for one student: Liam, +15 minutes, a reason. The integrity advisor shows "6 students have already finished" and the three choices.</li>
 <li><b>Different set:</b> choose "Make a different set from the question bank": a make-up only Liam sees, counted in place of the exam for him.</li>
-<li><b>Missed it:</b> Make a make-up for Sofia with a set drawn by course outcome.</li></ol>
+<li><b>Missed it:</b> Make a make-up for Sofia with a set drawn by course outcome.</li>
+<li><b>Item analysis (2.18):</b> on the exam page, "Item analysis and regrade": difficulty, discrimination and option counts per question; question 4 is flagged for negative discrimination. Fix its key in the editor, then "Mark this question again".</li>
+<li><b>Course-wide time (2.18):</b> as the coordinator, open Mia's student page: "Exam accommodation in this course: ×1.5". As Mia, open the exam: she is offered 75 minutes and the window is extended for her.</li></ol>
 <form method="post" action="/admin/demo/exam"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small">Open the central exam now</button></form></section>
 
 <section class="grid two">

@@ -274,12 +274,28 @@ def add_exam_demo(db, e, minutes=50):
     db.flush()
     featured = {f'{slug(n)}@{C.DOMAIN}' for _, n, _ in C.FEATURED}
     done = [u for u in db.scalars(select(User).join(CourseMember, CourseMember.user_id == User.id).where(
-        CourseMember.course_id == c.id, CourseMember.role == 'student').order_by(User.full_name)) if u.email not in featured][:3]
+        CourseMember.course_id == c.id, CourseMember.role == 'student').order_by(User.full_name)) if u.email not in featured][:6]
     with ctx.using(c.id):
-        for i, u in enumerate(done):
-            a = Attempt(quiz_id=q.id, user_id=u.id, number=1, snapshot=logic.draw(content, 5), seed=7 + i, started_at=t - timedelta(minutes=1))
+        for i, u in enumerate(done):                         # 2.18.0: varied answers, so the item analysis has something to show
+            snap = dict(content)                             # every finished student had all 10, for a richer analysis
+            a = Attempt(quiz_id=q.id, user_id=u.id, number=1, snapshot=snap, seed=7 + i, started_at=t - timedelta(minutes=1))
             db.add(a)
             db.flush()
-            logic._record(db, a, {}, t)
+            form = {}
+            for j, x in enumerate(snap['questions']):
+                # q01 everyone (too easy), q04 only the weaker ones (negative discrimination), the rest by ability
+                right = True if j == 0 else (i < 2 if j == 3 else i >= (j % 5))
+                if x['type'] == 'true_false':
+                    form[f'q_{x["id"]}'] = [str(x['answer'] if right else not x['answer']).lower()]
+                elif x['type'] == 'single':
+                    form[f'q_{x["id"]}'] = [str(x['answer'] if right else (x['answer'] + 1) % len(x['options']))]
+                elif x['type'] == 'multiple':
+                    wrong = [k for k in range(len(x['options'])) if k not in x['answer']][:1] or [0]
+                    form[f'q_{x["id"]}'] = [str(k) for k in (x['answer'] if right else wrong)]
+            logic._record(db, a, form, t)
+        mia = db.scalar(select(User).where(User.demo_env_id == e.id, User.email == f'mia.carter@{C.DOMAIN}'))
+        m = db.scalar(select(CourseMember).where(CourseMember.course_id == c.id, CourseMember.user_id == mia.id)) if mia else None
+        if m is not None:                                    # 2.18.0: a course-wide accommodation to show
+            m.exam_multiplier, m.exam_reason = 1.5, 'Disability support plan (demo)'
     db.flush()
     return q, len(done)

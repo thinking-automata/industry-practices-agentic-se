@@ -155,8 +155,8 @@ def state_for(db: Session, quiz: Quiz, user: User, t=None):
     t = t or now()
     s = quiz_state(quiz, t)
     if s == 'closed':
-        acc = accommodation(db, quiz.id, user.id)
-        if acc is not None and acc.until and t <= acc.until:
+        end = window_end(quiz, accommodation(db, quiz.id, user.id), course_accommodation(db, quiz.course_id, user.id))
+        if end is not None and t <= end:
             return 'open'
     return s
 
@@ -175,7 +175,7 @@ def start_attempt(db: Session, quiz: Quiz, user: User):
     if attempts_used(db, quiz, user) >= attempts_allowed(db, quiz, user):
         raise HTTPException(403, 'You have used all your attempts for this quiz.')
     number = (db.scalar(select(func.max(Attempt.number)).where(Attempt.quiz_id == quiz.id, Attempt.user_id == user.id)) or 0) + 1
-    left = minutes_on_start(quiz, accommodation(db, quiz.id, user.id))
+    left = minutes_on_start(quiz, accommodation(db, quiz.id, user.id), cacc=course_accommodation(db, quiz.course_id, user.id))
     if quiz.fixed_window and left is not None and left < 1:
         raise HTTPException(403, 'This exam is about to close: there is no time left to start it.')
     a = Attempt(quiz_id=quiz.id, user_id=user.id, number=number, snapshot=draw(quiz.content, quiz.pool_size), seed=secrets.randbelow(10 ** 6))
@@ -219,7 +219,7 @@ def can_submit(attempt: Attempt, quiz: Quiz, t=None):
         return False, 'This attempt was already submitted or was voided.'
     state = quiz_state(quiz, t)
     grace = timedelta(minutes=config.SUBMIT_GRACE_MIN)
-    end = window_end(quiz, _acc_of(attempt))                  # 2.17.0: a personal window end counts here too
+    end = window_end(quiz, _acc_of(attempt), attempt.__dict__.get('_cacc'))   # 2.17/2.18: personal and course-wide windows count
     if state == 'closed' and end and t <= end + grace:
         state = 'open'
     # locked while the student was writing (the teacher pressed Lock at the end of class): the attempt may still be handed in
@@ -238,27 +238,58 @@ def accommodation(db, quiz_id, user_id):
     return db.scalar(select(QuizAccommodation).where(QuizAccommodation.quiz_id == quiz_id, QuizAccommodation.user_id == user_id))
 
 
-def window_end(quiz: Quiz, acc=None):
-    """When the quiz closes for this student: their personal window end, else the quiz's closing time (None: no end)."""
-    return acc.until if acc is not None and acc.until else quiz.closes_at
+def course_accommodation(db, course_id, user_id):
+    """2.18.0: (multiplier, extra minutes, reason) of the student's course-wide exam accommodation, or None."""
+    from .models import CourseMember
+    if db is None:
+        return None
+    m = db.scalar(select(CourseMember).where(CourseMember.course_id == course_id, CourseMember.user_id == user_id, CourseMember.role == 'student'))
+    if m is None or not (m.exam_multiplier or m.exam_extra_minutes):
+        return None
+    return (float(m.exam_multiplier or 1), int(m.exam_extra_minutes or 0), m.exam_reason or '')
+
+
+def timing(quiz: Quiz, limit, acc=None, cacc=None):
+    """2.18.0: (limit in minutes for this student or None, window end for this student or None).
+
+    The course-wide accommodation applies first: limit x multiplier + its extra minutes; the per-quiz grant's extra minutes add
+    on top. The window is extended by the same amount, so the extra time is never cut off by the close (with no time limit, by
+    the window's length x (multiplier - 1) + the extra minutes). A per-quiz personal window end applies when it is later."""
+    mult, cext = (cacc[0], cacc[1]) if cacc else (1.0, 0)
+    qext = acc.extra_minutes if acc is not None else 0
+    eff = (limit * mult + cext + qext) if limit else None
+    end = quiz.closes_at
+    if end is not None and cacc:
+        base = limit if limit else ((quiz.closes_at - quiz.opens_at).total_seconds() / 60 if quiz.opens_at else 0)
+        end = end + timedelta(minutes=base * (mult - 1) + cext)
+    if acc is not None and acc.until and (end is None or acc.until > end):
+        end = acc.until
+    return eff, end
+
+
+def window_end(quiz: Quiz, acc=None, cacc=None):
+    """When the quiz closes for this student (None: no end)."""
+    return timing(quiz, (quiz.content or {}).get('time_limit_minutes'), acc, cacc)[1]
 
 
 def _acc_of(attempt):
     from sqlalchemy.orm import object_session
     if '_acc' not in attempt.__dict__:
-        attempt.__dict__['_acc'] = accommodation(object_session(attempt), attempt.quiz_id, attempt.user_id)
+        db = object_session(attempt)
+        attempt.__dict__['_acc'] = accommodation(db, attempt.quiz_id, attempt.user_id)
+        attempt.__dict__['_cacc'] = course_accommodation(db, attempt.quiz.course_id, attempt.user_id) if attempt.quiz is not None else None
     return attempt.__dict__['_acc']
 
 
 def deadline_of(attempt: Attempt, grace=True):
-    """2.17.0: when the attempt must be handed in: the time limit (plus the student's extra minutes) from the start, but never
-    after the quiz closes for the student. A central exam (fixed window) or a personal window ends exactly then; an ordinary
-    quiz keeps the SUBMIT_GRACE_MIN after closing. grace=False gives the time shown to the student (no grace). Until 2.17 the
-    closing time was ignored here, so a late starter's attempt could outlive the quiz and never be finalised."""
+    """2.17.0: when the attempt must be handed in: the time limit for this student from the start, but never after the quiz
+    closes for the student. A central exam (fixed window) or a personal window ends exactly then; an ordinary quiz keeps the
+    SUBMIT_GRACE_MIN after closing. grace=False gives the time shown to the student. 2.18.0: the course-wide accommodation counts,
+    also for an attempt already in progress (worked out each time, never stored)."""
     quiz, acc = attempt.quiz, _acc_of(attempt)
-    limit = (attempt.snapshot or {}).get('time_limit_minutes')
-    dl = attempt.started_at + timedelta(minutes=limit + (acc.extra_minutes if acc is not None else 0)) if limit else None
-    end = window_end(quiz, acc) if quiz is not None else None
+    cacc = attempt.__dict__.get('_cacc')
+    eff, end = timing(quiz, (attempt.snapshot or {}).get('time_limit_minutes'), acc, cacc) if quiz is not None else (None, None)
+    dl = attempt.started_at + timedelta(minutes=eff) if eff else None
     if end is not None:
         exact = quiz.fixed_window or (acc is not None and acc.until is not None) or not grace
         cap = end if exact else end + timedelta(minutes=config.SUBMIT_GRACE_MIN)
@@ -266,12 +297,11 @@ def deadline_of(attempt: Attempt, grace=True):
     return dl
 
 
-def minutes_on_start(quiz: Quiz, acc=None, t=None):
+def minutes_on_start(quiz: Quiz, acc=None, t=None, cacc=None):
     """What a student starting now would get, in whole minutes (None: no limit and no end)."""
     t = t or now()
-    limit = (quiz.content or {}).get('time_limit_minutes')
-    dl = t + timedelta(minutes=limit + (acc.extra_minutes if acc is not None else 0)) if limit else None
-    end = window_end(quiz, acc)
+    eff, end = timing(quiz, (quiz.content or {}).get('time_limit_minutes'), acc, cacc)
+    dl = t + timedelta(minutes=eff) if eff else None
     if end is not None:
         dl = min(dl, end) if dl else end
     return max(0, int((dl - t).total_seconds() // 60)) if dl else None

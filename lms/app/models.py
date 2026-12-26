@@ -93,6 +93,10 @@ class CourseMember(Base):
     # 2.12.14 (S6): a teacher linked an account that already existed (enrol by email): that never gives the teacher control of
     # the account itself (password, email, name)
     linked: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')
+    # 2.18.0: a course-wide exam accommodation: every timed quiz of this course, and its window, for this student
+    exam_multiplier: Mapped[float | None] = mapped_column(Float)          # 1.25, 1.5, 2
+    exam_extra_minutes: Mapped[int | None] = mapped_column(Integer)
+    exam_reason: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     course: Mapped['Course'] = relationship()
     user: Mapped['User'] = relationship()

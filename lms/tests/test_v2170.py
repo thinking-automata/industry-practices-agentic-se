@@ -227,9 +227,13 @@ def test_demo_central_exam(db, login):
     p.get('/admin/demo')
     assert 'Open the central exam now' in p.get('/admin/demo').text
     r = p.post('/admin/demo/exam', follow_redirects=True)
-    assert 'central exam' in r.text and '3 students have already finished' in r.text
+    assert 'central exam' in r.text and '6 students have already finished' in r.text
     q = db.scalar(select(Quiz).where(Quiz.key == D.EXAM_KEY))
     assert q.fixed_window and q.pool_size == 5 and len(q.content['questions']) == 10
-    assert db.query(Attempt).filter(Attempt.quiz_id == q.id, Attempt.status == 'submitted').count() == 3
+    assert db.query(Attempt).filter(Attempt.quiz_id == q.id, Attempt.status == 'submitted').count() == 6
+    from app import itemstats
+    with ctx.using(q.course_id):
+        a = itemstats.analyse(db, q)
+    assert a['ready'] and any(i['flags'] for i in a['items'])
     p.post('/admin/demo/exam')                                           # rebuilt, not doubled
     assert db.query(Quiz).filter(Quiz.key == D.EXAM_KEY).count() == 1

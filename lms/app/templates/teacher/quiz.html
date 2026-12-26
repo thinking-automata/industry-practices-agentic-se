@@ -97,13 +97,14 @@ Before release, students see only "Submitted, awaiting release".</p>
 </div>
 
 {% if original %}<p class="note">Make-up for <a href="/teacher/quiz/{{ original.id }}">{{ original.title }}</a>, only for: {{ for_names.values()|join(', ') }}. For them it counts in place of the original.</p>{% endif %}
+<p><a class="btn small secondary" href="/teacher/quiz/{{ q.id }}/items">Item analysis and regrade</a></p>
 <h2>Attempts</h2>
 <p class="row msgrow"><a class="btn small secondary" href="/teacher/message?group=quiz:{{ q.id }}:missing">Message students with no attempt</a> <a class="btn small secondary" href="/teacher/message?group=quiz:{{ q.id }}:below:50">… below 50%</a></p>
 {% if atts %}<table><tr><th>Student</th><th>Attempt</th><th>Status</th><th>Score</th><th>Submitted</th><th>Time</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>
 {% for a in atts %}<tr><td><a href="/teacher/student/{{ a.user.id }}">{{ a.user.student_id or a.user.username }}</a> {{ a.user.full_name }}</td><td>{{ a.number }}</td>
 <td>{% if a.status == 'voided' %}<span class="badge voided">Voided</span>{% else %}{{ attempt_status(a) }}{% endif %}{% if a.over_time %} <span class="badge late">over time</span>{% endif %}{% if a.needs_grading %} <span class="badge">to mark</span>{% endif %}</td>
 <td>{% if a.status == 'submitted' %}{{ a.score|num }} / {{ a.max_score|num }} ({{ a.percent }}%){% endif %}</td><td>{{ a.submitted_at|dt }}{% if a.auto_submitted %} <span class="badge">auto-submitted</span>{% endif %}</td>
-<td class="small">{% set ac = acc_by.get(a.user_id) %}{% if ac %}{% if ac.extra_minutes %}+{{ ac.extra_minutes }} min {% endif %}{% if ac.until %}until {{ ac.until|dt }}{% endif %}<br><span class="muted">{{ ac.reason }}</span>{% else %}–{% endif %}</td><td><a href="/teacher/attempt/{{ a.id }}">Open script</a>{% if a.status != 'voided' and may_void(user) %} · <a href="/teacher/attempt/{{ a.id }}?void=1#void">Void…</a>{% endif %}</td></tr>{% endfor %}
+<td class="small">{% set cm = cacc_by.get(a.user_id) %}{% if cm %}course: {% if cm.exam_multiplier %}×{{ cm.exam_multiplier|num }} {% endif %}{% if cm.exam_extra_minutes %}+{{ cm.exam_extra_minutes }} min{% endif %}<br>{% endif %}{% set ac = acc_by.get(a.user_id) %}{% if ac %}{% if ac.extra_minutes %}+{{ ac.extra_minutes }} min {% endif %}{% if ac.until %}until {{ ac.until|dt }}{% endif %}<br><span class="muted">{{ ac.reason }}</span>{% elif not cm %}–{% endif %}</td><td><a href="/teacher/attempt/{{ a.id }}">Open script</a>{% if a.status != 'voided' and may_void(user) %} · <a href="/teacher/attempt/{{ a.id }}?void=1#void">Void…</a>{% endif %}</td></tr>{% endfor %}
 </table>{% else %}<p class="muted">No attempts yet.</p>{% endif %}
 
 <h2>Questions and answer key</h2>

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% set title = 'Item analysis: ' ~ q.title %}
+{% block content %}
+<p class="small"><a href="/teacher/quiz/{{ q.id }}">← {{ q.title }}</a></p>
+<h1>Item analysis</h1>
+<p class="muted">{{ a.n }} counted attempt{{ 's' if a.n != 1 }}. <b>Difficulty</b>: the share of students who answered fully correctly (higher is easier). <b>Discrimination</b>: the upper-lower index, the share correct in the top third minus the share correct in the bottom third, ranked by total score (from −1 to 1; 0.3 or more is good; below 0 means weaker students did better). Flags: above {{ easy }}% too easy, below {{ hard }}% too hard, negative discrimination.</p>
+{% if not a.ready %}<p class="note">Item analysis appears from {{ min_n }} counted attempts.</p>
+{% else %}
+{% for it in a['items'] %}<section class="card" id="item-{{ it.q.id }}"><div class="row spread"><h2 class="h3">{{ loop.index }}. {{ it.q.question[:160] }}</h2>
+<span>{% for f in it.flags %}<span class="badge {{ 'bad' if f == 'negative discrimination' else 'late' }}">{{ f }}</span> {% endfor %}</span></div>
+<p class="small">{{ it.type }} · {{ it.n }} answer{{ 's' if it.n != 1 }}{% if it.q.co %} · {{ it.q.co }}{% endif %}{% if it.difficulty is not none %} · difficulty <b>{{ it.difficulty }}%</b> (mean mark {{ it.mean }}%){% endif %}{% if it.discrimination is not none %} · discrimination <b>{{ '%+.2f'|format(it.discrimination) }}</b>{% endif %}</p>
+{% if it.options %}<table class="optcounts"><thead><tr><th scope="col">Option</th><th scope="col" class="num">Chosen by</th><th scope="col">Key</th></tr></thead><tbody>
+{% for o in it.options %}<tr><td>{{ o.label }}</td><td class="num">{{ o.n }}</td><td>{% if o.correct %}<span class="badge ok">correct</span>{% endif %}</td></tr>{% endfor %}</tbody></table>{% endif %}
+<details class="small"><summary>Fix and mark again</summary>
+<p>1. Fix the key or the points of this question {% if editable %}in the <a href="/teacher/author/{{ q.id }}">quiz editor</a>{% else %}in the assessments repository (then sync){% endif %}. 2. Mark it again: every attempt that has it is marked from the answer the student gave; a teacher's own mark on that answer is kept. Students whose mark changes get one notice when they can see results.</p>
+<form method="post" action="/teacher/quiz/{{ q.id }}/regrade/{{ it.q.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary" data-confirm="Mark question {{ it.q.id }} again in every attempt?">Mark this question again</button></form></details>
+</section>{% endfor %}{% endif %}
+{% endblock %}

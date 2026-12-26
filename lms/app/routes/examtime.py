@@ -201,3 +201,70 @@ async def makeup_create(qid: int, request: Request, user=Depends(require_staff),
     db.commit()
     return back(f'/teacher/author/{m.id}', request, f'Make-up created (locked) for {names}. Change or check its questions, then unlock it. '
                 'Only these students see it, and it counts in place of the original for them.')
+
+
+# ---------------------------------------------------------------- 2.18.0: item analysis and selective regrade
+@router.get('/quiz/{qid}/items')
+def items_page(qid: int, request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    from .. import itemstats
+    q = _quiz(db, qid)
+    return render(request, 'teacher/quiz_items.html', user=user, q=q, a=itemstats.analyse(db, q), easy=itemstats.EASY, hard=itemstats.HARD,
+                  min_n=itemstats.MIN_ATTEMPTS, editable=q.source != 'repo')
+
+
+@router.post('/quiz/{qid}/regrade/{question_id}')
+def regrade(qid: int, question_id: str, request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    import time as _time
+    from .. import automation, itemstats
+    q = _quiz(db, qid)
+    try:
+        res = itemstats.regrade(db, q, question_id)
+    except ValueError:
+        raise HTTPException(404)
+    told = 0
+    if logic.results_visible(q):                 # students see marks: one notice each whose mark changed
+        stamp = int(_time.time())
+        for a, before, after in res['changed']:
+            told += automation.notify(db, a.user, 'quiz_regrade', f'regrade:{q.id}:{question_id}:{a.id}:{stamp}',
+                                      f'{q.title}: question {question_id} was marked again; your mark changed from {before:g} to {after:g}.',
+                                      f'/student/attempt/{a.id}', email=False)
+    audit(db, request, user, 'quiz_regrade', f'quiz:{q.key}', question=question_id, attempts=res['attempts'], changed=len(res['changed']),
+          kept_manual=res['kept_manual'], notified=told)
+    db.commit()
+    return back(f'/teacher/quiz/{qid}/items#item-{question_id}', request,
+                f'Question {question_id} marked again in {res["attempts"]} attempt(s): {len(res["changed"])} mark(s) changed'
+                + (f', {told} student(s) told' if told else '') + (f'; {res["kept_manual"]} teacher mark(s) kept as given' if res['kept_manual'] else '') + '.')
+
+
+# ---------------------------------------------------------------- 2.18.0: course-wide exam accommodation
+@router.post('/student/{sid}/accommodation')
+async def course_accommodation(sid: int, request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    from .teacher import get_student
+    s = get_student(db, sid)
+    m = s.membership('student')
+    form = await request.form()
+    url = f'/teacher/student/{sid}#accommodation'
+    before = dict(multiplier=m.exam_multiplier, extra=m.exam_extra_minutes, reason=m.exam_reason)
+    if form.get('remove'):
+        m.exam_multiplier = m.exam_extra_minutes = m.exam_reason = None
+        audit(db, request, user, 'course_accommodation_remove', f'user:{s.id}', before=before)
+        db.commit()
+        return back(url, request, f'The exam accommodation for {s.full_name} is removed.')
+    mult = form.get('multiplier') or ''
+    try:
+        mult = float(mult) if mult else None
+        assert mult in (None, 1.25, 1.5, 2.0)
+        extra = int(form.get('extra') or 0)
+        assert 0 <= extra <= 600
+    except (ValueError, AssertionError):
+        return back(url, request, 'Choose ×1.25, ×1.5 or ×2, and extra minutes from 0 to 600.', 'error')
+    reason = (form.get('reason') or '').strip()[:500]
+    if not mult and not extra:
+        return back(url, request, 'Choose a multiplier, extra minutes, or both (or Remove).', 'error')
+    if len(reason) < REASON_MIN:
+        return back(url, request, 'Give the reason (at least 5 characters): it is kept with the accommodation.', 'error')
+    m.exam_multiplier, m.exam_extra_minutes, m.exam_reason = mult, extra or None, reason
+    audit(db, request, user, 'course_accommodation', f'user:{s.id}', before=before, after=dict(multiplier=mult, extra=extra, reason=reason))
+    db.commit()
+    what = ' and '.join(x for x in (f'×{mult:g} time' if mult else '', f'+{extra} minutes' if extra else '') if x)
+    return back(url, request, f'{s.full_name}: {what} on every timed quiz of this course (and in each quiz window).')

@@ -18,6 +18,16 @@
 <td>{% if a.status == 'submitted' %}{{ a.score|num }} / {{ a.max_score|num }} ({{ a.percent }}%){% endif %}</td><td>{{ a.submitted_at|dt }}</td><td><a href="/teacher/attempt/{{ a.id }}">Open script</a>{% if a.status != 'voided' and may_void(user) %} · <a href="/teacher/attempt/{{ a.id }}?void=1#void">Void…</a>{% endif %}</td></tr>{% endfor %}
 </table>{% else %}<p class="muted">No attempts yet.</p>{% endif %}
 
+{% set m = s.membership('student') %}{# 2.18.0: course-wide exam accommodation #}
+<section class="card" id="accommodation"><h3>Exam accommodation in this course</h3>
+<p class="small muted">Applies to every timed quiz of this course, extends each quiz's window by the same amount, and counts for an attempt already in progress. A per-quiz grant on a quiz's page adds its minutes on top.</p>
+{% if m and (m.exam_multiplier or m.exam_extra_minutes) %}<p>Now: <b>{% if m.exam_multiplier %}×{{ m.exam_multiplier|num }} time{% endif %}{% if m.exam_multiplier and m.exam_extra_minutes %} and {% endif %}{% if m.exam_extra_minutes %}+{{ m.exam_extra_minutes }} minutes{% endif %}</b> · {{ m.exam_reason }}</p>{% endif %}
+<form method="post" action="/teacher/student/{{ s.id }}/accommodation"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="row-form"><label for="am">Time multiplier</label><select id="am" name="multiplier">{% for v, lab in ((none, 'none'), (1.25, '×1.25'), (1.5, '×1.5'), (2.0, '×2')) %}<option value="{{ v or '' }}"{% if m and m.exam_multiplier == v %} selected{% endif %}>{{ lab }}</option>{% endfor %}</select>
+<label for="ae">Extra minutes</label><input id="ae" type="number" name="extra" min="0" max="600" value="{{ (m.exam_extra_minutes if m else 0) or 0 }}" class="input-narrow"></div>
+<label for="ar">Reason (kept with it)</label><input id="ar" name="reason" maxlength="500" value="{{ (m.exam_reason if m else '') or '' }}" placeholder="e.g. disability support plan">
+<p><button class="btn small">Save</button>{% if m and (m.exam_multiplier or m.exam_extra_minutes) %} <button class="btn small secondary" name="remove" value="1">Remove</button>{% endif %}</p></form></section>
+
 <h2>Assignments</h2>
 {% if tasks %}<table><tr><th>Assignment</th><th>Due</th><th>Status</th><th>Grade</th></tr>
 {% for t in tasks %}{% set sub = (subs|selectattr('task_id', 'equalto', t.id)|list|first) %}
