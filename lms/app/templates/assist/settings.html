@@ -35,6 +35,7 @@
 <label class="check"><input type="radio" name="mode" value="pin" {{ 'checked' if c.model not in (none, 'auto') }}> Use this free model:</label>
 <select id="model" name="pin" aria-label="Pinned model">{% for m in models %}<option value="{{ m.id }}" {{ 'selected' if c.model == m.id }}>{{ m.name }} – free{% if m.structured %}, structured output{% elif m.json %}, JSON mode{% endif %}</option>{% endfor %}</select>
 <label class="check"><input type="checkbox" name="fallback" value="1" {{ 'checked' if (c.features or {}).get('_fallback', True) }}> If it is busy, fall back to other free models</label></details>
+{% elif c.model == 'auto' and c.status == 'connected' %}<p class="note">Automatic: the LMS picks a verified free model for each request. Press <b>Test connection</b> to list the free models and pin one.</p><input type="hidden" name="mode" value="auto">
 {% else %}<p class="note">No free model could be verified. AI stays off.</p>{% endif %}
 <label for="lang">Response language</label><select id="lang" name="language">{% for k, label in langs %}<option value="{{ k }}" {{ 'selected' if c.language == k }}>{{ label }}</option>{% endfor %}</select>
 <fieldset><legend>Available AI features</legend>{% for k, label in features %}<label class="check"><input type="checkbox" name="f_{{ k }}" value="1" {{ 'checked' if (c.features or {}).get(k, k != 'drafts') }}> {{ label }}</label>{% endfor %}</fieldset>

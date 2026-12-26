@@ -17,8 +17,31 @@ INTENTS = [
 ]
 
 
+# 2.15.3: built-in answers catch only clear questions about one's own deadlines and to-dos. A question that asks about course
+# content ("What does the C4 model show for our first assignment?", "Suggest discussion questions for next week") goes to the
+# model, even when it contains a word such as first, next, team or assignment.
+TASK_CUE = (r"\b(due|deadlines?|overdue|to ?do|pending|what should i (do|work on|start)|what do i (do|need to do)|needs? my attention|"
+            r"(my|our) (tasks?|deadlines?|work|assignments?|to ?do|priorit(y|ies)|workload|marks?|grades?|feedback)|"
+            r"(my|our) team'?s? (action|meetings?|invitations?|tasks?)|action items?|my (meetings?|invitations?)|"
+            r"how much time|workload|missed|am i (late|behind))\b|"
+            r"জমা|ডেডলাইন|করণীয়|করণীয়|বাকি কাজ|কী করব|কি করব|কী করতে হবে|কোনটা আগে|আগে কোনটা|মিস করেছি|দেরি")
+CONTENT_CUE = (r"\b(explain|what is|what are|what does|what's|define|definition|describe|difference|differ|compare|example|examples|"
+               r"why|suggest|discussion|discuss|summari[sz]e|meaning|mean by|concept|principles?|pattern|model|diagram|architecture|"
+               r"lecture|reading|tell me about|how (do|does|can|should|would|to) (i |we |you )?(draw|design|write|model|use|apply|"
+               r"implement|choose|structure|build|test|document|create|make)|questions about|ideas for)\b|"
+               r"বুঝিয়ে|বুঝিয়ে|ব্যাখ্যা|কাকে বলে|মানে কী|উদাহরণ|পার্থক্য|কেন|কীভাবে|সহজ বাংলায়|সম্পর্কে|ধারণা|নীতি|প্যাটার্ন|মডেল")
+
+
+def is_content(q):
+    """A question about course content, not about one's own tasks: it goes to course material and the model."""
+    s = (q or '').lower()
+    return bool(re.search(CONTENT_CUE, s)) and not re.search(TASK_CUE, s)
+
+
 def intent(q):
     s = (q or '').lower()
+    if is_content(q):
+        return None
     for name, rx in INTENTS:
         if re.search(rx, s):
             return name

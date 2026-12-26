@@ -520,8 +520,10 @@ def test(request: Request, user=Depends(require_user), db: Session = Depends(get
         secret = vault.open_(c.key_enc, user.id)
         ad = PR.adapter(c, db)
         info = ad.check(secret)
+        # 2.15.3: the free models the test verified are also the Model field's choices, so the two never disagree
+        zero = [m for m in ad.models(secret) if m['zero']]
         if c.model == 'auto':
-            n = len([m for m in ad.models(secret) if m['zero']])
+            n = len(zero)
             free, status, evidence = (n > 0), 'auto', f'Automatic: {n} free models available; each request checks its model again.'
         else:
             free, status, evidence = ad.zero_cost(secret, c.model) if c.model else (False, 'blocked', 'No model chosen yet.')
@@ -537,8 +539,9 @@ def test(request: Request, user=Depends(require_user), db: Session = Depends(get
     q = info.get('quota') or {}
     c.status = 'connected' if free else 'unverified'
     c.last_error = None if free else str(evidence)[:300]
-    if isinstance(c.price, dict):
-        c.price = {**c.price, 'quota': q}
+    c.price = {**(c.price if isinstance(c.price, dict) else {}), 'quota': q,
+               'models': [{'id': m['id'], 'name': m['name'], 'structured': m.get('structured'), 'json': m.get('json'), 'context': m.get('context')}
+                          for m in zero[:200]]}
     c.price_checked_at = now()
     db.commit()
     rem = q.get('free_daily_remaining')

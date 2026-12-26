@@ -9,7 +9,7 @@ Order of decision (first match wins):
 import json
 import re
 
-from . import answers as A, engine as E, gateway as G, knowledge as K, qcache as Q
+from . import answers as A, engine as E, gateway as G, knowledge as K, prompts as P, qcache as Q
 
 # ---------------------------------------------------------------- navigation (real pages only, per role group)
 NAV = {
@@ -120,6 +120,8 @@ def panel(db, user, role, course_id, path, is_admin):
                          'url': x['url'], 'level': x['priority']} for x in s['tasks'][:4]]
         out['headline'] = (f'আপনার {f["pendingTasks"]}টি কাজ বাকি' + (f', {f["overdueTasks"]}টির Deadline পেরিয়েছে' if f['overdueTasks'] else '') + '।'
                            if f['pendingTasks'] else 'এখন আপনার কোনো কাজ বাকি নেই। দারুণ!')
+        out['headline_en'] = (f'You have {f["pendingTasks"]} item{"s" if f["pendingTasks"] != 1 else ""} to do'
+                              + (f', {f["overdueTasks"]} overdue' if f['overdueTasks'] else '') + '.' if f['pendingTasks'] else 'Nothing is waiting for you right now.')
     elif role in ('FACULTY', 'TEACHING_ASSISTANT') and course_id:
         s = E.staff_summary(db, user, course_id)
         lv = {'HIGH': 0, 'MEDIUM': 0, 'LOW': 0}
@@ -131,6 +133,8 @@ def panel(db, user, role, course_id, path, is_admin):
                                                                           {'label': 'This week', 'value': lv['MEDIUM']}, {'label': 'Later', 'value': lv['LOW']}]}
         out['todos'] = [{'text': t, 'meta': p.title(), 'url': u, 'level': p} for p, t, u in s['items'][:4]]
         out['headline'] = f'আজ আপনার {len(s["items"])}টি করণীয় আছে।' if s['items'] else 'এই Course-এ এখন কোনো করণীয় নেই।'
+        out['headline_en'] = (f'{len(s["items"])} item{"s" if len(s["items"]) != 1 else ""} need{"" if len(s["items"]) != 1 else "s"} your attention today.'
+                              if s['items'] else 'Nothing needs your attention in this course right now.')
     else:
         s = E.admin_summary(db)
         out['stats'] = [{'label': k, 'bn': bn, 'value': s['facts'].get(k2, 0)} for k, bn, k2 in
@@ -139,6 +143,7 @@ def panel(db, user, role, course_id, path, is_admin):
         out['chart'] = None
         out['todos'] = [{'text': t, 'meta': p.title(), 'url': u, 'level': p} for p, t, u in s['items'][:4]]
         out['headline'] = f'Admin: {len(s["items"])}টি বিষয়ে নজর দিন।' if s['items'] else 'Admin: সব ঠিক আছে।'
+        out['headline_en'] = f'Admin: {len(s["items"])} item{"s" if len(s["items"]) != 1 else ""} to look at.' if s['items'] else 'Admin: all is well.'
     if is_admin:
         cs = Q.stats()
         n = cs.get('hits', 0) + cs.get('near_hits', 0) + cs.get('waited', 0)
@@ -176,19 +181,22 @@ def answer(db, user, q, role, course_id, path, is_admin, lang='bn'):
         return _reply('আপনার একটি Graded Quiz চলছে: Submit না করা পর্যন্ত Assistant বিরতিতে আছে। Technical সমস্যা হলে Teacher-কে জানান।' if bn else
                       'You have a graded quiz open: the assistant is paused until you submit it.', 'blocked')
     s = q.lower()
+    # 2.15.3: a question about course content ("How does notify work in the observer pattern?") skips the shortcuts below
+    content = A.is_content(q)
+    mine = bool(re.search(r'\b(my|me|i)\b|আমার|আমাকে|আমি|চালু|বন্ধ|\b(turn (on|off)|enable|disable|stop|settings?)\b', s))
     # 1. email and notification settings: a card in the chat
-    if re.search(RX['email'], s):
+    if re.search(RX['email'], s) and (mine or not content):
         return _reply('আপনার Email notification এখানেই ঠিক করুন: কোন ধরনের Email পাবেন তা বেছে নিন। Account ও Urgent Email সবসময় আসে।' if bn else
                       'Choose here which emails you get. Account and Urgent emails always arrive.', 'builtin', [('Email notifications', '/account/email')],
                       card='email')
     # 2. my numbers: a small chart
-    if re.search(RX['stats'], s):
+    if re.search(RX['stats'], s) and (mine or not content):
         p = panel(db, user, role, course_id, path, is_admin)
-        return _reply(p['headline'], 'builtin', [(x['text'][:60], x['url']) for x in p['todos'][:3]], chart=p.get('chart'))
+        return _reply(p['headline'] if bn else p['headline_en'], 'builtin', [(x['text'][:60], x['url']) for x in p['todos'][:3]], chart=p.get('chart'))
     # 3. go to a page: shared by everyone with the same role group (cached)
     hits = _match_nav(q, role, is_admin)
     # 2.15.2: a short question about one's own work ("What is due this week?") is not a request for the Materials page
-    if hits and (re.search(RX['nav'], s) or (len(Q.words(q)) <= 3 and not re.search(RX['todo'], s) and A.intent(q) not in TASK_INTENTS)):
+    if hits and (re.search(RX['nav'], s) or (not content and len(Q.words(q)) <= 3 and not re.search(RX['todo'], s) and A.intent(q) not in TASK_INTENTS)):
         scope = Q.scope_key('nav', course_id, group_of(role), is_admin, lang)          # 2.12.14 (S2): the course is in every scope
         got, how = Q.lookup(scope, q, exact=True)
         if got:
@@ -202,12 +210,12 @@ def answer(db, user, q, role, course_id, path, is_admin, lang='bn'):
         built = A.answer(db, user, q, 'bn' if bn else 'en')
         if built:
             return _reply(built[0], 'builtin', built[1])
-    elif re.search(RX['todo'], s) or A.intent(q) in ('next', 'today', 'week'):
+    elif not content and (re.search(RX['todo'], s) or A.intent(q) in ('next', 'today', 'week')):
         p = panel(db, user, role, course_id, path, is_admin)
-        return _reply(p['headline'] + ''.join(f'\n• {x["text"]}' for x in p['todos']), 'builtin', [(x['text'][:60], x['url']) for x in p['todos']])
-    if re.search(RX['todo'], s):
+        return _reply((p['headline'] if bn else p['headline_en']) + ''.join(f'\n• {x["text"]}' for x in p['todos']), 'builtin', [(x['text'][:60], x['url']) for x in p['todos']])
+    if re.search(RX['todo'], s) and not content:
         p = panel(db, user, role, course_id, path, is_admin)
-        return _reply(p['headline'], 'builtin', [(x['text'][:60], x['url']) for x in p['todos']])
+        return _reply(p['headline'] if bn else p['headline_en'], 'builtin', [(x['text'][:60], x['url']) for x in p['todos']])
     # 5. course material: one answer per course, role group, language and content version, shared by everyone (no personal data)
     excerpts = K.search(db, course_id, q) if course_id else []
     ai_ok = G.ready(db, user, 'chat')[0] and G.course_policy(db, course_id, 'chat')
@@ -216,7 +224,7 @@ def answer(db, user, q, role, course_id, path, is_admin, lang='bn'):
     if excerpts:
         version = _content_version(db, course_id)
         if ai_ok:
-            uscope = Q.scope_key('kbu', user.id, course_id, lang, version)
+            uscope = Q.scope_key('kbu', user.id, course_id, lang, version, P.VERSION)      # 2.15.3: a new prompt drops old answers
 
             def compute_ai():
                 r = _ai(db, user, q, role, course_id, excerpts, lang)
@@ -237,7 +245,7 @@ def answer(db, user, q, role, course_id, path, is_admin, lang='bn'):
         return dict(r, cached=how, scope=scope)
     # 6. anything else: the user's own AI if connected (cached per language), else guidance
     if ai_ok:
-        scope = Q.scope_key('general', user.id, course_id, lang)                       # 2.12.14 (S2): per user, per course
+        scope = Q.scope_key('general', user.id, course_id, lang, P.VERSION)            # 2.12.14 (S2): per user, per course
 
         def compute():
             r = _ai(db, user, q, role, course_id, [], lang)
@@ -247,6 +255,9 @@ def answer(db, user, q, role, course_id, path, is_admin, lang='bn'):
         r, how = Q.single_flight(scope, q, compute, exact=True)
         if r is not None:
             return dict(r, cached=how, scope=scope)
+    if ai_ok:      # 2.15.3: the model was asked but gave no usable answer: say so, not "the LMS cannot answer"
+        return _reply(('আপনার AI এবার উত্তর দিতে পারেনি। প্রশ্নটা একটু অন্যভাবে লিখে আবার জিজ্ঞেস করুন, অথবা Teacher-কে জিজ্ঞেস করুন।' if bn else
+                       'Your AI could not answer this time. Ask again in other words, or ask your teacher.'), 'builtin')
     return _reply(('এটা আমি LMS-এর তথ্য থেকে উত্তর দিতে পারছি না। নিচের কোনোটা চেষ্টা করুন, অথবা Teacher-কে জিজ্ঞেস করুন।' if bn else
                    'I cannot answer that from the LMS. Try one of these, or ask your teacher.'), 'builtin',
                   [(x['title'], x['url']) for x in nav_items(role, is_admin)[:3]])
