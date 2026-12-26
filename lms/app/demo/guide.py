@@ -90,7 +90,7 @@ JOURNEYS['newcourse'] = ('New teacher: a course from scratch (CSE-4105)', [
     ('teacher', '/teacher/tasks', 'N7 · The course is designed',
      'Assignments with release and due dates, marks, team or individual work and rubrics; uploading the same file again changes nothing.'),
     ('teacher', '/teacher/course/guided?step=1', 'N8 · Way 2: step by step in the LMS',
-     'Restore the snapshot "CSE-4105: teacher signed in" first. Code and title, then Save and continue.'),
+     'The same course, built in the LMS block by block. First the code and title, then Save and continue.'),
     ('teacher', '/teacher/course/guided?step=2', 'N9 · Structure', 'Twelve weeks with their titles, which students see, and release dates.'),
     ('teacher', '/teacher/course/guided?step=3', 'N10 · About the course', 'Description, syllabus, schedule, reading list and policies.'),
     ('teacher', '/teacher/course/copo?next=/teacher/course/guided%3Fstep%3D4', 'N11 · Outcomes and the CO–PO matrix',

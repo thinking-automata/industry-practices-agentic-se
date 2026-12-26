@@ -130,7 +130,7 @@ What could they do better next time?</textarea>
 {% else %}
 <section class="card stepcard"><h2>{{ finish }} · Finish</h2>
 <p>Download the course plan to check it. When it looks right, publish it: students then get a "Course plan (PDF)" button on their Course page.</p>
-<p><a class="btn" href="/teacher/course/plan.pdf">Download the course plan (PDF)</a> <a class="btn secondary" href="/teacher/course/template.xlsx">Download as Excel</a></p>
+<p><a class="btn" href="/teacher/course/plan.pdf?view=1" target="_blank" rel="noopener">View the course plan</a> <a class="btn secondary" href="/teacher/course/plan.pdf">Download the course plan (PDF)</a> <a class="btn secondary" href="/teacher/course/template.xlsx">Download as Excel</a></p>
 <form method="post" action="/teacher/course/plan/publish"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="next" value="/teacher/course/guided?step={{ finish }}">
 {% if published %}<p class="note small">Published: students can download the course plan.</p><input type="hidden" name="publish" value="0"><button class="btn secondary small">Hide it from students</button>
 {% else %}<input type="hidden" name="publish" value="1"><button class="btn small">Publish the course plan to students</button>{% endif %}</form>

@@ -215,10 +215,11 @@ GENERIC_SENT = ('If this address can use the portal, we have sent it an email. O
                 'Check your spam folder too. If you already have an account, use "Forgot password" instead.')
 
 
-def send_link(user, purpose, raw, pending=False):
+def send_link(user, purpose, raw, pending=False, course_id=None):
     if purpose == 'verify':
         enqueue('app.tasks.send_email', user.email, 'Confirm your email for ' + mailer.site_name(), 'verify',
-                {'name': user.full_name, 'link': f'{config.SITE_URL}/verify?token={raw}', 'hours': config.VERIFY_HOURS, 'pending': pending})
+                {'name': user.full_name, 'link': f'{config.SITE_URL}/verify?token={raw}', 'hours': config.VERIFY_HOURS, 'pending': pending,
+                 **({'course_id': course_id} if course_id else {})})
     elif purpose == 'setup':
         # 2.12.14 (S1): a sign-up for an account a teacher already created: only the mailbox holder chooses its password
         enqueue('app.tasks.send_email', user.email, 'Choose your password for ' + mailer.site_name(), 'reset',
@@ -314,8 +315,10 @@ def signup(request: Request, email: str = Form(''), full_name: str = Form(''), s
     raw = new_token(db, u, 'verify', config.VERIFY_HOURS * 60)
     audit(db, request, None, 'signup', f'user:{u.id}', email=email, course=course.id if course else None)
     db.commit()
-    send_link(u, 'verify', raw, pending=True)
-    return render(request, 'message.html', title='Check your email', text=GENERIC_SENT.format(when=f'{config.VERIFY_HOURS} hours'))
+    send_link(u, 'verify', raw, pending=True, course_id=course.id if course else None)
+    from .. import settings as _S                      # 2.16.2: the page footer names the course signed up for
+    return render(request, 'message.html', title='Check your email', text=GENERIC_SENT.format(when=f'{config.VERIFY_HOURS} hours'),
+                  **({'course': _S.course_value(course, 'course')} if course else {}))
 
 
 @router.get('/verify')
@@ -338,9 +341,13 @@ def verify(request: Request, token: str = Form(''), db: Session = Depends(get_db
     db.query(EmailToken).filter(EmailToken.user_id == u.id, EmailToken.purpose == 'verify', EmailToken.used_at.is_(None)).delete()
     audit(db, request, u, 'email_verified', f'user:{u.id}')
     db.commit()
+    from .. import settings as _S
+    from ..models import Course as _C, CourseMember as _M
+    c_ = db.scalar(select(_C).join(_M, _M.course_id == _C.id).where(_M.user_id == u.id).order_by(_M.id))
+    extra = {'course': _S.course_value(c_, 'course')} if c_ else {}           # 2.16.2: the footer names their course
     if u.approval == 'pending' or not u.active:
         return render(request, 'message.html', title='Email confirmed',
-                      text='Thank you. A teacher now approves your account; then you can log in with your email and password.')
+                      text='Thank you. A teacher now approves your account; then you can log in with your email and password.', **extra)
     return render(request, 'message.html', title='Email confirmed', text='Thank you. You can now log in with your email and password.', login=True)
 
 

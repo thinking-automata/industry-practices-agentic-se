@@ -38,6 +38,10 @@ def join_blocked(db: Session, user: User, course=None):
     return None
 
 
+STARTER_WEIGHTS = [{'key': 'assignments', 'label': 'Assignments', 'weight': 40}, {'key': 'midterm', 'label': 'Mid-term examination', 'weight': 20},
+                   {'key': 'final', 'label': 'Final examination', 'weight': 40}, {'key': 'quizzes', 'label': 'Weekly graded quizzes', 'weight': 0}]
+
+
 def new_course(db: Session, **kw):
     c = Course(**kw)
     if not c.join_code:
@@ -45,6 +49,8 @@ def new_course(db: Session, **kw):
         while db.scalar(select(Course.id).where(Course.join_code == c.join_code)):
             c.join_code = join_code()
     c.settings = dict(c.settings or {})
+    # 2.16.2: a new course starts with a neutral weighting, not course 1's gates (a clone keeps its source's weighting)
+    c.settings.setdefault('weights', [dict(w) for w in STARTER_WEIGHTS])
     c.branding = dict(c.branding or {})
     db.add(c)
     db.flush()

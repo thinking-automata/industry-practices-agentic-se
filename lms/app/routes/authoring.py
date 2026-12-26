@@ -121,6 +121,8 @@ async def new_quiz(request: Request, user=Depends(require_staff), db: Session = 
 def editor(qid: int, request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
     q = editable(db, qid)
     errors, warnings = quizfmt.validate(q.content, q.kind)
+    if not q.content.get('questions'):                     # 2.16.2: plain words for a quiz that has no questions yet
+        errors = ['Add at least one question before unlocking.'] + [e for e in errors if 'questions' not in e]
     n_attempts = db.query(Attempt).filter(Attempt.quiz_id == q.id).count()
     rows = [(x, authoring.form_from_question(x)) for x in q.content.get('questions', [])]
     return render(request, 'teacher/author.html', user=user, q=q, rows=rows, errors=errors, warnings=warnings, types=quizfmt.TYPES,

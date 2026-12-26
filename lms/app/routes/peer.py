@@ -102,7 +102,9 @@ def form_create(request: Request, title: str = Form(''), kind: str = Form('peer'
     audit(db, request, user, 'peer_form_create', f'peer_form:{f.id}', kind=f.kind, anonymous=f.anonymous)
     db.commit()
     from ..web import guided_next
-    return go(guided_next(next) or f'/teacher/feedback-forms/{f.id}', request, f'"{f.title}" is open to students' + (f' from {opens_at}' if opens_at else ' now') + '.')
+    from ..web import fmt_dt
+    return go(guided_next(next) or f'/teacher/feedback-forms/{f.id}', request,
+              f'"{f.title}" is open to students' + (f' from {fmt_dt(f.opens_at)}' if f.opens_at else ' now') + '.')
 
 
 @router.get('/teacher/feedback-forms/{fid}')

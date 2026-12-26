@@ -929,3 +929,5 @@ a.ctl-q{color:var(--attn);border-color:var(--attn)}
 .copo input{width:100%}.copo td,.copo th{vertical-align:top}.copo td:first-child input{width:6.5em}.copo td:first-child{width:7.5em}
 .copomatrix td,.copomatrix th{text-align:center;padding:var(--sp1)}.copomatrix thead th{position:static}
 .copomatrix select{min-width:3.2em;font-size:var(--fs-sm)}.tablewrap{overflow-x:auto}
+
+.breakall{overflow-wrap:anywhere;word-break:break-word}   /* 2.16.2: long links in demo emails stay inside the box */

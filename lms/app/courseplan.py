@@ -160,6 +160,8 @@ def build(db, course_id):
         used = [p for p in cp['pos'] if any((cp['map'].get(x['code']) or {}).get(p['code']) for x in cp['cos'])]
         if used:
             pdf.ln(2)
+            if pdf.get_y() + 16 + 6 * (len(cp['cos']) + 1) > pdf.h - 22:      # 2.16.2: the label and the matrix stay on one page
+                pdf.add_page()
             para('CO–PO matrix (3 high, 2 medium, 1 low):', 9, INK, 0.5)
             w = min(14.0, 164 / len(used))
             table(['CO'] + [p['code'] for p in used],

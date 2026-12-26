@@ -68,7 +68,30 @@ def course_band(template, ctx):
         return None
 
 
+def course_sender(cid=None):
+    """2.16.2: the display name for a course's emails: "<course title> (Orangebd LMS)"; None (the site sender) for the default
+    sign-up course and outside a course."""
+    from . import ctx as _c
+    cid = cid or _c.course_id()
+    if not cid:
+        return None
+    try:
+        from .db import SessionLocal
+        from .models import Course
+        db = SessionLocal()
+        try:
+            c = db.get(Course, int(cid))
+            if c is None or (c.settings or {}).get('signup_default'):
+                return None
+            return f'{c.title} (Orangebd LMS)'[:200]
+        finally:
+            db.close()
+    except Exception:
+        return None
+
+
 def build(to, subject, template, from_name=None, reply_to=None, **ctx):
+    from_name = from_name or course_sender(ctx.get('course_id'))
     ctx.setdefault('site_url', config.SITE_URL)
     ctx.setdefault('site_name', site_name())
     ctx['course_band'] = course_band(template, ctx)
@@ -124,7 +147,8 @@ def capture_demo(to, subject, template, tag=None, **ctx):
             return False
         if u and u.demo_env_id:
             text = _text_env().get_template(f'email/{template}.txt').render(site_url='', site_name=site_name(), **ctx)
-            db.add(DemoMail(demo_env_id=u.demo_env_id, to_user_id=u.id, to_addr=to, from_name=ctx.get('from_name') or config.MAIL_FROM_NAME,
+            db.add(DemoMail(demo_env_id=u.demo_env_id, to_user_id=u.id, to_addr=to,
+                            from_name=ctx.get('from_name') or course_sender(ctx.get('course_id')) or config.MAIL_FROM_NAME,
                             subject=subject[:300], text=text, template=template[:40]))
             db.commit()
         record(to, subject, tag or template, 'skipped', DEMO_CAPTURED)

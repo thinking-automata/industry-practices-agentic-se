@@ -32,15 +32,16 @@ def _course(db, request):
     return c
 
 
-def _pdf_response(data, c):
+def _pdf_response(data, c, view=False):
+    # 2.16.2: ?view=1 opens the PDF in the browser instead of downloading it
     return Response(data, media_type='application/pdf',
-                    headers={'Content-Disposition': f'attachment; filename="{re.sub(r"[^A-Za-z0-9._-]", "-", c.code)}-course-plan.pdf"'})
+                    headers={'Content-Disposition': f'{"inline" if view else "attachment"}; filename="{re.sub(r"[^A-Za-z0-9._-]", "-", c.code)}-course-plan.pdf"'})
 
 
 @router.get('/teacher/course/plan.pdf')
-def plan_teacher(request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+def plan_teacher(request: Request, view: int = 0, user=Depends(require_staff), db: Session = Depends(get_db)):
     c = _course(db, request)
-    return _pdf_response(courseplan.build(db, c.id), c)
+    return _pdf_response(courseplan.build(db, c.id), c, view=bool(view))
 
 
 @router.post('/teacher/course/plan/publish')
@@ -58,11 +59,11 @@ async def plan_publish(request: Request, user=Depends(require_staff), db: Sessio
 
 
 @router.get('/student/course/plan.pdf')
-def plan_student(request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
+def plan_student(request: Request, view: int = 0, user=Depends(require_user), db: Session = Depends(get_db)):
     c = _course(db, request)
     if not ((c.settings or {}).get('plan_published') and c.status == 'active' and (user.is_student or user.is_staff)):
         raise HTTPException(404)
-    return _pdf_response(courseplan.build(db, c.id), c)
+    return _pdf_response(courseplan.build(db, c.id), c, view=bool(view))
 
 
 # ---------------------------------------------------------------- guided setup
