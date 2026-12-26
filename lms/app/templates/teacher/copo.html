@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% set title = 'Course and programme outcomes' %}
+{% block content %}
+{% if nxt %}<p class="small"><a href="{{ nxt }}">← Guided course setup</a></p>{% else %}<p class="small"><a href="/teacher/course">← Course setup</a></p>{% endif %}
+<h1>Course outcomes, programme outcomes and the CO–PO matrix</h1>
+<p class="muted">{{ c.code }} · {{ c.title }}. What students can do after the course (COs), the programme's outcomes (POs), how strongly each CO supports each PO (1 low, 2 medium, 3 high), and where each CO is assessed. The course plan PDF and the Course page show them.</p>
+<form method="post" action="/teacher/course/copo"><input type="hidden" name="csrf" value="{{ csrf }}">{% if nxt %}<input type="hidden" name="next" value="{{ nxt }}">{% endif %}
+<section class="card"><h2 class="h3">1 · Course outcomes (COs)</h2>
+<table class="copo"><thead><tr><th scope="col">Code</th><th scope="col">On completion, students can…</th><th scope="col">Assessed in (your words)</th><th scope="col">Also checked by (from the course)</th></tr></thead><tbody>
+{% for x in cos %}<tr><td><input name="co_code_{{ loop.index0 }}" value="{{ x.code }}" maxlength="4" class="input-narrow" aria-label="Code of course outcome {{ loop.index }}" placeholder="CO{{ loop.index }}"></td>
+<td><input name="co_text_{{ loop.index0 }}" value="{{ x.text }}" maxlength="500" aria-label="Course outcome {{ loop.index }}"></td>
+<td><input name="co_assessed_{{ loop.index0 }}" value="{{ x.assessed }}" maxlength="200" aria-label="Where course outcome {{ loop.index }} is assessed" placeholder="A1, Mid-term"></td>
+<td class="small">{{ (checked.get(x.code) or [])[(1 if x.assessed else 0):]|join('; ') or '–' }}</td></tr>{% endfor %}</tbody></table>
+<p class="small muted">Tag rubric criteria and quizzes with CO codes and they appear under "Also checked by". Empty rows are ignored; save to get more rows.</p></section>
+<section class="card"><h2 class="h3">2 · Programme outcomes (POs)</h2>
+<p class="small muted">The programme's own list. It starts with the twelve standard graduate attributes (Washington Accord, as BAETE uses them): change, remove or add (PSO1 … for programme-specific ones).</p>
+<table class="copo"><thead><tr><th scope="col">Code</th><th scope="col">Programme outcome</th></tr></thead><tbody>
+{% for p in pos %}<tr><td><input name="po_code_{{ loop.index0 }}" value="{{ p.code }}" maxlength="6" class="input-narrow" aria-label="Code of programme outcome {{ loop.index }}"></td>
+<td><input name="po_text_{{ loop.index0 }}" value="{{ p.text }}" maxlength="200" aria-label="Programme outcome {{ loop.index }}"></td></tr>{% endfor %}</tbody></table></section>
+<section class="card"><h2 class="h3">3 · CO–PO matrix</h2>
+<p class="small muted">For each course outcome, how strongly it supports each programme outcome: 3 high, 2 medium, 1 low, empty none.</p>
+<div class="tablewrap"><table class="copo copomatrix"><thead><tr><th scope="col">CO</th>{% for p in pos if p.code %}<th scope="col" title="{{ p.text }}">{{ p.code }}</th>{% endfor %}</tr></thead><tbody>
+{% for x in cos if x.code %}{% set i = loop.index0 %}{% set ci = cos.index(x) %}<tr><th scope="row" title="{{ x.text }}">{{ x.code }}</th>
+{% for p in pos if p.code %}{% set j = pos.index(p) %}{% set v = (mp.get(x.code) or {}).get(p.code) %}<td><select name="m_{{ ci }}_{{ j }}" aria-label="{{ x.code }} supports {{ p.code }}"><option value=""></option>{% for k in (3, 2, 1) %}<option value="{{ k }}"{% if v == k %} selected{% endif %}>{{ k }}</option>{% endfor %}</select></td>{% endfor %}</tr>
+{% else %}<tr><td class="muted">Add course outcomes above and save: the matrix then has a row for each.</td></tr>{% endfor %}</tbody></table></div></section>
+<p class="stepnav"><button class="btn secondary" name="stay" value="1">Save and keep editing</button> <button class="btn">{{ 'Save and continue' if nxt else 'Save' }}</button></p></form>
+{% endblock %}

@@ -187,6 +187,17 @@ def newcourse_students(p=Depends(require_admin_presenter)):
     return _xlsx(NC.students_xlsx(), 'CSE-4105-students.xlsx')
 
 
+@router.get('/admin/demo/newcourse/question-bank.xlsx')
+def newcourse_bank(p=Depends(require_admin_presenter)):
+    return _xlsx(NC.question_bank_xlsx(), 'CSE-4105-week1-question-bank.xlsx')
+
+
+@router.get('/admin/demo/newcourse/week1-slides.pdf')
+def newcourse_slides(p=Depends(require_admin_presenter)):
+    from fastapi.responses import Response
+    return Response(NC.slides_pdf(), media_type='application/pdf', headers={'Content-Disposition': 'attachment; filename="CSE-4105-week1-slides.pdf"'})
+
+
 @router.get('/admin/demo/newcourse/course-setup.xlsx')
 def newcourse_setup(p=Depends(require_admin_presenter)):
     return _xlsx(NC.course_setup_xlsx(), 'CSE-4105-course-setup.xlsx')

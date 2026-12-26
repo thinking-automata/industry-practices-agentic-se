@@ -3,6 +3,7 @@
 import io
 import re
 from datetime import date
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse, Response
@@ -21,7 +22,7 @@ UNITS = ('Week', 'Module', 'Unit', 'Topic')
 ABOUT = [('description', 'Description'), ('syllabus', 'Syllabus and organisation'), ('schedule', 'Schedule'), ('reading', 'Reading list'),
          ('policies', 'Course policies')]
 WEEK_COLS = ['Week', 'Title', 'Stream A / lecture', 'Stream B / lab', 'Lab block / tutorial', 'Reading', 'Deliverable',
-             'Students see it (Yes/No)', 'Release date (YYYY-MM-DD)', 'Outline (Yes/No)']
+             'Students see it (Yes/No)', 'Release date (YYYY-MM-DD)', 'Outline (Yes/No)', 'Note for students']
 
 
 def _course(db, request):
@@ -67,8 +68,8 @@ def plan_student(request: Request, user=Depends(require_user), db: Session = Dep
 # ---------------------------------------------------------------- guided setup
 # 2.16.0: the step-by-step path reaches what the Excel template does: assignments, rubrics, peer review, materials and the
 # first announcement (each step uses the LMS's own form and comes back here)
-STEPS = ['Start', 'Code and title', 'Structure', 'About the course', 'Outcomes', 'Assessment', 'Assignments', 'Rubrics', 'Peer review',
-         'Materials and welcome', 'Finish']
+STEPS = ['Start', 'Code and title', 'Structure', 'About the course', 'Outcomes', 'Assessment', 'Assignments', 'Rubrics', 'Quizzes',
+         'Peer review', 'Materials and welcome', 'Finish']
 FINISH = len(STEPS) - 1
 
 
@@ -85,13 +86,17 @@ def guided(request: Request, step: int = 0, user=Depends(require_staff), db: Ses
     res = list(db.scalars(select(CourseResource).where(CourseResource.course_id == c.id, CourseResource.active.is_(True))
                           .order_by(CourseResource.week, CourseResource.position)))
     anns = list(db.scalars(select(Announcement).where(Announcement.course_id == c.id).order_by(Announcement.created_at.desc()).limit(5)))
+    from ..models import Quiz
+    quizzes = list(db.scalars(select(Quiz).where(Quiz.course_id == c.id).order_by(Quiz.week, Quiz.kind, Quiz.set_no)))
+    from .. import copo as _copo
+    cp = _copo.get(db, c)
     filled = {'Code and title': bool(c.code and c.title), 'Structure': bool((settings.get(db, 'structure') or {}).get('titles')),
-              'About the course': bool(ins.get('description')), 'Outcomes': bool(ins.get('outcomes')),
+              'About the course': bool(ins.get('description')), 'Outcomes': bool(cp['cos'] and cp['map']),
               'Assessment': abs(sum(float(w['weight']) for w in weights) - 100) < 0.01, 'Assignments': bool(tasks),
-              'Rubrics': bool(tasks) and all(t.rubric_data for t in tasks), 'Peer review': bool(forms), 'Materials and welcome': bool(res and anns)}
+              'Rubrics': bool(tasks) and all(t.rubric_data for t in tasks), 'Quizzes': bool(quizzes), 'Peer review': bool(forms), 'Materials and welcome': bool(res and anns)}
     return render(request, 'teacher/guided.html', user=user, step=step, steps=STEPS, filled=filled, c=c, ins=ins, about=ABOUT,
                   st=settings.get(db, 'structure'), cal=settings.get(db, 'calendar'), wk=settings.get(db, 'weeks'), units_=UNITS,
-                  weights=weights, tasks=tasks, forms=forms, res=res, anns=anns, categories=settings.categories(db), finish=FINISH,
+                  weights=weights, tasks=tasks, forms=forms, res=res, anns=anns, copo=cp, quizzes=quizzes, categories=settings.categories(db), finish=FINISH,
                   peer_on=policy.feature('peer_feedback'), published=bool(s.get('plan_published')), pending=s.get('import_pending'))
 
 
@@ -126,7 +131,8 @@ def template(request: Request, user=Depends(require_staff), db: Session = Depend
                  'Fill or change the sheets, save the file, and upload it on Course setup › Excel. You see every change before it is applied.',
                  'Course: one value per row (code, title, department, unit, number of units, streams).',
                  'Weeks: one row per week (or module). Leave a cell empty to keep it empty. Students see it: Yes or No.',
-                 'Outcomes: one row per course outcome (CO1, CO2 ...), with the programme outcomes it maps to and where it is assessed.',
+                 'Outcomes: one row per course outcome (CO1, CO2 ...) and where it is assessed. Programme outcomes: the programme\'s POs.',
+                 'CO-PO matrix: one row per CO, one column per PO; 3 high, 2 medium, 1 low, empty none (it decides the PO column of Outcomes).',
                  'Assessment: the weighting. The weights must add up to 100. Keep the keys of existing rows; new rows get a key from the name.',
                  'About: the description, syllabus, schedule, reading list and policies (plain text; blank lines start a new paragraph).',
                  *courseplan_more_readme(),
@@ -149,21 +155,33 @@ def template(request: Request, user=Depends(require_staff), db: Session = Depend
         d, k = wc.get(str(w)) or {}, wks.get(str(w)) or {}
         ws.append([w, (st.get('titles') or {}).get(str(w)) or d.get('title') or '', d.get('lecture') or '',
                    d.get('practical') or '', d.get('tutorial') or '', d.get('reading') or '',
-                   d.get('team') or '', 'No' if k.get('visible') is False else 'Yes', k.get('release') or '', 'Yes' if d.get('outline') else 'No'])
+                   d.get('team') or '', 'No' if k.get('visible') is False else 'Yes', k.get('release') or '', 'Yes' if d.get('outline') else 'No',
+                   d.get('intro') or ''])
     yn = DataValidation(type='list', formula1='"Yes,No"', allow_blank=True)
     ws.add_data_validation(yn)
     yn.add(f'H2:H{n + 60}')
     yn.add(f'J2:J{n + 60}')
-    _style(ws, [7, 28, 50, 40, 26, 26, 30, 14, 16, 10])
+    _style(ws, [7, 28, 50, 40, 26, 26, 30, 14, 16, 10, 50])
     ws = wb.create_sheet('Outcomes')
     ws.append(['CO', 'Description', 'Programme outcomes (PO)', 'Assessed in'])
-    maps = {m.group(1): m.group(2) for m in (re.match(r'(CO\d+)\s*→\s*(.+)', l.strip()) for l in (ins.get('co_po') or '').splitlines()) if m}
-    for line in (ins.get('outcomes') or '').splitlines():
-        m = re.match(r'(CO\d+)\s+(.*)', line.strip())
-        if m:
-            po, _, where = maps.get(m.group(1), '').partition('·')
-            ws.append([m.group(1), m.group(2), po.strip(), where.strip()])
+    from .. import copo as _copo                    # 2.16.1: from the structured outcomes (levels in brackets)
+    cp = _copo.get(db, c)
+    for x in cp['cos']:
+        row = cp['map'].get(x['code']) or {}
+        ws.append([x['code'], x['text'], ', '.join(f'{p["code"]} ({row[p["code"]]})' for p in cp['pos'] if row.get(p['code'])), x.get('assessed') or ''])
     _style(ws, [8, 70, 22, 30])
+    ws = wb.create_sheet('Programme outcomes')
+    ws.append(['PO', 'Description'])
+    for p_ in (cp['pos'] or [{'code': k, 'text': v} for k, v in _copo.STANDARD_POS]):
+        ws.append([p_['code'], p_['text']])
+    _style(ws, [8, 70])
+    ws = wb.create_sheet('CO-PO matrix')
+    pcodes = [p_['code'] for p_ in cp['pos']] or [k for k, _ in _copo.STANDARD_POS]
+    ws.append(['CO'] + pcodes)
+    for x in cp['cos']:
+        row = cp['map'].get(x['code']) or {}
+        ws.append([x['code']] + [row.get(k) or '' for k in pcodes])
+    _style(ws, [8] + [7] * len(pcodes))
     ws = wb.create_sheet('Assessment')
     ws.append(['Key', 'Component', 'Weight (%)'])
     for w in settings.get(db, 'weights'):
@@ -225,7 +243,7 @@ def parse(data, current_code='', categories=None, n_units=None):
         for r in wb['Weeks'].iter_rows(min_row=2, values_only=True):
             if not r or r[0] in (None, ''):
                 continue
-            row = [_cell(x) for x in (list(r) + [None] * 10)[:10]]
+            row = [_cell(x) for x in (list(r) + [None] * 11)[:11]]
             try:
                 w = int(float(row[0]))
             except ValueError:
@@ -239,7 +257,8 @@ def parse(data, current_code='', categories=None, n_units=None):
                     problems.append(f'Weeks › {w}: the release date must look like 2027-01-31.')
                     rel = ''
             weeks[str(w)] = {'title': row[1][:120], 'lecture': row[2], 'practical': row[3], 'tutorial': row[4], 'reading': row[5], 'team': row[6],
-                             'visible': row[7].lower() != 'no', 'release': rel or None, 'outline': row[9].lower() == 'yes'}
+                             'visible': row[7].lower() != 'no', 'release': rel or None, 'outline': row[9].lower() == 'yes',
+                             'intro': row[10][:2000] if len(r) > 10 else None}         # 2.16.1: None = the column is not in the file
         out['weeks'] = weeks
     if 'Outcomes' in wb.sheetnames:
         cos = [[_cell(x) for x in (list(r) + [None] * 4)[:4]] for r in wb['Outcomes'].iter_rows(min_row=2, values_only=True) if r and r[0]]
@@ -308,15 +327,17 @@ def summary(db, c, ch):
     changed = [w for w, d in (ch.get('weeks') or {}).items()
                if any(str(d.get(k) or '') != str((wc.get(w) or {}).get(k) or '') for k in ('lecture', 'practical', 'tutorial', 'reading', 'team'))
                or bool(d.get('outline')) != bool((wc.get(w) or {}).get('outline'))
+               or (d.get('intro') is not None and d['intro'] != ((wc.get(w) or {}).get('intro') or ''))
                or d['title'] != ((st.get('titles') or {}).get(w) or (wc.get(w) or {}).get('title') or '')
                or d['visible'] != ((vis.get(w) or {}).get('visible') is not False) or (d['release'] or None) != ((vis.get(w) or {}).get('release') or None)]
     if changed:
-        lines.append(f'Weeks: {len(ch["weeks"])} rows read; {len(changed)} with a changed title, plan, reading, deliverable or visibility '
+        lines.append(f'Weeks: {len(ch["weeks"])} rows read; {len(changed)} with a changed title, plan, reading, deliverable, note or visibility '
                      f'({", ".join(sorted(changed, key=int)[:12])})')
-    if ch.get('outcomes') is not None and ch['outcomes'] != _co_only(ins.get('outcomes')):
-        lines.append('Course outcomes replaced')
-    if ch.get('co_po') is not None and ch['co_po'] != _co_only(ins.get('co_po')):
-        lines.append('CO–PO map replaced')
+    if ch.get('copo') is None:          # 2.16.1: with the structured outcomes the comparison is structural (coursebook.summary)
+        if ch.get('outcomes') is not None and ch['outcomes'] != _co_only(ins.get('outcomes')):
+            lines.append('Course outcomes replaced')
+        if ch.get('co_po') is not None and ch['co_po'] != _co_only(ins.get('co_po')):
+            lines.append('CO–PO map replaced')
     for k, v in (ch.get('about') or {}).items():
         if v != (ins.get(k) or ''):
             lines.append(f'{dict(ABOUT)[k]} replaced')
@@ -397,6 +418,8 @@ async def import_apply(request: Request, user=Depends(require_staff), db: Sessio
             old = dict(wc.get(w) or {})
             old.update(title=d['title'] or old.get('title', ''), lecture=d['lecture'], practical=d['practical'], tutorial=d['tutorial'],
                        reading=d['reading'], team=d['team'], outline=d['outline'])
+            if d.get('intro') is not None:
+                old['intro'] = d['intro']
             old.setdefault('objectives', [])
             old.setdefault('intro', '')
             wc[w] = old
@@ -404,7 +427,7 @@ async def import_apply(request: Request, user=Depends(require_staff), db: Sessio
         s['structure'], s['weeks'], s['week_content'] = st, vis, wc
     ins = dict(s.get('insights') or settings.get(db, 'insights'))
     for k in ('outcomes', 'co_po'):
-        if ch.get(k) is not None and ch[k] != _co_only(ins.get(k)):
+        if ch.get('copo') is None and ch.get(k) is not None and ch[k] != _co_only(ins.get(k)):    # 2.16.1: else copo.save writes them
             ins[k] = _merge_co(ch[k], ins.get(k))
     ins.update(ch.get('about') or {})
     s['insights'] = ins
@@ -421,3 +444,42 @@ async def import_apply(request: Request, user=Depends(require_staff), db: Sessio
     policy.clear()
     flash(request, 'The course setup from your Excel file is applied. Check the course plan.')
     return RedirectResponse(f'/teacher/course/guided?step={FINISH}', status_code=303)
+
+
+# ---------------------------------------------------------------- 2.16.1: course outcomes, programme outcomes, the matrix
+@router.get('/teacher/course/copo')
+def copo_page(request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    from .. import copo
+    c = _course(db, request)
+    st = copo.get(db, c)
+    if not st['pos'] and request.query_params.get('standard') != '0':
+        st['pos'] = [{'code': k, 'text': v} for k, v in copo.STANDARD_POS]          # a start: the twelve standard POs
+    from ..web import guided_next
+    cos = st['cos'] + [{'code': '', 'text': '', 'assessed': ''}] * max(1, min(3, copo.MAX_COS - len(st['cos'])))
+    pos = st['pos'] + [{'code': '', 'text': ''}] * max(1, min(2, copo.MAX_POS - len(st['pos'])))
+    return render(request, 'teacher/copo.html', user=user, c=c, cos=cos[:copo.MAX_COS], pos=pos[:copo.MAX_POS], mp=st['map'],
+                  checked=copo.checked_by(db, c, st), levels=copo.LEVELS, nxt=guided_next(request.query_params.get('next')),
+                  saved=bool((c.settings or {}).get('copo')))
+
+
+@router.post('/teacher/course/copo')
+async def copo_save(request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    from .. import copo
+    from ..web import guided_next
+    c = _course(db, request)
+    form = await request.form()
+    st, problems = copo.from_form(form.get)
+    nxt = guided_next(form.get('next'))
+    if problems:
+        flash(request, ' '.join(problems[:4]), 'error')
+        return RedirectResponse('/teacher/course/copo' + (f'?next={quote(nxt)}' if nxt else ''), status_code=303)
+    before = copo.norm(copo.get(db, c))
+    copo.save(db, c, st, user)
+    audit(db, request, user, 'course_copo', f'course:{c.id}', cos=len(st['cos']), pos=len(st['pos']), changed=before != copo.norm(st))
+    db.commit()
+    policy.clear()
+    flash(request, f'Saved: {len(st["cos"])} course outcomes, {len(st["pos"])} programme outcomes, '
+                   f'{sum(len(r) for r in st["map"].values())} links in the matrix. The course plan shows them.')
+    if form.get('stay'):
+        return RedirectResponse('/teacher/course/copo' + (f'?next={quote(nxt)}' if nxt else ''), status_code=303)
+    return RedirectResponse(nxt or '/teacher/course/copo', status_code=303)

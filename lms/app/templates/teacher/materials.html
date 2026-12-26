@@ -1,5 +1,6 @@
 {% extends 'base.html' %}{% set title = 'Files and links' %}
 {% block content %}
+{% if nxt %}<p class="small"><a href="{{ nxt }}">← Guided course setup</a></p>{% endif %}
 <h1>Files and links for each week</h1>
 <p class="muted">Add a file (up to {{ limit }} MB: PDF, PowerPoint .pptx, Word .docx, images or ZIP) or a link (any web page, a YouTube video, a Google Drive file) to a week. Students see it on that week's page when the week opens; <b>required</b> items also go into their To-do list until they mark them done. <a href="/materials">Course pages</a> from Git stay as they are.</p>
 {% for w, rows in by_week.items() %}{% if rows %}<section class="card" id="w{{ w }}"><h2>{{ unit(w) }}</h2>
@@ -23,5 +24,12 @@
 <p><label class="plain"><input type="checkbox" name="required" value="1"> Required (students should open it and mark it done)</label></p>
 <p><button class="btn">Add</button></p></form></details>
 {% else %}<p class="note">Teaching assistants can see this list; teachers add and remove items.</p>{% endif %}
+{% if can_edit %}{# 2.16.1: a short note per week, shown at the top of the week's page #}
+<section class="card" id="note"><h2 class="h3">A note for each week</h2><p class="small muted">A few lines students see at the top of the week's page: what the week is about, what to read first.</p>
+{% set written = notes.items()|selectattr(1)|list %}{% if written %}<ul class="plainlist">{% for w, n in written %}<li><b>{{ unit(w) }}</b>: {{ n }}</li>{% endfor %}</ul>{% endif %}
+<form method="post" action="/teacher/materials/note"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="n_week">Week</label><select id="n_week" name="week">{% for w in range(1, weeks + 1) %}<option value="{{ w }}">{{ unit(w) }}</option>{% endfor %}</select>
+<label for="n_text">Note</label><textarea id="n_text" name="note" rows="3" maxlength="2000"></textarea>
+<p><button class="btn secondary">Save the note</button></p></form></section>{% endif %}
 
 {% endblock %}

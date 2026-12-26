@@ -147,19 +147,25 @@ def build(db, course_id):
     if ins.get('description'):
         h2('2. Course description')
         para(ins['description'])
-    if ins.get('outcomes') or ins.get('co_po'):
+    from . import copo as _copo                                        # 2.16.1: the structured COs, POs and matrix
+    cp = _copo.get(db, c)
+    if cp['cos']:
         h2('3. Course outcomes and programme outcomes')
-        outs = [l.strip() for l in (ins.get('outcomes') or '').splitlines() if l.strip()]
-        maps = {m.group(1): m.group(2) for m in (re.match(r'(CO\d+)\s*→\s*(.+)', l.strip()) for l in (ins.get('co_po') or '').splitlines()) if m}
+        chk = _copo.checked_by(db, c, cp)
         rows = []
-        for o in outs:
-            m = re.match(r'(CO\d+)\s+(.*)', o)
-            if m:
-                po, _, where = maps.get(m.group(1), '').partition('·')
-                rows.append((m.group(1), m.group(2), po.strip(), where.replace('assessed in', '').strip()))
-            else:
-                rows.append(('', o, '', ''))
-        table(['CO', 'On completion, students can…', 'PO', 'Assessed in'], rows, (14, 104, 28, 32))
+        for x in cp['cos']:
+            row = cp['map'].get(x['code']) or {}
+            rows.append((x['code'], x['text'], ', '.join(p['code'] for p in cp['pos'] if row.get(p['code'])), '; '.join(chk.get(x['code']) or [])))
+        table(['CO', 'On completion, students can…', 'PO', 'Assessed in'], rows, (14, 100, 28, 36))
+        used = [p for p in cp['pos'] if any((cp['map'].get(x['code']) or {}).get(p['code']) for x in cp['cos'])]
+        if used:
+            pdf.ln(2)
+            para('CO–PO matrix (3 high, 2 medium, 1 low):', 9, INK, 0.5)
+            w = min(14.0, 164 / len(used))
+            table(['CO'] + [p['code'] for p in used],
+                  [[x['code']] + [str((cp['map'].get(x['code']) or {}).get(p['code']) or '') for p in used] for x in cp['cos']],
+                  (14,) + (w,) * len(used))
+            para('; '.join(f'{p["code"]} {p["text"]}' for p in used if p.get('text')), 7.5, MUTED)
         tail = (ins.get('co_po') or '').split('\n\n', 1)
         if len(tail) > 1:
             para(tail[1], 8, MUTED)

@@ -25,8 +25,40 @@ def manage_page(request: Request, user=Depends(require_staff), db: Session = Dep
     items = RS.for_course(db, cid())
     weeks = policy.n_units()
     by_week = {w: [r for r in items if r.week == w] for w in range(1, weeks + 1)}
+    from .. import settings
+    from ..web import guided_next
+    wc = settings.get(db, 'week_content') if 'week_content' in settings.COURSE_KEYS else None
+    if wc is None:
+        from ..models import Course
+        c = db.get(Course, cid())
+        wc = (c.settings or {}).get('week_content') or {}
+    notes = {w: (wc.get(str(w)) or {}).get('intro') or '' for w in range(1, weeks + 1)}
     return render(request, 'teacher/materials.html', user=user, by_week=by_week, weeks=weeks, describe=RS.describe,
-                  limit=policy.UPLOAD_BUDGET_MB, can_edit=user.is_staff)
+                  limit=policy.UPLOAD_BUDGET_MB, can_edit=user.is_staff, notes=notes, nxt=guided_next(request.query_params.get('next')))
+
+
+@router.post('/teacher/materials/note')
+async def week_note(request: Request, week: int = Form(1), note: str = Form(''), user=Depends(require_staff), db: Session = Depends(get_db)):
+    """2.16.1: a short note for students at the top of the week's page (the week's introduction)."""
+    from sqlalchemy.orm.attributes import flag_modified
+    from ..models import Course
+    if not 1 <= week <= policy.n_units():
+        raise HTTPException(400)
+    c = db.get(Course, cid())
+    s = dict(c.settings or {})
+    wc = dict(s.get('week_content') or {})
+    d = dict(wc.get(str(week)) or {})
+    d['intro'] = note.strip()[:2000]
+    d.setdefault('objectives', [])
+    wc[str(week)] = d
+    s['week_content'] = wc
+    c.settings = s
+    flag_modified(c, 'settings')
+    audit(db, request, user, 'week_note', f'course:{c.id}', week=week)
+    db.commit()
+    policy.clear()
+    flash(request, f'Note saved: students see it at the top of {policy.unit_label(week)}.')
+    return RedirectResponse(f'/teacher/materials#note', status_code=303)
 
 
 @router.post('/teacher/materials')

@@ -32,7 +32,8 @@ Weighting is on <a href="/teacher/weights">Weighting</a>; quizzes on <a href="/t
 <p><button class="btn">Save structure</button></p></form>
 <h2 id="insights">Course insights</h2>
 <form method="post" action="/teacher/course/insights" class="card" data-unsaved><input type="hidden" name="csrf" value="{{ csrf }}"><p class="unsaved small" hidden role="status">Unsaved changes in this section: press its Save button.</p>
-{% for k, label in insights %}<label for="i_{{ k }}">{{ label }}</label><textarea id="i_{{ k }}" name="{{ k }}" rows="{{ 6 if k in ('syllabus', 'co_po', 'schedule') else 3 }}">{{ ins.get(k, '') }}</textarea>{% endfor %}
+<p class="note small">Course outcomes, programme outcomes and the CO–PO matrix have their own editor: <a href="/teacher/course/copo">Course and programme outcomes</a>.</p>
+{% for k, label in insights if k not in ('outcomes', 'co_po') %}<label for="i_{{ k }}">{{ label }}</label><textarea id="i_{{ k }}" name="{{ k }}" rows="{{ 6 if k in ('syllabus', 'co_po', 'schedule') else 3 }}">{{ ins.get(k, '') }}</textarea>{% endfor %}
 <p class="small muted">Plain text; blank lines start a new paragraph. Students read these on their Course page.</p>
 <p><button class="btn">Save insights</button></p></form>
 <h2 id="defaults">Defaults and AI</h2>

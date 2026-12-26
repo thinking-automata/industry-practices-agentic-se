@@ -71,6 +71,9 @@ def _meta(form, content):
             content['set'] = s
         else:
             content.pop('set', None)
+        from ..rubrics import parse_cos                   # 2.16.1: the course outcomes the quiz checks (CO-PO "checked by")
+        if 'cos' in form:
+            content['cos'] = parse_cos(form.get('cos'))
         for k in ('time_limit_minutes', 'pass_mark'):
             v = (str(form.get(k) or '')).strip()
             if v:

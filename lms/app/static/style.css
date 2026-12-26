@@ -925,3 +925,7 @@ a.ctl-q{color:var(--attn);border-color:var(--attn)}
 @keyframes ctlfade{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
 @media (max-width:600px){.ctl{padding:14px 10px 12px}.ctl-card{padding:16px 14px 14px 20px}.ctl-track{margin:0 22px}}
 .plainlist{list-style:none;padding:0;margin:0 0 var(--sp3)} .plainlist li{padding:var(--sp1) 0;border-bottom:1px solid var(--line)}
+/* 2.16.1: CO-PO editor (inside a scrolling box a sticky header would cover the first row) */
+.copo input{width:100%}.copo td,.copo th{vertical-align:top}.copo td:first-child input{width:6.5em}.copo td:first-child{width:7.5em}
+.copomatrix td,.copomatrix th{text-align:center;padding:var(--sp1)}.copomatrix thead th{position:static}
+.copomatrix select{min-width:3.2em;font-size:var(--fs-sm)}.tablewrap{overflow-x:auto}

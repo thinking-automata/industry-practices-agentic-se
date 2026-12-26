@@ -100,8 +100,8 @@ def test_template_problems_are_listed_and_block_apply(db, login):
 
 # ---------------- 2. the guided setup reaches the same result ----------------
 
-@pytest.mark.parametrize('step, mark', [(6, '6 · Assignments'), (7, '7 · Rubrics'), (8, '8 · Peer review'), (9, '9 · Materials and welcome'),
-                                        (10, '10 · Finish')])
+@pytest.mark.parametrize('step, mark', [(4, '4 · Outcomes'), (6, '6 · Assignments'), (7, '7 · Rubrics'), (8, '8 · Quizzes'), (9, '9 · Peer review'),
+                                        (10, '10 · Materials and welcome'), (11, '11 · Finish')])
 def test_guided_steps_render(db, login, step, mark):
     t = _teacher(db, login)
     assert mark in t.get(f'/teacher/course/guided?step={step}').text
@@ -118,10 +118,10 @@ def test_guided_assignment_rubric_peer_and_welcome_come_back_to_the_guide(db, lo
     page = t.get(f'/teacher/task/{task.id}/rubric?start=report&next=/teacher/course/guided%3Fstep%3D7').text
     assert 'name="next" value="/teacher/course/guided?step=7"' in page
     r = t.post('/teacher/feedback-forms', {'title': 'Peer review: Charter', 'kind': 'peer', 'dimensions': 'Contribution', 'scale': '5',
-                                           'next': '/teacher/course/guided?step=8'})
-    assert r.headers['location'] == '/teacher/course/guided?step=8'
-    r = t.post('/teacher/announcements', {'title': 'Welcome', 'body': 'Hello', 'target': 'all', 'next': '/teacher/course/guided?step=9'})
+                                           'next': '/teacher/course/guided?step=9'})
     assert r.headers['location'] == '/teacher/course/guided?step=9'
+    r = t.post('/teacher/announcements', {'title': 'Welcome', 'body': 'Hello', 'target': 'all', 'next': '/teacher/course/guided?step=10'})
+    assert r.headers['location'] == '/teacher/course/guided?step=10'
     r = t.post('/teacher/tasks', {'title': 'X', 'target': 'all', 'next': 'https://evil.example/'})
     assert r.headers['location'].startswith('/teacher/task/')                   # only the guide itself is a return address
 
@@ -264,7 +264,7 @@ def test_full_teacher_journey_in_the_demo(db, login, scenario):
     e = NC.env(db)
     r = p.post('/demo/guide/newcourse/1')                                 # N1: as the presenter, Admin › Courses › CSE-4105
     assert r.headers['location'] == f'/admin/courses/{scenario.id}'
-    assert '1/24' in p.get(r.headers['location']).text                    # the overlay shows for the presenter's own step
+    assert '1/28' in p.get(r.headers['location']).text                    # the overlay shows for the presenter's own step
     p.post(f'/admin/courses/{scenario.id}/staff', {'email': NC.TEACHER[1], 'name': NC.TEACHER[0], 'role': 'faculty'})
     teacher = NC.teacher(db, e)
     assert teacher is not None and teacher.demo_env_id == e.id
@@ -326,8 +326,8 @@ def test_scenario_with_teacher_for_way_two(db):
 
 def test_journey_steps():
     title, steps = G.JOURNEYS['newcourse']
-    assert len(steps) == 24 and steps[0][0] == 'presenter' and steps[0][2].startswith('N1 · ')
-    assert [s[2].split(' · ')[0] for s in steps] == [f'N{i}' for i in range(1, 25)]
+    assert len(steps) == 28 and steps[0][0] == 'presenter' and steps[0][2].startswith('N1 · ')
+    assert [s[2].split(' · ')[0] for s in steps] == [f'N{i}' for i in range(1, 29)]
     assert {s[0] for s in steps} == {'presenter', 'teacher'}
 
 

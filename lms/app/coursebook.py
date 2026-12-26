@@ -1,6 +1,7 @@
 """2.16.0: the rest of a course in the setup workbook, so a new course can be designed A to Z from one file.
 
-Sheets (next to Course, Weeks, Outcomes, Assessment and About in app/routes/courseplan.py):
+Sheets (next to Course, Weeks, Outcomes, Assessment and About in app/routes/courseplan.py; 2.16.1 reads Outcomes, Programme
+outcomes and CO-PO matrix here into the structured outcomes, app/copo.py):
   Assignments   one row per assignment (Key, title, week, weighting, release and due time, marks, individual or team,
                 file or text, late work, peer review yes/no, instructions)
   Rubric        one row per level of a criterion of an assignment (by the assignment's Key)
@@ -140,6 +141,7 @@ def parse(wb, out, problems, categories, n_units):
     """Adds 'assignments', 'peer', 'materials', 'announcement' to out (only for sheets present)."""
     from . import resources
     keys = {}
+    _parse_copo(wb, out, problems)
     if 'Assignments' in wb.sheetnames:
         rows = []
         for r in wb['Assignments'].iter_rows(min_row=2, values_only=True):
@@ -281,6 +283,73 @@ def parse(wb, out, problems, categories, n_units):
     return out
 
 
+def _parse_copo(wb, out, problems):
+    """2.16.1: Outcomes (+ Programme outcomes, + CO-PO matrix) -> out['copo'], and the texts the LMS reads."""
+    from . import copo
+    if 'Outcomes' not in wb.sheetnames:
+        return
+    cos, from_col = [], {}
+    for r in wb['Outcomes'].iter_rows(min_row=2, values_only=True):
+        r = (list(r or []) + [None] * 4)[:4]
+        code = _txt(r[0]).upper()
+        if not code:
+            continue
+        if not re.fullmatch(r'CO\d{1,2}', code):
+            problems.append(f'Outcomes: "{code}" is not a course outcome code (CO1, CO2 ...).')
+            continue
+        cos.append({'code': code, 'text': _txt(r[1])[:500], 'assessed': _txt(r[3])[:200]})
+        for m in re.finditer(r'([A-Z]{1,4}\d{1,2})(?:\s*\((\d)\))?', _txt(r[2]).upper()):
+            from_col.setdefault(code, {})[m.group(1)] = int(m.group(2)) if m.group(2) in ('1', '2', '3') else 2
+    names = dict(copo.STANDARD_POS)
+    pos = []
+    if 'Programme outcomes' in wb.sheetnames:
+        for r in wb['Programme outcomes'].iter_rows(min_row=2, values_only=True):
+            r = (list(r or []) + [None] * 2)[:2]
+            code = _txt(r[0]).upper()
+            if not code:
+                continue
+            if not copo.CODE.fullmatch(code):
+                problems.append(f'Programme outcomes: "{code}" is not a code like PO1.')
+                continue
+            pos.append({'code': code, 'text': _txt(r[1])[:200]})
+    mp = {}
+    if 'CO-PO matrix' in wb.sheetnames:
+        rows = list(wb['CO-PO matrix'].iter_rows(values_only=True))
+        head = [_txt(h).upper() for h in (rows[0] if rows else [])][1:]
+        known = {p['code'] for p in pos}
+        for r in rows[1:]:
+            co = _txt(r[0]).upper() if r else ''
+            if not co:
+                continue
+            for po, v in zip(head, list(r[1:])):
+                v = _txt(v)
+                if not v or not po:
+                    continue
+                if v not in ('1', '2', '3'):
+                    problems.append(f'CO-PO matrix › {co} × {po}: use 1, 2 or 3 (or leave it empty).')
+                    continue
+                mp.setdefault(co, {})[po] = int(v)
+                if po not in known:
+                    pos.append({'code': po, 'text': names.get(po, '')})
+                    known.add(po)
+    else:
+        mp = from_col
+        known = {p['code'] for p in pos}
+        for row in from_col.values():
+            for po in row:
+                if po not in known:
+                    pos.append({'code': po, 'text': names.get(po, '')})
+                    known.add(po)
+    codes = {x['code'] for x in cos}
+    for co in list(mp):
+        if co not in codes:
+            problems.append(f'CO-PO matrix: {co} is not on the Outcomes sheet.')
+            mp.pop(co)
+    st = {'cos': cos, 'pos': pos, 'map': mp}
+    out['copo'] = st
+    out['outcomes'], out['co_po'] = copo.texts(st)
+
+
 # ---------------------------------------------------------------- compare and apply
 def _task_changes(t, a):
     from .web import tz  # noqa: F401
@@ -352,6 +421,12 @@ def plan(db, c, ch):
 
 def summary(db, c, ch):
     p, lines = plan(db, c, ch), []
+    if ch.get('copo') is not None:
+        from . import copo
+        st = ch['copo']
+        if copo.norm(st) != copo.norm(copo.get(db, c)):
+            lines.append(f'Outcomes: {len(st["cos"])} course outcomes, {len(st["pos"])} programme outcomes, '
+                         f'{sum(len(r) for r in st["map"].values())} links in the CO–PO matrix')
     for name, key in (('Assignments', 'tasks'), ('Peer review windows', 'forms'), ('Materials (links)', 'materials')):
         rows = p.get(key)
         if rows is None:
@@ -380,6 +455,11 @@ def apply(db, c, ch, user):
     from . import peer
     from .models import Announcement, CourseResource, PeerForm, Task
     p, n, task_by_key = plan(db, c, ch), 0, {}
+    if ch.get('copo') is not None:
+        from . import copo
+        if copo.norm(ch['copo']) != copo.norm(copo.get(db, c)):
+            copo.save(db, c, ch['copo'], user)
+            n += 1
     for a, t, changes in p.get('tasks') or []:
         if t is None:
             t = Task(course_id=c.id, title=a['title'], target='all', created_by=user.id)

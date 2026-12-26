@@ -156,14 +156,25 @@ def course_setup_xlsx():
     for i, title in enumerate(WEEKS, 1):
         ws.append([i, title, f'Lecture: {title.lower()}', 'Lab: apply it to the team project', '', 'Course textbook, chapter ' + str(i),
                    {2: 'A1 Project charter', 5: 'A2 WBS and schedule', 6: 'A3 Risk register', 12: 'A4 Final project report'}.get(i, ''),
-                   'Yes', '', 'Yes'])
+                   'Yes', '', 'Yes', f'Week {i}: {title.lower()}. Read the slides before the lecture and bring one question.'])
     ws = wb.create_sheet('Outcomes')
     ws.append(['CO', 'Description', 'Programme outcomes (PO)', 'Assessed in'])
-    for row in (('CO1', 'Define a project\'s scope, charter and work breakdown structure.', 'PO1, PO11', 'A1, A2'),
-                ('CO2', 'Estimate and schedule a software project with the critical path method.', 'PO2, PO11', 'A2, Mid-term'),
-                ('CO3', 'Identify, analyse and plan responses to project risks.', 'PO2, PO9', 'A3'),
-                ('CO4', 'Plan, monitor and close a project as a team, using agile and earned value methods.', 'PO9, PO10, PO11', 'A4, Final')):
+    for row in (('CO1', 'Define a project\'s scope, charter and work breakdown structure.', '', 'A1, A2'),
+                ('CO2', 'Estimate and schedule a software project with the critical path method.', '', 'A2, Mid-term'),
+                ('CO3', 'Identify, analyse and plan responses to project risks.', '', 'A3'),
+                ('CO4', 'Plan, monitor and close a project as a team, using agile and earned value methods.', '', 'A4, Final')):
         ws.append(list(row))
+    from ..copo import STANDARD_POS
+    ws = wb.create_sheet('Programme outcomes')
+    ws.append(['PO', 'Description'])
+    for code, text in STANDARD_POS:
+        ws.append([code, text])
+    ws = wb.create_sheet('CO-PO matrix')
+    pos = [k for k, _ in STANDARD_POS]
+    ws.append(['CO'] + pos)
+    for co, levels in (('CO1', {'PO1': 2, 'PO11': 3}), ('CO2', {'PO2': 3, 'PO5': 2, 'PO11': 3}), ('CO3', {'PO2': 2, 'PO9': 1, 'PO11': 2}),
+                       ('CO4', {'PO9': 3, 'PO10': 2, 'PO11': 3, 'PO12': 1})):
+        ws.append([co] + [levels.get(p, '') for p in pos])
     ws = wb.create_sheet('Assessment')
     ws.append(['Key', 'Component', 'Weight (%)'])
     for row in (('assignments', 'Individual and team assignments (A1–A3)', 20), ('project', 'Final team project (A4)', 30),
@@ -217,3 +228,43 @@ def course_setup_xlsx():
     ws.append(['Welcome to CSE-4105', 'Welcome to Software Project Management. The course plan, week 1 and the first assignment are in the LMS. '
                'Form your team of four by the end of week 2. See you on Sunday at 10:00.'])
     return _save(wb)
+
+
+def question_bank_xlsx():
+    """A week 1 quiz for CSE-4105 in the LMS's question bank format (Quizzes › Import)."""
+    from openpyxl import Workbook
+    from ..authoring import BANK_COLS
+    wb = Workbook()
+    m = wb.active
+    m.title = 'Quiz'
+    m.append(['field', 'value'])
+    for row in (['title', 'Week 1 quiz: what is a project?'], ['week', 1], ['kind', 'graded'], ['time_limit_minutes', 15], ['pass_mark', 50]):
+        m.append(row)
+    qs = wb.create_sheet('Questions')
+    qs.append(BANK_COLS)
+    for r in (['q01', 'single', 'Which of these is a project rather than routine operations?', 'Paying monthly salaries | *Building a new student portal | Answering the help desk', '', 1, 'CO1', 'Projects', 'A project is temporary and makes something unique.', '', '', ''],
+              ['q02', 'multiple', 'Which belong to the triple constraint?', '*Scope | *Time | *Cost | Office location', '', 2, 'CO1', 'Constraints', 'Scope, time and cost; quality sits in the middle.', '', 'true', ''],
+              ['q03', 'true_false', 'A project charter authorises the project and names its sponsor.', '', 'true', 1, 'CO1', 'Charter', 'The charter is the formal start.', '', '', ''],
+              ['q04', 'ordering', 'Put the project life cycle in order.', 'Initiating | Planning | Executing | Closing', '', 1, 'CO4', 'Life cycle', 'Monitoring and control runs alongside.', '', '', ''],
+              ['q05', 'short_answer', 'What do the letters WBS stand for?', '', 'work breakdown structure | work-breakdown structure', 1, 'CO1', 'WBS', 'Work breakdown structure.', '', '', '']):
+        qs.append(r)
+    return _save(wb)
+
+
+def slides_pdf():
+    """A short week 1 slide handout (PDF) to upload under Materials."""
+    from fpdf import FPDF
+    pdf = FPDF(orientation='L', format='A4')
+    pdf.set_auto_page_break(False)
+    for title, lines in (('CSE-4105 Software Project Management', ['Week 1: Introduction to project management', 'Spring 2027 (demo)']),
+                         ('What is a project?', ['Temporary: a clear start and end', 'Unique: makes something new', 'Constrained: scope, time, cost']),
+                         ('This week', ['Read: PMBOK chapter 1', 'Lab: choose your team project idea', 'Next week: A1 Project charter'])):
+        pdf.add_page()
+        pdf.set_font('Helvetica', 'B', 30)
+        pdf.set_xy(20, 40)
+        pdf.cell(0, 16, title)
+        pdf.set_font('Helvetica', '', 20)
+        for i, line in enumerate(lines):
+            pdf.set_xy(26, 80 + i * 16)
+            pdf.cell(0, 12, '- ' + line)
+    return bytes(pdf.output())
