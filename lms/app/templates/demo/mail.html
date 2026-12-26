@@ -5,7 +5,8 @@
 <h1>{{ m.subject }}</h1>
 <p class="small muted">To {{ m.to_user.full_name if m.to_user else m.to_addr }} &lt;{{ m.to_addr }}&gt; · from {{ m.from_name or 'Orangebd LMS' }} · {{ m.created_at|dt }}</p>
 <div class="card prewrap">{{ m.text }}</div>
-{% if link %}{% if presenter and m.to_user %}<form method="post" action="/demo/switch"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="uid" value="{{ m.to_user.id }}"><input type="hidden" name="next" value="{{ link }}"><button class="btn">Open the link as {{ m.to_user.full_name }}</button></form>
-{% else %}<p><a class="btn" href="{{ link }}">Open the link</a></p>{% endif %}{% endif %}
+{% if link %}{% set own = link.startswith('/reset') or link.startswith('/verify') or link.startswith('/login') %}{% if presenter and m.to_user and not own %}<form method="post" action="/demo/switch"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="uid" value="{{ m.to_user.id }}"><input type="hidden" name="next" value="{{ link }}"><button class="btn">Open the link as {{ m.to_user.full_name }}</button></form>
+{% else %}<p><a class="btn" href="{{ link }}">{{ 'Choose the password' if link.startswith('/reset') else 'Confirm the email address' if link.startswith('/verify') else 'Open the link' }}</a></p>
+{% if own and presenter %}<p class="small muted">Opens in this window as the person who got the email would (no persona switch: setting a password ends that account's sessions).</p>{% endif %}{% endif %}{% endif %}
 <p><a href="/demo/inbox">← Inbox</a></p>
 {% endblock %}

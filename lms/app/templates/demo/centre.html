@@ -45,4 +45,27 @@
 <td><form class="inline" method="post" action="/admin/demo/snapshot/{{ s.id }}/restore"><input type="hidden" name="csrf" value="{{ csrf }}"><label class="plain small"><input type="checkbox" name="confirm" value="1" required> confirm</label> <button class="btn small secondary">Restore</button></form>
 <form class="inline" method="post" action="/admin/demo/snapshot/{{ s.id }}/delete"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn danger">Delete</button></form></td></tr>{% endfor %}</table>{% else %}<p class="muted small">No snapshots yet.</p>{% endif %}</section>
 {% endif %}
+
+{# 2.16.0: the first-time teacher's course from scratch: its own demo environment, files, snapshots and journey #}
+<section class="card democard" id="newcourse"><div class="row spread"><div><h2>New course from scratch · {{ nc.COURSE[0] }} {{ nc.COURSE[1] }}</h2>
+<p class="muted">{{ nc.TERM[0] }}. An empty course, a teacher without an account ({{ nc.TEACHER[0] }}, {{ nc.TEACHER[1] }}), the administrator's student list and a late student ({{ nc.LATE[1] }}) who joins with the code. Kept apart from the Software Engineering demo.</p></div>
+{% if nst %}<span class="badge demo">● Ready</span>{% endif %}</div>
+{% if nst %}<div class="stats"><div class="stat"><b>{{ 'yes' if nst.teacher else 'not yet' }}</b>teacher</div><div class="stat"><b>{{ nst.students }}</b>students</div>
+<div class="stat"><b>{{ nst.assignments }}</b>assignments</div><div class="stat"><b>{{ nst.announcements }}</b>announcements</div><div class="stat"><b>{{ nst.mail }}</b>demo emails</div>
+<div class="stat"><b>{{ nst.course.join_code }}</b>join code</div></div>
+<p class="small"><a href="/admin/courses/{{ nst.course.id }}">Admin › Courses › {{ nst.course.code }}</a> · <a href="/demo/inbox">Demo email inbox</a></p>{% endif %}
+<p class="small">Files for the video: <a href="/admin/demo/newcourse/students.xlsx">CSE-4105-students.xlsx</a> (the administrator's list, {{ nc.STUDENTS|length }} students) · <a href="/admin/demo/newcourse/course-setup.xlsx">CSE-4105-course-setup.xlsx</a> (the filled course template)</p>
+<form method="post" action="/admin/demo/newcourse/build" class="inline-form"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label class="plain small"><input type="checkbox" name="teacher" value="1"> with the teacher already signed up (for way 2)</label>
+<label class="plain small"><input type="checkbox" name="confirm" value="1" required> replace the scenario's current state</label> <button class="btn small">{{ 'Reset the scenario' if nst else 'Create the scenario' }}</button></form>
+{% if nst %}
+{% for group, people in npersonas %}{% if people %}<h3 class="small">{{ group }}</h3><div class="personas">{% for u, note in people %}<form method="post" action="/demo/switch"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="uid" value="{{ u.id }}">
+<button class="persona"><b>{{ u.full_name }}</b><span class="small muted">{{ note }}</span></button></form>{% endfor %}</div>{% endif %}{% endfor %}
+<h3>Recording journey</h3><div class="personas">{% for jk, (jtitle, jsteps) in njourneys.items() %}<form method="post" action="/demo/guide/{{ jk }}/1"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="persona"><b>{{ jtitle }}</b><span class="small muted">{{ jsteps|length }} steps · way 1 from N4, way 2 from N8</span></button></form>{% endfor %}</div>
+<h3>Snapshots</h3>
+<form method="post" action="/admin/demo/snapshot" class="inline-form"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="env" value="newcourse"><label for="nsnm">Name</label> <input type="text" id="nsnm" name="name" maxlength="120" placeholder="CSE-4105: after the template"> <button class="btn small">Save snapshot</button></form>
+{% if nsnaps %}<table><tr><th>Snapshot</th><th>Records</th><th>Saved</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr>{% for s in nsnaps %}<tr><td>{{ s.name }} <span class="small muted">#{{ s.id }}</span></td><td>{{ s.rows }}</td><td class="small">{{ s.created_at|dt }}</td>
+<td><form class="inline" method="post" action="/admin/demo/snapshot/{{ s.id }}/restore"><input type="hidden" name="csrf" value="{{ csrf }}"><label class="plain small"><input type="checkbox" name="confirm" value="1" required> confirm</label> <button class="btn small secondary">Restore</button></form>
+<form class="inline" method="post" action="/admin/demo/snapshot/{{ s.id }}/delete"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn danger">Delete</button></form></td></tr>{% endfor %}</table>{% else %}<p class="muted small">No snapshots yet.</p>{% endif %}
+{% endif %}</section>
 {% endblock %}

@@ -87,7 +87,7 @@ def forms_page(request: Request, user=Depends(require_staff), db: Session = Depe
 @router.post('/teacher/feedback-forms')
 def form_create(request: Request, title: str = Form(''), kind: str = Form('peer'), dimensions: str = Form(''), prompts: str = Form(''),
                 scale: int = Form(5), anonymous: str = Form(''), recipient_view: str = Form('summary'), opens_at: str = Form(''),
-                closes_at: str = Form(''), week: str = Form(''), user=Depends(require_staff), db: Session = Depends(get_db)):
+                closes_at: str = Form(''), week: str = Form(''), next: str = Form(''), user=Depends(require_staff), db: Session = Depends(get_db)):
     policy.require_feature('peer_feedback')
     dims, ps = peer.lines_to_items(dimensions), peer.lines_to_items(prompts)
     if not title.strip() or not (dims or ps):
@@ -101,7 +101,8 @@ def form_create(request: Request, title: str = Form(''), kind: str = Form('peer'
     db.flush()
     audit(db, request, user, 'peer_form_create', f'peer_form:{f.id}', kind=f.kind, anonymous=f.anonymous)
     db.commit()
-    return go(f'/teacher/feedback-forms/{f.id}', request, f'"{f.title}" is open to students' + (f' from {opens_at}' if opens_at else ' now') + '.')
+    from ..web import guided_next
+    return go(guided_next(next) or f'/teacher/feedback-forms/{f.id}', request, f'"{f.title}" is open to students' + (f' from {opens_at}' if opens_at else ' now') + '.')
 
 
 @router.get('/teacher/feedback-forms/{fid}')

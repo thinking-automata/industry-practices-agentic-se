@@ -47,6 +47,12 @@ def _in_course_of(model, oid):
         db.close()
 
 
+def _demo_course(db, course_id):
+    from .models import Course
+    c = db.get(Course, course_id) if course_id else None
+    return bool(c and c.demo_env_id)
+
+
 def announce(announcement_id):
     from . import ctx
     with ctx.using(_in_course_of(Announcement, announcement_id)):
@@ -57,7 +63,7 @@ def _announce(announcement_id):
     db = SessionLocal()
     try:
         a = db.get(Announcement, announcement_id)
-        if not a or a.emailed_at or not config.email_configured():
+        if not a or a.emailed_at or not (config.email_configured() or _demo_course(db, a.course_id)):
             return 0
         q = select(User).where(User.with_role('student'), User.active.is_(True), User.email.is_not(None))
         if a.target == 'team':
@@ -73,8 +79,8 @@ def _announce(announcement_id):
                                         link='/student', channel='inapp'))
                 continue
             try:
-                if mailer.send(u.email, f'Course announcement: {a.title}', 'announcement', title=a.title, body=a.body,
-                               author=a.author.full_name if a.author else 'Your teacher', when=fmt_dt(a.created_at)) == 'sent':
+                if mailer.send(u.email, f'Course announcement: {a.title}', 'announcement', tag=f'ann:{a.id}', title=a.title, body=a.body,
+                               author=a.author.full_name if a.author else 'Your teacher', when=fmt_dt(a.created_at)) in ('sent', 'captured'):
                     n += 1
             except Exception:
                 log.exception('announcement mail to %s failed', u.email)

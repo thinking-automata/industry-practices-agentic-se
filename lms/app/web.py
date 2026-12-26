@@ -87,6 +87,20 @@ def parse_local(text):
         return None
 
 
+def guided_next(value):
+    """2.16.0: where to go back to after a step of the guided course setup (only the guide itself, never another address)."""
+    v = str(value or '')
+    return v if v.startswith('/teacher/course/guided') and '//' not in v and '\\' not in v else None
+
+
+def _demo_step(ctx, request, G):
+    g = request.session.get('demo_guide')                   # 2.12.10: the journey step, shown in a corner overlay
+    if isinstance(g, list) and len(g) == 2 and G.step(g[0], g[1]):
+        title, steps = G.JOURNEYS[g[0]]
+        ctx['demo_step'] = {'journey': g[0], 'journey_title': title, 'n': g[1], 'total': len(steps), 'title': steps[g[1] - 1][2],
+                            'text': steps[g[1] - 1][3]}
+
+
 def iso_dt(text):
     try:
         return fmt_dt(datetime.fromisoformat(text)) if text else ''
@@ -125,7 +139,8 @@ templates.env.globals.update(asset=asset, version=__version__, course_site=confi
                              type_labels=quizfmt.TYPE_LABELS, answer_text=quizfmt.answer_text, response_text=quizfmt.response_text,
                              owner_email=config.OWNER_ADMIN_EMAIL, units=_policy.units, unit=_policy.unit_label,
                              attempt_status=logic.attempt_status_text, may_void=logic.may_void,
-                             feature=_policy.feature, has_team_word=_i18n.has_team_word, team_label=_i18n.team_label)
+                             feature=_policy.feature, has_team_word=_i18n.has_team_word, team_label=_i18n.team_label,
+                             now=lambda: __import__('app.models', fromlist=['now']).now())      # 2.16.0
 
 
 def render(request: Request, name, status_code=200, **ctx):
@@ -171,15 +186,20 @@ def render(request: Request, name, status_code=200, **ctx):
             if getattr(u, 'demo_env_id', None) and request.session.get('demo_presenter'):
                 from sqlalchemy.orm import object_session as _os
                 from .demo import guide as _G, service as _D
+                from .demo import newcourse as _NC
                 s_, e_ = _os(u), None
                 e_ = _D.env(s_)
+                n_ = _NC.env(s_)
+                if n_ is not None and u.demo_env_id == n_.id:       # 2.16.0: a persona of the new-course scenario
+                    people = _NC.personas(s_, n_)
+                else:
+                    people = [(g, p) for g, p in _D.personas(s_, e_) if g != 'All other students'] if e_ else []
                 ctx['demo_banner'] = {'role': {'faculty': 'faculty', 'ta': 'teaching assistant', 'demo_admin': 'administrator'}.get(u.role, 'student'),
-                                      'personas': [(g, p) for g, p in _D.personas(s_, e_) if g != 'All other students'] if e_ else []}
-                g = request.session.get('demo_guide')               # 2.12.10: the journey step, shown in a corner overlay
-                if isinstance(g, list) and len(g) == 2 and _G.step(g[0], g[1]):
-                    title, steps = _G.JOURNEYS[g[0]]
-                    ctx['demo_step'] = {'journey': g[0], 'journey_title': title, 'n': g[1], 'total': len(steps), 'title': steps[g[1] - 1][2],
-                                        'text': steps[g[1] - 1][3]}
+                                      'personas': people}
+                _demo_step(ctx, request, _G)
+            elif getattr(u, 'demo_env_id', None) is None and u.has('admin') and request.session.get('demo_guide'):
+                from .demo import guide as _G                       # 2.16.0: a journey step the presenter does as themself
+                _demo_step(ctx, request, _G)
         except Exception:
             ctx.pop('demo_banner', None)
         try:                                                      # 2.3: the guided tour for this home page, when due

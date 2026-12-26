@@ -144,7 +144,7 @@ def test_per_course_enrolment_and_student_id(db, login):
     p = login('prof')
     p.get(f'/c/{b.id}')
     r = p.post('/teacher/students/add', {'student_id': 'S-TWO', 'full_name': 'Kid', 'email': 'kid@example.edu', 'username': 'kid@example.edu'})
-    assert r.status_code == 200 and 'existing account, linked' in r.text
+    assert r.status_code == 200 and 'notice (existing account)' in r.text      # 2.16.0: emailed
     db.expire_all()
     assert db.query(User).filter(User.email == 'kid@example.edu').count() == 1           # linked, never duplicated
     ms = {m.course_id: m for m in db.query(CourseMember).filter_by(user_id=s.id, role='student')}

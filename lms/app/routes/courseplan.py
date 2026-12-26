@@ -65,7 +65,11 @@ def plan_student(request: Request, user=Depends(require_user), db: Session = Dep
 
 
 # ---------------------------------------------------------------- guided setup
-STEPS = ['Start', 'Code and title', 'Structure', 'About the course', 'Outcomes', 'Assessment', 'Finish']
+# 2.16.0: the step-by-step path reaches what the Excel template does: assignments, rubrics, peer review, materials and the
+# first announcement (each step uses the LMS's own form and comes back here)
+STEPS = ['Start', 'Code and title', 'Structure', 'About the course', 'Outcomes', 'Assessment', 'Assignments', 'Rubrics', 'Peer review',
+         'Materials and welcome', 'Finish']
+FINISH = len(STEPS) - 1
 
 
 @router.get('/teacher/course/guided')
@@ -75,13 +79,20 @@ def guided(request: Request, step: int = 0, user=Depends(require_staff), db: Ses
     s = c.settings or {}
     ins = settings.get(db, 'insights')
     weights = settings.get(db, 'weights')
+    from ..models import Announcement, CourseResource, PeerForm
+    tasks = list(db.scalars(select(Task).where(Task.course_id == c.id, Task.active.is_(True)).order_by(Task.week.is_(None), Task.week, Task.id)))
+    forms = list(db.scalars(select(PeerForm).where(PeerForm.course_id == c.id, PeerForm.active.is_(True)).order_by(PeerForm.id)))
+    res = list(db.scalars(select(CourseResource).where(CourseResource.course_id == c.id, CourseResource.active.is_(True))
+                          .order_by(CourseResource.week, CourseResource.position)))
+    anns = list(db.scalars(select(Announcement).where(Announcement.course_id == c.id).order_by(Announcement.created_at.desc()).limit(5)))
     filled = {'Code and title': bool(c.code and c.title), 'Structure': bool((settings.get(db, 'structure') or {}).get('titles')),
               'About the course': bool(ins.get('description')), 'Outcomes': bool(ins.get('outcomes')),
-              'Assessment': abs(sum(float(w['weight']) for w in weights) - 100) < 0.01}
+              'Assessment': abs(sum(float(w['weight']) for w in weights) - 100) < 0.01, 'Assignments': bool(tasks),
+              'Rubrics': bool(tasks) and all(t.rubric_data for t in tasks), 'Peer review': bool(forms), 'Materials and welcome': bool(res and anns)}
     return render(request, 'teacher/guided.html', user=user, step=step, steps=STEPS, filled=filled, c=c, ins=ins, about=ABOUT,
                   st=settings.get(db, 'structure'), cal=settings.get(db, 'calendar'), wk=settings.get(db, 'weeks'), units_=UNITS,
-                  weights=weights, tasks=list(db.scalars(select(Task).where(Task.course_id == c.id, Task.active.is_(True)).order_by(Task.week))),
-                  published=bool(s.get('plan_published')), pending=s.get('import_pending'))
+                  weights=weights, tasks=tasks, forms=forms, res=res, anns=anns, categories=settings.categories(db), finish=FINISH,
+                  peer_on=policy.feature('peer_feedback'), published=bool(s.get('plan_published')), pending=s.get('import_pending'))
 
 
 # ---------------------------------------------------------------- Excel template and import
@@ -118,6 +129,7 @@ def template(request: Request, user=Depends(require_staff), db: Session = Depend
                  'Outcomes: one row per course outcome (CO1, CO2 ...), with the programme outcomes it maps to and where it is assessed.',
                  'Assessment: the weighting. The weights must add up to 100. Keep the keys of existing rows; new rows get a key from the name.',
                  'About: the description, syllabus, schedule, reading list and policies (plain text; blank lines start a new paragraph).',
+                 *courseplan_more_readme(),
                  'Nothing about students, marks or submissions is in this file, and nothing in it can change them.']:
         ws.append([line])
     ws.column_dimensions['A'].width = 120
@@ -162,6 +174,8 @@ def template(request: Request, user=Depends(require_staff), db: Session = Depend
     for k, label in ABOUT:
         ws.append([label, ins.get(k) or ''])
     _style(ws, [26, 120])
+    from .. import coursebook                       # 2.16.0: assignments, rubric, peer review, materials, first announcement
+    coursebook.export(db, c, wb, _style)
     buf = io.BytesIO()
     from ..exports import safe_workbook
     safe_workbook(wb)
@@ -180,7 +194,12 @@ def _cell(v):
     return str(v).strip()
 
 
-def parse(data, current_code=''):
+def courseplan_more_readme():
+    from .. import coursebook
+    return coursebook.README
+
+
+def parse(data, current_code='', categories=None, n_units=None):
     """The uploaded workbook -> (changes dict, problems list). Reads only the known sheets and columns."""
     from openpyxl import load_workbook
     wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
@@ -251,6 +270,11 @@ def parse(data, current_code=''):
         names = {label.lower(): k for k, label in ABOUT}
         out['about'] = {names[_cell(r[0]).lower()]: _cell(r[1])[:20000] for r in wb['About'].iter_rows(min_row=2, values_only=True)
                         if r and r[0] and _cell(r[0]).lower() in names}
+    # 2.16.0: the assignments may count towards a weighting row of this same file (or of the course, when the file has none)
+    cats = ({w['key'] for w in out['weights']} if out.get('weights') else set(categories or [])) | {'other'}
+    cats.discard('quizzes')
+    from .. import coursebook
+    coursebook.parse(wb, out, problems, cats, (out.get('structure') or {}).get('n') or n_units or 14)
     return out, problems
 
 
@@ -299,7 +323,8 @@ def summary(db, c, ch):
     if ch.get('weights') and [(w['key'], w['label'], float(w['weight'])) for w in ch['weights']] != \
             [(w['key'], w['label'], float(w['weight'])) for w in settings.get(db, 'weights')]:
         lines.append('Weighting: ' + ', '.join(f'{w["label"]} {w["weight"]:g}%' for w in ch['weights']))
-    return lines
+    from .. import coursebook
+    return lines + coursebook.summary(db, c, ch)
 
 
 @router.post('/teacher/course/import')
@@ -310,7 +335,7 @@ async def import_upload(request: Request, file: UploadFile = File(...), user=Dep
         flash(request, 'Upload the course setup template as an .xlsx file (at most 5 MB).', 'error')
         return RedirectResponse('/teacher/course/guided?step=0', status_code=303)
     try:
-        ch, problems = parse(data, c.code)
+        ch, problems = parse(data, c.code, [k for k, _ in settings.categories(db)], int(settings.get(db, 'calendar').get('weeks') or 14))
     except Exception:
         flash(request, 'That file could not be read as an Excel workbook. Start from the template.', 'error')
         return RedirectResponse('/teacher/course/guided?step=0', status_code=303)
@@ -388,8 +413,11 @@ async def import_apply(request: Request, user=Depends(require_staff), db: Sessio
     s.pop('import_pending', None)
     c.settings = s
     flag_modified(c, 'settings')
-    audit(db, request, user, 'course_import_apply', f'course:{c.id}', file=p.get('file'), before=before)
+    db.flush()
+    from .. import coursebook
+    made = coursebook.apply(db, c, ch, user)          # 2.16.0: assignments, rubrics, peer review, materials, announcement
+    audit(db, request, user, 'course_import_apply', f'course:{c.id}', file=p.get('file'), before=before, records=made)
     db.commit()
     policy.clear()
     flash(request, 'The course setup from your Excel file is applied. Check the course plan.')
-    return RedirectResponse('/teacher/course/guided?step=6', status_code=303)
+    return RedirectResponse(f'/teacher/course/guided?step={FINISH}', status_code=303)

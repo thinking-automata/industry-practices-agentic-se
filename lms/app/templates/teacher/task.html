@@ -3,7 +3,7 @@
 <h1>{{ t.title }}</h1>
 {% with target_kind='task', target_id=t.id %}{% include 'teacher/_ai_batch.html' %}{% endwith %}
 <p class="muted">{% if t.week %}{{ unit(t.week) }} · {% endif %}for {% if t.target == 'all' %}everyone{% elif t.target == 'team' %}{{ team_label(t.target_team) }}{% else %}{{ t.target_user.full_name if t.target_user else '?' }}{% endif %}
-· due {{ t.due_at|dt or 'none' }} · late: {{ {'allow': 'accepted, marked late', 'penalty': 'accepted, ' ~ t.late_penalty ~ '% off', 'block': 'not accepted'}[t.late_policy] }} · out of {{ t.max_points|num }}</p>
+{% if t.opens_at %}· students see it from {{ t.opens_at|dt }} {% endif %}· due {{ t.due_at|dt or 'none' }} · {{ 'team work (one submission per team)' if t.work == 'team' else 'individual work' }} · late: {{ {'allow': 'accepted, marked late', 'penalty': 'accepted, ' ~ t.late_penalty ~ '% off', 'block': 'not accepted'}[t.late_policy] }} · out of {{ t.max_points|num }}</p>
 <div class="card md taskmd">{% if t.description %}{{ t.description|md }}{% else %}<p>No instructions.</p>{% endif %}</div>
 <p class="row"><a class="btn secondary small" href="/teacher/task/{{ t.id }}/submissions.zip">Download all submissions (ZIP with CSV)</a></p>
 <h2>Students</h2>
@@ -43,6 +43,7 @@
 <p><button class="btn small">Save rubric and AI settings</button></p></form>
 <h2>Change the assignment</h2>
 <form method="post" action="/teacher/task/{{ t.id }}/edit"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="f_opens_at">Students see it from (empty: now)</label><input id="f_opens_at" type="datetime-local" name="opens_at" value="{{ t.opens_at|local_input }}">
 <label for="f_due_at">Due</label><input id="f_due_at" type="datetime-local" name="due_at" value="{{ t.due_at|local_input }}">
 <label class="plain"><input type="checkbox" name="active" value="1" {{ 'checked' if t.active }}> Active (students see it)</label>
 <p><button class="btn small">Save</button></p></form>

@@ -14,8 +14,8 @@ from sqlalchemy.orm import Session
 
 from .. import config
 from ..db import get_db
-from ..demo import guide as G, seed as S, service as D
-from ..models import CourseMember, DemoMail, DemoSnapshot, User
+from ..demo import guide as G, newcourse as NC, seed as S, service as D
+from ..models import CourseMember, DemoEnv, DemoMail, DemoSnapshot, User
 from ..security import audit, csrf_protect, current_user, flash, login_session, require_user
 from ..web import render
 
@@ -78,9 +78,15 @@ def centre(request: Request, user=Depends(require_user), db: Session = Depends(g
     e = D.env(db)
     st = D.stats(db, e) if e else None
     snaps = list(db.scalars(select(DemoSnapshot).where(DemoSnapshot.demo_env_id == e.id).order_by(DemoSnapshot.created_at.desc()))) if e else []
+    ne = NC.env(db)                                        # 2.16.0: the new-course scenario, its own environment
+    nst = NC.stats(db, ne) if ne else None
+    nsnaps = list(db.scalars(select(DemoSnapshot).where(DemoSnapshot.demo_env_id == ne.id).order_by(DemoSnapshot.created_at.desc()))) if ne else []
     return render(request, 'demo/centre.html', user=user, env=e, st=st, stages=S.STAGES, personas=D.personas(db, e) if st else [],
-                  scenarios=G.SCENARIOS, journeys=G.JOURNEYS, snaps=snaps, adate=D.academic_date(db, e) if st else None,
-                  inbox=db.scalar(select(DemoMail.id).where(DemoMail.demo_env_id == e.id).limit(1)) if e else None)
+                  scenarios=G.SCENARIOS, journeys={k: v for k, v in G.JOURNEYS.items() if k not in G.NEWCOURSE}, snaps=snaps,
+                  adate=D.academic_date(db, e) if st else None,
+                  inbox=db.scalar(select(DemoMail.id).where(DemoMail.demo_env_id == e.id).limit(1)) if e else None,
+                  nenv=ne, nst=nst, nsnaps=nsnaps, njourneys={k: G.JOURNEYS[k] for k in G.NEWCOURSE}, npersonas=NC.personas(db, ne) if nst else [],
+                  nc=NC)
 
 
 @router.post('/admin/demo/build')
@@ -118,36 +124,72 @@ def clock(request: Request, action: str = Form(''), p=Depends(require_admin_pres
     return go('/admin/demo', request, msg)
 
 
+def _which(db, env):
+    """2.16.0: the environment a Centre control acts on: the Software Engineering demo, or the new-course scenario."""
+    return (NC.env(db), NC.course, '/admin/demo#newcourse') if env == 'newcourse' else (D.env(db), D.course, '/admin/demo')
+
+
 @router.post('/admin/demo/snapshot')
-def snapshot(request: Request, name: str = Form(''), p=Depends(require_admin_presenter), db: Session = Depends(get_db)):
-    e = D.env(db)
-    if not e or not D.course(db, e):
-        return go('/admin/demo', request, 'Create the demo first.', 'error')
+def snapshot(request: Request, name: str = Form(''), env: str = Form(''), p=Depends(require_admin_presenter), db: Session = Depends(get_db)):
+    e, course_of, back_to = _which(db, env)
+    if not e or not course_of(db, e):
+        return go(back_to, request, 'Create the demo first.', 'error')
     s = D.save_snapshot(db, e, name, p)
     audit(db, request, p, 'demo_snapshot', f'snapshot:{s.id}', rows=s.rows)
     db.commit()
-    return go('/admin/demo', request, f'Snapshot "{s.name}" saved ({s.rows} records, {s.size // 1024} KB).')
+    return go(back_to, request, f'Snapshot "{s.name}" saved ({s.rows} records, {s.size // 1024} KB).')
 
 
 @router.post('/admin/demo/snapshot/{sid}/{action}')
 def snapshot_action(sid: int, action: str, request: Request, confirm: str = Form(''), p=Depends(require_admin_presenter), db: Session = Depends(get_db)):
-    e = D.env(db)
     s = db.get(DemoSnapshot, sid)
-    if not e or not s or s.demo_env_id != e.id:
+    e = db.get(DemoEnv, s.demo_env_id) if s else None
+    if not e or e.code not in (D.env(db).code if D.env(db) else '', NC.CODE):
         raise HTTPException(404)
+    back_to = '/admin/demo#newcourse' if e.code == NC.CODE else '/admin/demo'
     if action == 'delete':
         db.delete(s)
         audit(db, request, p, 'demo_snapshot_delete', f'snapshot:{sid}')
         db.commit()
-        return go('/admin/demo', request, 'Snapshot deleted.')
+        return go(back_to, request, 'Snapshot deleted.')
     if action != 'restore':
         raise HTTPException(404)
     if confirm != '1':
-        return go('/admin/demo', request, 'Tick the box to confirm the restore.', 'error')
+        return go(back_to, request, 'Tick the box to confirm the restore.', 'error')
     n = D.restore_snapshot(db, e, s)
     audit(db, request, p, 'demo_snapshot_restore', f'snapshot:{sid}', rows=n)
     db.commit()
-    return go('/admin/demo', request, f'Restored "{s.name}" ({n} records).')
+    return go(back_to, request, f'Restored "{s.name}" ({n} records).')
+
+
+# ---------------- 2.16.0: the new-course scenario ----------------
+
+@router.post('/admin/demo/newcourse/build')
+def newcourse_build(request: Request, confirm: str = Form(''), teacher: str = Form(''), p=Depends(require_admin_presenter),
+                    db: Session = Depends(get_db)):
+    if confirm != '1':
+        return go('/admin/demo#newcourse', request, 'Tick the box to confirm: the scenario\'s current state will be replaced.', 'error')
+    c, deleted = NC.build(db, with_teacher=teacher == '1')
+    audit(db, request, p, 'demo_build', 'demo:newcourse', deleted=deleted, teacher=teacher == '1')
+    db.commit()
+    return go('/admin/demo#newcourse', request, f'{c.code} is empty and ready' + (' with its teacher signed up.' if teacher == '1' else ': no teacher yet.')
+              + ' The Software Engineering demo was not touched.')
+
+
+def _xlsx(data, name):
+    from fastapi.responses import Response
+    return Response(data, media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    headers={'Content-Disposition': f'attachment; filename="{name}"'})
+
+
+@router.get('/admin/demo/newcourse/students.xlsx')
+def newcourse_students(p=Depends(require_admin_presenter)):
+    return _xlsx(NC.students_xlsx(), 'CSE-4105-students.xlsx')
+
+
+@router.get('/admin/demo/newcourse/course-setup.xlsx')
+def newcourse_setup(p=Depends(require_admin_presenter)):
+    return _xlsx(NC.course_setup_xlsx(), 'CSE-4105-course-setup.xlsx')
 
 
 @router.get('/admin/demo/validate')
@@ -158,11 +200,18 @@ def validate(request: Request, p=Depends(require_admin_presenter), db: Session =
 
 # ---------------- personas ----------------
 
+def _env_of(db, target):
+    """2.16.0: the demo environment a persona belongs to (the Software Engineering demo or the new-course scenario)."""
+    e = db.get(DemoEnv, target.demo_env_id) if target is not None and target.demo_env_id else None
+    if e is None or e.code not in ((D.env(db).code if D.env(db) else None), NC.CODE):
+        return None, None
+    return e, (NC.course(db, e) if e.code == NC.CODE else D.course(db, e))
+
+
 def _enter(request, db, presenter, target, nxt):
-    e = D.env(db)
-    if not e or target is None or target.demo_env_id != e.id or not target.active:
+    e, c = _env_of(db, target)
+    if not e or not target.active:
         raise HTTPException(403, 'Only accounts of the demonstration environment can be selected.')
-    c = D.course(db, e)
     audit(db, request, presenter, 'demo_switch', f'user:{target.id}', persona=target.full_name)
     target.must_change_password = False                    # QA04 D1: a persona never has a password to change
     db.commit()
@@ -188,7 +237,7 @@ def switch(request: Request, uid: int = Form(0), key: str = Form(''), next: str 
         raise HTTPException(403, 'Persona switching is for administrators running the demo.')
     e = D.env(db)
     target = D.persona_by_key(db, e, key) if key else db.get(User, uid)
-    if target is None or not e or target.demo_env_id != e.id:
+    if target is None or _env_of(db, target)[0] is None:
         raise HTTPException(403, 'Only accounts of the demonstration environment can be selected.')
     if not next or next == '/':
         next = {'faculty': '/teacher', 'ta': '/teacher'}.get(target.role, '/student')
@@ -211,8 +260,20 @@ def guide_step(journey: str, n: int, request: Request, user=Depends(require_user
     if not p or st is None:
         raise HTTPException(403 if not p else 404)
     key, path, _, _ = st
-    e = D.env(db)
-    resp = _enter(request, db, p, D.persona_by_key(db, e, key), G.resolve(db, e, path))
+    if journey in G.NEWCOURSE:                             # 2.16.0: the new-course journey (its own environment)
+        e = NC.env(db)
+        target = None if key == 'presenter' else NC.persona_by_key(db, e, key)
+        nxt = G.resolve_newcourse(db, e, path)
+        if key == 'presenter':                             # the administrator's own steps: as the presenter, no persona
+            resp = _return(request, db, user, p, _safe(nxt)) if user.demo_env_id else RedirectResponse(_safe(nxt), status_code=303)
+        elif target is None:
+            flash(request, 'This person has no account yet: do the earlier steps of the journey first.', 'error')
+            resp = RedirectResponse('/admin/demo#newcourse', status_code=303)
+        else:
+            resp = _enter(request, db, p, target, nxt)
+    else:
+        e = D.env(db)
+        resp = _enter(request, db, p, D.persona_by_key(db, e, key), G.resolve(db, e, path))
     request.session['demo_guide'] = [journey, n]
     return resp
 
@@ -230,16 +291,17 @@ def guide_stop(request: Request, next: str = Form('/'), user=Depends(require_use
 @router.get('/demo/inbox')
 def inbox(request: Request, to: int = 0, user=Depends(require_user), db: Session = Depends(get_db)):
     p = presenter_of(request, db, user)
-    e = D.env(db)
-    if not e or not (p or user.demo_env_id == e.id):
+    envs = [x.id for x in (D.env(db), NC.env(db)) if x]    # 2.16.0: both demo environments' mail
+    if not envs or not (p or user.demo_env_id in envs):
         raise HTTPException(403)
-    q = select(DemoMail).where(DemoMail.demo_env_id == e.id)
+    q = select(DemoMail).where(DemoMail.demo_env_id.in_(envs))
     if not p or user.demo_env_id:                          # a persona sees only their own mail (QA04 D10)
         to = user.id
     if to:
         q = q.where(DemoMail.to_user_id == to)
     mails = list(db.scalars(q.order_by(DemoMail.created_at.desc()).limit(200)))
-    people = sorted({m.to_user for m in db.scalars(select(DemoMail).where(DemoMail.demo_env_id == e.id)) if m.to_user}, key=lambda u: u.full_name) if p else []
+    people = sorted({m.to_user for m in db.scalars(select(DemoMail).where(DemoMail.demo_env_id.in_(envs))) if m.to_user},
+                    key=lambda u: u.full_name) if p else []
     return render(request, 'demo/inbox.html', user=user, mails=mails, people=people, to=to, presenter=bool(p))
 
 
@@ -247,15 +309,18 @@ def inbox(request: Request, to: int = 0, user=Depends(require_user), db: Session
 def inbox_mail(mid: int, request: Request, user=Depends(require_user), db: Session = Depends(get_db)):
     p = presenter_of(request, db, user)
     m = db.get(DemoMail, mid)
-    e = D.env(db)
-    if not m or not e or m.demo_env_id != e.id or not (p or m.to_user_id == user.id):
+    envs = [x.id for x in (D.env(db), NC.env(db)) if x]
+    if not m or m.demo_env_id not in envs or not (p or m.to_user_id == user.id):
         raise HTTPException(404)
     if not m.read_at:
         from ..models import now
         m.read_at = now()
         db.commit()
     import re
-    link = re.search(r'(?<![\w/])(/(?:invite|student|teacher|forms|feedback|reflections|notifications)[\w/?=&#.-]*)', m.text)
+    # 2.16.0: also the links to choose a password, confirm an address or sign in (an absolute link loses its host: the demo
+    # inbox opens it on this site)
+    link = re.search(r'(?:https?://[^/\s]+|(?<![\w/]))(/(?:invite|student|teacher|forms|feedback|reflections|notifications|reset|verify|login)'
+                     r'[\w/?=&#.%-]*)', m.text)
     return render(request, 'demo/mail.html', user=user, m=m, link=link.group(1) if link else None, presenter=bool(p))
 
 

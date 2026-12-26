@@ -244,12 +244,22 @@ def students_page(request: Request, user=Depends(require_staff), db: Session = D
     removed = list(db.scalars(select(User).join(CourseMember, CourseMember.user_id == User.id).where(
         CourseMember.course_id == cid(), CourseMember.role == 'student', CourseMember.active.is_(False)).order_by(User.full_name)))
     return render(request, 'teacher/students.html', user=user, students=[s for s in students(db) if s.approval != 'pending'], pending=pending,
-                  removed=removed)
+                  removed=removed, course=db.get(Course, cid()))
 
 
 def check_new_user(db, username, email, student_id, full_name, role='student'):
-    from .. import courses as _courses
-    if not (_courses.user_by_email(db, email) or _courses.user_by_email(db, username)) and not email_allowed(username):
+    from .. import courses as _courses, mailer
+    from ..models import Course
+    course = db.get(Course, cid())
+    demo = bool(course and course.demo_env_id)
+    found = _courses.user_by_email(db, email) or _courses.user_by_email(db, username)
+    if found and (found.demo_env_id or None) != (course.demo_env_id if course else None):
+        return 'demo accounts and real accounts cannot be mixed in one course'
+    # 2.16.0: a demo course takes only addresses at the reserved demo domain (and real courses never do)
+    if demo and not found:
+        if not username.lower().endswith(mailer.DEMO_DOMAIN):
+            return f'a demo course takes only addresses at {mailer.DEMO_DOMAIN[1:]}'
+    elif not found and not email_allowed(username):
         return 'the username must be the person\'s gmail.com, orangebd.com or mbstu.ac.bd email address'
     if not full_name:
         return 'name is missing'
@@ -282,8 +292,11 @@ def create_student(db, request, actor, student_id, full_name, email, username, t
         return existing, None
     pw = random_password()
     free = student_id and not db.scalar(select(User.id).where(User.student_id_default == student_id))
+    from ..models import Course
+    course = db.get(Course, cid())
     u = User(username=username, email=email or None, full_name=full_name, student_id_default=student_id if free else None,
-             team_default=team or None, role='student', roles=['student'], password_hash=hash_password(pw), must_change_password=True)
+             team_default=team or None, role='student', roles=['student'], password_hash=hash_password(pw), must_change_password=True,
+             demo_env_id=course.demo_env_id if course else None)
     db.add(u)
     db.flush()
     courses.enrol(db, u, cid(), 'student', student_id=student_id or None, team=team or None)
@@ -304,20 +317,89 @@ def add_student(request: Request, student_id: str = Form(''), full_name: str = F
         return back('/teacher/students', request, f'Not added: {err}.', 'error')
     u, pw = create_student(db, request, user, student_id, full_name, email, username, team)
     db.commit()
-    return render(request, 'teacher/new_passwords.html', user=user, rows=[(u, pw)], title='Student added')
+    return _invite_students(request, db, user, [(u, pw)], [], 'Student added')
+
+
+STUDENT_COLS = ['student_id', 'name', 'email', 'team']
+
+
+@router.get('/students/template.xlsx')
+def students_template(request: Request, user=Depends(require_staff)):
+    """2.16.0: the student list template (the same columns as the CSV)."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+    wb = Workbook()
+    ws = wb.active
+    ws.title = 'Students'
+    ws.append(STUDENT_COLS)
+    ws.append(['2027-0001', 'Example Student', 'example.student@gmail.com', ''])
+    for cell in ws[1]:
+        cell.font = Font(bold=True)
+    for col, w in zip('ABCD', (14, 30, 36, 14)):
+        ws.column_dimensions[col].width = w
+    ws2 = wb.create_sheet('Read me')
+    for line in ['One row per student: student_id, name, email (the email is the username). team is optional.',
+                 'Delete the example row. Upload the file on Students › Import a student list.',
+                 'Each new student gets an email with a link to choose a password, the course name and the join code.',
+                 'A student who already has an account is added to the course and gets a notice instead.']:
+        ws2.append([line])
+    ws2.column_dimensions['A'].width = 110
+    buf = io.BytesIO()
+    from ..exports import safe_workbook
+    safe_workbook(wb)
+    wb.save(buf)
+    return Response(buf.getvalue(), media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    headers={'Content-Disposition': 'attachment; filename="student-list-template.xlsx"'})
+
+
+def _rows_of(name, data):
+    """An uploaded student list (.xlsx or .csv) -> (lower-case header set, [(line, {column: text})])."""
+    if (name or '').lower().endswith('.xlsx'):
+        from openpyxl import load_workbook
+        wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+        ws = wb['Students'] if 'Students' in wb.sheetnames else wb.worksheets[0]
+        it = ws.iter_rows(values_only=True)
+        head = [str(h or '').strip().lower() for h in next(it, [])]
+
+        def txt(v):
+            if isinstance(v, float) and v.is_integer():
+                v = int(v)
+            return '' if v is None else str(v).strip()
+        return set(head), [(i, {h: txt(v) for h, v in zip(head, r)}) for i, r in enumerate(it, start=2)]
+    reader = csv.DictReader(io.StringIO(data.decode('utf-8-sig', errors='replace')))
+    return ({(f or '').strip().lower() for f in (reader.fieldnames or [])},
+            [(i, {(k or '').strip().lower(): (v or '').strip() for k, v in row.items()}) for i, row in enumerate(reader, start=2)])
+
+
+def _invite_students(request, db, actor, rows, problems, title):
+    """2.16.0: email each new student a link to choose a password (and each linked account a notice); show first passwords only
+    for people email cannot reach."""
+    from .. import enrolmail
+    from ..models import Course
+    course = db.get(Course, cid())
+    emailed, shown = [], []
+    for u, pw in rows:
+        if enrolmail.send(db, u, course, 'student', new=pw is not None, by=actor.full_name):
+            emailed.append((u, pw))
+        else:
+            shown.append((u, pw))
+    return render(request, 'teacher/new_passwords.html', user=actor, rows=shown, emailed=emailed, problems=problems, title=title, course=course)
 
 
 @router.post('/students/import')
 async def import_students(request: Request, file: UploadFile = File(...), user=Depends(require_staff), db: Session = Depends(get_db)):
-    raw = (await file.read(2_000_000)).decode('utf-8-sig', errors='replace')
-    reader = csv.DictReader(io.StringIO(raw))
-    fields = {(f or '').strip().lower() for f in (reader.fieldnames or [])}
+    data = await file.read(2_000_001)
+    if len(data) > 2_000_000:
+        return back('/teacher/students', request, 'The file is larger than 2 MB.', 'error')
+    try:
+        fields, rows = _rows_of(file.filename, data)
+    except Exception:
+        return back('/teacher/students', request, 'That file could not be read. Start from the student list template (.xlsx) or a CSV.', 'error')
     need = {'student_id', 'name', 'email'}
     if not need <= fields:
-        return back('/teacher/students', request, 'The CSV needs the columns student_id, name, email (username and team are optional; the username is the email).', 'error')
+        return back('/teacher/students', request, 'The list needs the columns student_id, name, email (username and team are optional; the username is the email).', 'error')
     created, problems = [], []
-    for i, row in enumerate(reader, start=2):
-        row = {(k or '').strip().lower(): (v or '').strip() for k, v in row.items()}
+    for i, row in rows:
         if not any(row.values()):
             continue
         sid, name, email, username, team = row.get('student_id', ''), row.get('name', ''), row.get('email', ''), row.get('username', '').lower(), row.get('team', '')
@@ -332,9 +414,9 @@ async def import_students(request: Request, file: UploadFile = File(...), user=D
             continue
         created.append(create_student(db, request, user, sid, name, email, username, team))
         db.flush()
-    audit(db, request, user, 'student_import', None, created=len(created), problems=len(problems))
+    audit(db, request, user, 'student_import', None, created=len(created), problems=len(problems), file=(file.filename or '')[:100])
     db.commit()
-    return render(request, 'teacher/new_passwords.html', user=user, rows=created, problems=problems, title='Students imported')
+    return _invite_students(request, db, user, created, problems, 'Students imported')
 
 
 def get_student(db, sid):
@@ -780,7 +862,8 @@ def create_task(request: Request, title: str = Form(''), description: str = Form
                 team: str = Form(''), student: str = Form(''), due_at: str = Form(''), late_policy: str = Form('allow'),
                 late_penalty: int = Form(0), max_points: float = Form(10), allow_files: str = Form(''),
                 category: str = Form('other'), rubric: str = Form(''), rubric_hidden: str = Form(''), ai_enabled: str = Form(''), ai_mode: str = Form('draft'),
-                user=Depends(require_staff), db: Session = Depends(get_db)):
+                opens_at: str = Form(''), work: str = Form('individual'), next: str = Form(''), user=Depends(require_staff),
+                db: Session = Depends(get_db)):
     if not title.strip():
         return back('/teacher/tasks', request, 'A task needs a title.', 'error')
     if target not in ('all', 'team', 'student') or late_policy not in ('allow', 'penalty', 'block'):
@@ -793,6 +876,9 @@ def create_task(request: Request, title: str = Form(''), description: str = Form
     t.due_at = parse_local(due_at)
     if due_at.strip() and not t.due_at:
         return back('/teacher/tasks', request, 'The due date is not valid.', 'error')
+    t.opens_at, t.work = parse_local(opens_at), 'team' if work == 'team' else 'individual'     # 2.16.0
+    if opens_at.strip() and not t.opens_at:
+        return back('/teacher/tasks', request, 'The release date is not valid.', 'error')
     if target == 'team':
         if not team.strip():
             return back('/teacher/tasks', request, 'Choose the team.', 'error')
@@ -806,7 +892,8 @@ def create_task(request: Request, title: str = Form(''), description: str = Form
     db.flush()
     audit(db, request, user, 'task_create', f'task:{t.id}', title=t.title, assigned_to=target)
     db.commit()
-    return back(f'/teacher/task/{t.id}', request, 'Assignment created.')
+    from ..web import guided_next
+    return back(guided_next(next) or f'/teacher/task/{t.id}', request, f'Assignment "{t.title}" created.')
 
 
 def get_task(db, tid):
@@ -840,7 +927,9 @@ def rubric_editor(tid: int, request: Request, start: str = '', convert: str = ''
             flash(request, 'The text rubric has no lines like "- Criterion (4)" or "| Criterion | 4 | descriptor |" to convert.', 'error')
     crit = (rub or {}).get('criteria', [])
     rows = crit + [{'id': '', 'name': '', 'cos': [], 'levels': []}] * max(1, min(3, RB.MAX_CRITERIA - len(crit)))
+    from ..web import guided_next
     return render(request, 'teacher/rubric.html', user=user, t=t, rows=rows[:RB.MAX_CRITERIA], starters=RB.STARTERS, origin=origin,
+                  nxt=guided_next(request.query_params.get('next')),
                   marked=RB.marked_count(db, t), raw_max=RB.max_raw(rub), slots=RB.LEVEL_SLOTS, can_edit=user.is_staff)
 
 
@@ -864,17 +953,19 @@ async def rubric_save(tid: int, request: Request, user=Depends(require_staff), d
     audit(db, request, user, 'rubric_save', f'task:{t.id}', before=before, after=RB.version(rub), criteria=len(rub['criteria']),
           kept_marks=n_old or None)
     db.commit()
-    return back(f'/teacher/task/{tid}', request, 'Structured rubric saved.' + (
+    from ..web import guided_next
+    return back(guided_next(form.get('next')) or f'/teacher/task/{tid}', request, f'Structured rubric saved for "{t.title}".' + (
         f' {n_old} submission(s) were marked with the earlier version: their scores are kept as given.' if n_old else ''))
 
 
 @router.post('/task/{tid}/edit')
-def edit_task(tid: int, request: Request, due_at: str = Form(''), active: str = Form(''), user=Depends(require_staff), db: Session = Depends(get_db)):
+def edit_task(tid: int, request: Request, due_at: str = Form(''), active: str = Form(''), opens_at: str = Form(''), user=Depends(require_staff),
+              db: Session = Depends(get_db)):
     t = get_task(db, tid)
-    d = parse_local(due_at)
-    if due_at.strip() and not d:
-        return back(f'/teacher/task/{tid}', request, 'The due date is not valid.', 'error')
-    t.due_at, t.active = d, bool(active)
+    d, o = parse_local(due_at), parse_local(opens_at)
+    if (due_at.strip() and not d) or (opens_at.strip() and not o):
+        return back(f'/teacher/task/{tid}', request, 'The date is not valid.', 'error')
+    t.due_at, t.active, t.opens_at = d, bool(active), o
     audit(db, request, user, 'task_edit', f'task:{t.id}', due_at=str(d), active=t.active)
     db.commit()
     return back(f'/teacher/task/{tid}', request, 'Assignment updated.')

@@ -79,6 +79,51 @@ waiting for approval are site-wide, so the demo seeds none. Team "exceptions" (T
 | T23 | Dr Amelia Rahman | `/assistant/summary` | Teaching summary and assistant: The LMS's own summary of the teaching week, and the assistant chat for teachers. |
 | T24 | Dr Amelia Rahman | `/teacher/course#digest` | Reminders and digest: Automatic reminders to students and the teacher's email digest. |
 
+## New teacher: a course from scratch (2.16.0, CSE-4105)
+
+Its own demo environment in the Demo Centre ("New course from scratch", anchor `#newcourse`), apart from DEMO-SE301: an empty course
+CSE-4105 Software Project Management in Spring 2027 (demo), no teacher, no students. Restoring or rebuilding it never touches the
+Software Engineering demo or its snapshots.
+
+- **People:** the teacher Dilruba Khanam (`dilruba.khanam@demo.example`) has no account until the administrator adds her (N1). The late
+  student Rafi Islam (`rafi.islam@demo.example`, ID 2027-4111) signs up himself with the join code (N20).
+- **Files (Demo Centre):** `CSE-4105-students.xlsx`, the administrator's list (10 students), and `CSE-4105-course-setup.xlsx`, the
+  filled course template (12 weeks, 4 outcomes, weighting, 4 assignments, 2 rubrics, peer review, 5 links, the welcome announcement).
+- **Emails:** every email (her invitation, the students' invitations, Rafi's confirmation, the welcome announcement) lands in the demo
+  inbox; nothing is sent. The inbox opens the "Choose the password" and "Confirm" links on this site.
+- **Snapshots:** "CSE-4105: start (empty course, no teacher yet)" for N1, and "CSE-4105: teacher signed in (course still empty)" for way 2
+  (N8). Restore between takes.
+- **Admin step (short path):** N1 opens Admin › Courses › CSE-4105 directly as the presenter: type the email and name, choose
+  faculty, press Add or reassign.
+- Way 1 (template) is N4-N7; way 2 (step by step) is N8-N17 and starts from the "teacher signed in" snapshot.
+
+| Step | As | Title | Opens | What to show |
+|---|---|---|---|---|
+| N1 | presenter (admin) | The administrator assigns the course | `/admin/courses/{nc-course}` | Admin › Courses › CSE-4105: type the new teacher's email and name, choose faculty and press Add or reassign. She has no account yet: the LMS makes one and emails her. |
+| N2 | presenter (admin) | Her invitation arrives | `/demo/inbox` | The email names the course, the term and her role. Open it and press "Choose the password": she sets her own password. |
+| N3 | teacher | First sign-in: an empty course | `/teacher` | Signed in with her new password: CSE-4105 is hers and empty. "Start here" points to the guided course setup. |
+| N4 | teacher | Way 1: the course setup template | `/teacher/course/guided?step=0` | Download the Excel template: one sheet each for the course, weeks, outcomes, assessment, assignments, rubrics, peer review, materials and the first announcement. |
+| N5 | teacher | Upload the filled template | `/teacher/course/guided?step=0` | Upload the filled file (CSE-4105-course-setup.xlsx from the Demo Centre). Nothing changes yet. |
+| N6 | teacher | Every change before it is applied | `/teacher/course/import` | The dry run lists what will be set up: weeks, outcomes, weighting, 4 assignments, 2 rubrics, peer review windows, links and the welcome announcement. Apply. |
+| N7 | teacher | The course is designed | `/teacher/tasks` | Assignments with release and due dates, marks, team or individual work and rubrics; uploading the same file again changes nothing. |
+| N8 | teacher | Way 2: step by step in the LMS | `/teacher/course/guided?step=1` | Restore the snapshot "CSE-4105: teacher signed in" first. Code and title, then Save and continue. |
+| N9 | teacher | Structure | `/teacher/course/guided?step=2` | Twelve weeks with their titles, which students see, and release dates. |
+| N10 | teacher | About the course | `/teacher/course/guided?step=3` | Description, syllabus, schedule, reading list and policies. |
+| N11 | teacher | Outcomes | `/teacher/course/guided?step=4` | Course outcomes CO1 to CO4 and their programme outcomes. |
+| N12 | teacher | Assessment | `/teacher/course/guided?step=5` | The weighting: the components must add up to 100%. |
+| N13 | teacher | Assignments | `/teacher/course/guided?step=6` | Add each assignment: release and due time, marks, individual or team, file or text. |
+| N14 | teacher | Rubrics | `/teacher/course/guided?step=7` | A rubric per assignment, from a starter template: criteria and levels. |
+| N15 | teacher | Peer review | `/teacher/course/guided?step=8` | A peer review window: who is rated, when it opens and closes, the questions. |
+| N16 | teacher | Materials and welcome | `/teacher/course/guided?step=9` | Links and files per week, and the welcome announcement. |
+| N17 | teacher | Finish | `/teacher/course/guided?step=10` | Download the course plan, check it and publish it to students. |
+| N18 | teacher | The class from the administrator's Excel list | `/teacher/students` | Import CSE-4105-students.xlsx (10 students), or add a student by typing the ID, name and email. Each new student gets an invitation email. |
+| N19 | presenter (admin) | The students' invitations | `/demo/inbox` | One email per student: a link to choose a password, the course name and the join code. |
+| N20 | presenter (admin) | A late student joins with the course code | `/signup?code={nc-code}` | Rafi Islam registered late: he signs up with rafi.islam@demo.example and the course join code. |
+| N21 | presenter (admin) | He confirms his email | `/demo/inbox` | Open his confirmation email and confirm the address. |
+| N22 | teacher | The teacher approves him | `/teacher/students` | He is waiting for approval at the top of Students: Approve. |
+| N23 | teacher | A welcome message to the class | `/teacher/announcements` | Write a short welcome, tick "Also email it to the students" and post it. |
+| N24 | teacher | Did it reach every student? | `/teacher/announcements/{nc-ann}/delivery` | Per student: delivered, failed or no email address, and the count, for example "11 of 11 delivered". |
+
 ## Featured scenarios (one click each)
 
 New student onboarding (Ava) · Student without a team (Sofia) · Student receiving an invitation (Olivia) · Student needing

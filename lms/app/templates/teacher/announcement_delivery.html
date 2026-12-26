@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% set title = 'Delivery: ' ~ a.title %}
+{% block content %}
+<p class="small"><a href="/teacher/announcements">← Announcements</a></p>
+<h1>Who received "{{ a.title }}"</h1>
+<p class="lead"><b>{{ delivered }} of {{ total }} delivered</b>{% if a.send_email and not a.emailed_at %} · still sending: reload in a moment{% endif %}</p>
+{% if not a.send_email %}<p class="note">This announcement was posted in the LMS only, without email.</p>{% endif %}
+<p class="small muted">{% for k, n in counts|dictsort %}{{ label[k] }}: {{ n }}{{ ' · ' if not loop.last }}{% endfor %}</p>
+<table class="stack"><thead><tr><th scope="col">Student</th><th scope="col">Email</th><th scope="col">Status</th></tr></thead><tbody>
+{% for u, state, detail in rows %}<tr><td data-label="Student">{{ u.full_name }}</td><td data-label="Email">{{ u.email or '–' }}</td>
+<td data-label="Status"><span class="badge {{ 'st-sent' if state in ('sent', 'demo') else 'st-failed' if state == 'failed' else 'st-queued' if state == 'queued' else 'st-skipped' }}">{{ label[state] }}</span>{% if detail %} <span class="small muted">{{ detail }}</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">No students in this course yet.</td></tr>{% endfor %}</tbody></table>
+<p><a class="btn secondary" href="/teacher/announcements/{{ a.id }}/delivery">Check again</a></p>
+{% endblock %}

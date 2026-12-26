@@ -1,0 +1,15 @@
+Dear {{ name }},
+
+{% if by %}{{ by }} added you{% else %}You were added{% endif %} to {{ course_code }}: {{ course_title }}{% if term %} ({{ term }}){% endif %} as {{ role }}.
+{% if new %}
+An account was made for you. Your username is {{ username }}.
+Choose your password: {{ link }}
+The link works once, for {{ days }} days.
+{% else %}
+Sign in with your existing account ({{ username }}): {{ link }}
+The course is in your course list.
+{% endif %}{% if join_code %}
+Course join code: {{ join_code }}
+{% endif %}
+{{ site_name }} · {{ site_url }}
+Developed by Jahidul Arafat · Orangebd LMS

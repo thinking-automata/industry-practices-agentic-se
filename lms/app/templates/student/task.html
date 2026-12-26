@@ -3,6 +3,7 @@
 {% set graded = sub and sub.graded_at and sub.grade is not none %}
 <h1>{{ task.title }}</h1>
 <p class="muted">{% if task.week %}{{ unit(task.week) }} · {% endif %}{% if task.due_at %}{{ _('due') }} {{ task.due_at|dt }}{% else %}{{ _('no deadline') }}{% endif %} {{ _('· out of') }} {{ task.max_points|num }} {{ _('marks') }}
+{% if task.work == 'team' %} · <span class="badge">{{ _('Team work: one submission for your team') }}</span>{% endif %}
 {% if task.due_at %} {{ _('· late work:') }} {% if task.late_policy == 'allow' %}{{ _('accepted, marked late') }}{% elif task.late_policy == 'penalty' %}{{ _('accepted with') }} {{ task.late_penalty }}{{ _('% off') }}{% else %}{{ _('not accepted') }}{% endif %}{% endif %}</p>
 {# 2.13.0 (F7): once marked, the result comes first; the brief and the rubric fold away #}
 {% if graded %}<section class="card result" aria-labelledby="res_h"><h2 id="res_h">{{ _('Your result') }}</h2>

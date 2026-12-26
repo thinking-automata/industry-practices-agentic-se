@@ -68,7 +68,73 @@ JOURNEYS = {
     ]),
 }
 
+# 2.16.0: the first-time teacher builds a course from scratch (its own demo environment, app/demo/newcourse.py). "presenter"
+# steps are the administrator's own (no persona); "teacher" is the new teacher once the administrator has added her; "late" the
+# student who joins with the course code. Path keys: {nc-course} (the course id), {nc-code} (its join code), {nc-ann} (the
+# latest emailed announcement). Way 1 (template, N4-N7) and way 2 (step by step, N8-N17) start from the same empty course:
+# restore the snapshot "CSE-4105: teacher signed in" before way 2.
+JOURNEYS['newcourse'] = ('New teacher: a course from scratch (CSE-4105)', [
+    ('presenter', '/admin/courses/{nc-course}', 'N1 · The administrator assigns the course',
+     'Admin › Courses › CSE-4105: type the new teacher\'s email and name, choose faculty and press Add or reassign. She has no account yet: the LMS makes one and emails her.'),
+    ('presenter', '/demo/inbox', 'N2 · Her invitation arrives',
+     'The email names the course, the term and her role. Open it and press "Choose the password": she sets her own password.'),
+    ('teacher', '/teacher', 'N3 · First sign-in: an empty course',
+     'Signed in with her new password: CSE-4105 is hers and empty. "Start here" points to the guided course setup.'),
+    ('teacher', '/teacher/course/guided?step=0', 'N4 · Way 1: the course setup template',
+     'Download the Excel template: one sheet each for the course, weeks, outcomes, assessment, assignments, rubrics, peer review, materials and the first announcement.'),
+    ('teacher', '/teacher/course/guided?step=0', 'N5 · Upload the filled template',
+     'Upload the filled file (CSE-4105-course-setup.xlsx from the Demo Centre). Nothing changes yet.'),
+    ('teacher', '/teacher/course/import', 'N6 · Every change before it is applied',
+     'The dry run lists what will be set up: weeks, outcomes, weighting, 4 assignments, 2 rubrics, peer review windows, links and the welcome announcement. Apply.'),
+    ('teacher', '/teacher/tasks', 'N7 · The course is designed',
+     'Assignments with release and due dates, marks, team or individual work and rubrics; uploading the same file again changes nothing.'),
+    ('teacher', '/teacher/course/guided?step=1', 'N8 · Way 2: step by step in the LMS',
+     'Restore the snapshot "CSE-4105: teacher signed in" first. Code and title, then Save and continue.'),
+    ('teacher', '/teacher/course/guided?step=2', 'N9 · Structure', 'Twelve weeks with their titles, which students see, and release dates.'),
+    ('teacher', '/teacher/course/guided?step=3', 'N10 · About the course', 'Description, syllabus, schedule, reading list and policies.'),
+    ('teacher', '/teacher/course/guided?step=4', 'N11 · Outcomes', 'Course outcomes CO1 to CO4 and their programme outcomes.'),
+    ('teacher', '/teacher/course/guided?step=5', 'N12 · Assessment', 'The weighting: the components must add up to 100%.'),
+    ('teacher', '/teacher/course/guided?step=6', 'N13 · Assignments', 'Add each assignment: release and due time, marks, individual or team, file or text.'),
+    ('teacher', '/teacher/course/guided?step=7', 'N14 · Rubrics', 'A rubric per assignment, from a starter template: criteria and levels.'),
+    ('teacher', '/teacher/course/guided?step=8', 'N15 · Peer review', 'A peer review window: who is rated, when it opens and closes, the questions.'),
+    ('teacher', '/teacher/course/guided?step=9', 'N16 · Materials and welcome', 'Links and files per week, and the welcome announcement.'),
+    ('teacher', '/teacher/course/guided?step=10', 'N17 · Finish', 'Download the course plan, check it and publish it to students.'),
+    ('teacher', '/teacher/students', 'N18 · The class from the administrator\'s Excel list',
+     'Import CSE-4105-students.xlsx (10 students), or add a student by typing the ID, name and email. Each new student gets an invitation email.'),
+    ('presenter', '/demo/inbox', 'N19 · The students\' invitations',
+     'One email per student: a link to choose a password, the course name and the join code.'),
+    ('presenter', '/signup?code={nc-code}', 'N20 · A late student joins with the course code',
+     'Rafi Islam registered late: he signs up with rafi.islam@demo.example and the course join code.'),
+    ('presenter', '/demo/inbox', 'N21 · He confirms his email', 'Open his confirmation email and confirm the address.'),
+    ('teacher', '/teacher/students', 'N22 · The teacher approves him', 'He is waiting for approval at the top of Students: Approve.'),
+    ('teacher', '/teacher/announcements', 'N23 · A welcome message to the class',
+     'Write a short welcome, tick "Also email it to the students" and post it.'),
+    ('teacher', '/teacher/announcements/{nc-ann}/delivery', 'N24 · Did it reach every student?',
+     'Per student: delivered, failed or no email address, and the count, for example "11 of 11 delivered".'),
+])
+NEWCOURSE = ('newcourse',)
+
 TOKEN = re.compile(r'\{([a-z-]+)(?::([a-z0-9.]+))?\}')
+
+
+def resolve_newcourse(db, env, path):
+    """Fill in {nc-course}, {nc-code} and {nc-ann} for the new-course journey; a missing item leads to its list page."""
+    from sqlalchemy import select
+
+    from ..models import Announcement
+    from . import newcourse as NC
+    c = NC.course(db, env) if env else None
+    if '{' not in path:
+        return path
+    if c is None:
+        return '/admin/demo#newcourse'
+    if '{nc-ann}' in path:
+        a = db.scalar(select(Announcement.id).where(Announcement.course_id == c.id, Announcement.send_email.is_(True))
+                      .order_by(Announcement.id.desc()))
+        if a is None:
+            return '/teacher/announcements'
+        path = path.replace('{nc-ann}', str(a))
+    return path.replace('{nc-course}', str(c.id)).replace('{nc-code}', c.join_code or '')
 
 
 def step(journey, n):

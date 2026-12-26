@@ -42,7 +42,7 @@ def allowed(to):
     return not config.MAIL_ALLOWLIST or to.lower() in config.MAIL_ALLOWLIST
 
 
-COURSE_TEMPLATES = {'announcement', 'digest', 'results', 'team_invite', 'reminder', 'notice', 'message', 'reply', 'dm'}
+COURSE_TEMPLATES = {'announcement', 'digest', 'results', 'team_invite', 'reminder', 'notice', 'message', 'reply', 'dm', 'course_invite'}
 
 
 def course_band(template, ctx):
@@ -109,9 +109,10 @@ def record(to, subject, template, status, error=None):
 
 
 DEMO_DOMAIN = '@demo.example'
+DEMO_CAPTURED = 'demo address: captured in the demo inbox, not sent'
 
 
-def capture_demo(to, subject, template, **ctx):
+def capture_demo(to, subject, template, tag=None, **ctx):
     """2.4: mail for a demo persona is stored in the demo inbox. Returns True when the address belongs to the demo (it is then never
     sent): an account of a demo environment, or any address at the reserved demo domain (second guard)."""
     from .db import SessionLocal
@@ -126,29 +127,31 @@ def capture_demo(to, subject, template, **ctx):
             db.add(DemoMail(demo_env_id=u.demo_env_id, to_user_id=u.id, to_addr=to, from_name=ctx.get('from_name') or config.MAIL_FROM_NAME,
                             subject=subject[:300], text=text, template=template[:40]))
             db.commit()
-        record(to, subject, template, 'skipped', 'demo address: captured in the demo inbox, not sent')
+        record(to, subject, tag or template, 'skipped', DEMO_CAPTURED)
         return True
     finally:
         db.close()
 
 
-def send(to, subject, template, **ctx):
-    """Send now (called from the worker). Returns 'sent', 'skipped', 'captured' (demo) or raises."""
-    if capture_demo(to, subject, template, **ctx):
+def send(to, subject, template, tag=None, **ctx):
+    """Send now (called from the worker). Returns 'sent', 'skipped', 'captured' (demo) or raises. tag (2.16.0): what the email log
+    records instead of the template name, e.g. 'ann:12' so an announcement's delivery can be shown per student."""
+    if capture_demo(to, subject, template, tag=tag, **ctx):
         return 'captured'
+    lt = tag or template
     if not config.email_configured():
-        record(to, subject, template, 'failed', 'email not configured')
+        record(to, subject, lt, 'failed', 'email not configured')
         raise EmailNotConfigured()
     if not allowed(to):
         log.warning('mail to %s skipped: not in MAIL_ALLOWLIST', to)
-        record(to, subject, template, 'skipped', 'not in MAIL_ALLOWLIST')
+        record(to, subject, lt, 'skipped', 'not in MAIL_ALLOWLIST')
         return 'skipped'
     try:
         result = _send(to, subject, template, **ctx)
     except Exception as e:
-        record(to, subject, template, 'failed', f'{type(e).__name__}: {e}')
+        record(to, subject, lt, 'failed', f'{type(e).__name__}: {e}')
         raise
-    record(to, subject, template, 'sent')
+    record(to, subject, lt, 'sent')
     return result
 
 

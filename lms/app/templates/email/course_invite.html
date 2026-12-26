@@ -1,0 +1,14 @@
+{% extends 'email/_layout.html' %}
+{% block preheader %}{{ course_code }}: you were added as {{ role }}{% endblock %}
+{% block heading %}{{ course_code }}: {{ course_title }}{% endblock %}
+{% block body %}
+<p style="margin:0 0 10px 0;">Dear {{ name }},</p>
+<p style="margin:0 0 10px 0;">{% if by %}{{ by }} added you{% else %}You were added{% endif %} to <b>{{ course_code }}: {{ course_title }}</b>{% if term %} ({{ term }}){% endif %} as <b>{{ role }}</b>.</p>
+{% if new %}<p style="margin:0 0 10px 0;">An account was made for you. Your username is <b>{{ username }}</b>.</p>
+{% with link=link, label='Choose your password' %}{% include 'email/_button.html' %}{% endwith %}
+<p style="margin:0 0 10px 0;">The link works once, for <b>{{ days }} days</b>.</p>
+{% else %}<p style="margin:0 0 10px 0;">Sign in with your existing account (<b>{{ username }}</b>). The course is in your course list.</p>
+{% with link=link, label='Sign in' %}{% include 'email/_button.html' %}{% endwith %}{% endif %}
+{% if join_code %}<p style="margin:0 0 10px 0;">Course join code: <b>{{ join_code }}</b></p>{% endif %}
+{% endblock %}
+{% block footer_extra %}You get this email because you were added to the course.{% endblock %}

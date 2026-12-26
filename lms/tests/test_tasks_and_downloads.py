@@ -154,7 +154,8 @@ def test_csv_import(db, login):
             ',No Id,noid@gmail.com,,\n')
     r = te.post('/teacher/students/import', files={'file': ('class.csv', data.encode(), 'text/csv')})
     assert r.status_code == 200
-    assert r.text.count('class="pw"') == 2 and 'line 4' in r.text and 'line 5' in r.text and 'line 6' in r.text
+    # 2.16.0: with email working, each new student gets an invitation email instead of a password on screen
+    assert '2 invitation emails sent' in r.text and 'class="pw"' not in r.text and 'line 4' in r.text and 'line 5' in r.text and 'line 6' in r.text
     rahim = db.query(User).filter_by(username='rahim@gmail.com').one()
     assert rahim.team == 'red' and rahim.must_change_password and rahim.student_id == 'CE21001'
     bad = te.post('/teacher/students/import', files={'file': ('x.csv', b'id,name\n1,x\n', 'text/csv')})

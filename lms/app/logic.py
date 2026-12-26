@@ -303,7 +303,8 @@ def cid():
 
 
 def tasks_for(db: Session, user: User):
-    q = select(Task).where(Task.course_id == cid(), Task.active.is_(True), or_(
+    from .models import now
+    q = select(Task).where(Task.course_id == cid(), Task.active.is_(True), or_(Task.opens_at.is_(None), Task.opens_at <= now()), or_(
         Task.target == 'all',
         (Task.target == 'team') & (Task.target_team == user.team) & (Task.target_team.is_not(None)),
         (Task.target == 'student') & (Task.target_user_id == user.id)))
@@ -311,6 +312,9 @@ def tasks_for(db: Session, user: User):
 
 
 def task_visible(task: Task, user: User):
+    from .models import now
+    if task.opens_at and task.opens_at > now():                # 2.16.0: not released yet
+        return False
     return task.active and task.course_id == cid() and (task.target == 'all' or (task.target == 'team' and task.target_team and task.target_team == user.team)
                             or (task.target == 'student' and task.target_user_id == user.id))
 

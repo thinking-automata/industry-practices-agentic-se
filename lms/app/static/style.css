@@ -924,3 +924,4 @@ a.ctl-q{color:var(--attn);border-color:var(--attn)}
 @media (prefers-reduced-motion:no-preference){.ctl-fade{animation:ctlfade .22s ease}.ctl-pointer{transition:left .12s linear}.ctl-seg{transition:filter .2s}.ctl-seg:hover{filter:brightness(1.08)}}
 @keyframes ctlfade{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
 @media (max-width:600px){.ctl{padding:14px 10px 12px}.ctl-card{padding:16px 14px 14px 20px}.ctl-track{margin:0 22px}}
+.plainlist{list-style:none;padding:0;margin:0 0 var(--sp3)} .plainlist li{padding:var(--sp1) 0;border-bottom:1px solid var(--line)}

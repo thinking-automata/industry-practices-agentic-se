@@ -230,10 +230,11 @@ def send_link(user, purpose, raw, pending=False):
 
 
 @router.get('/signup')
-def signup_page(request: Request):
+def signup_page(request: Request, code: str = ''):
     from .. import policy
+    code = ''.join(ch for ch in code.upper() if ch.isalnum())[:16]       # 2.16.0: a link can carry the course join code
     return render(request, 'signup.html', email_ok=config.email_configured(), closed=not policy.get('access')['signup_open'],
-                  domains=_domains_text())
+                  domains=_domains_text(), join_code=code)
 
 
 def _domains_text():
@@ -256,7 +257,12 @@ def signup(request: Request, email: str = Form(''), full_name: str = Form(''), s
 
     def fail(msg):
         return render(request, 'signup.html', status_code=400, email_ok=True, error=msg, domains=_domains_text(), **form)
-    if not email_allowed(email):
+    from ..models import Course as _Course
+    demo_course = db.scalar(select(_Course).where(_Course.join_code == join_code, _Course.demo_env_id.is_not(None))) if join_code else None
+    if demo_course is not None:          # 2.16.0: a demo course's join code: only the reserved demo domain, and the account is a demo one
+        if not email.endswith(mailer.DEMO_DOMAIN):
+            return fail(f'This is a demonstration course: use an address at {mailer.DEMO_DOMAIN[1:]}.')
+    elif not email_allowed(email):
         return fail(f'Use an email address at {_domains_text()}.')
     if not full_name:
         return fail('Write your full name.')
@@ -296,7 +302,8 @@ def signup(request: Request, email: str = Form(''), full_name: str = Form(''), s
     if student_id and db.scalar(select(User).where(User.student_id_default == student_id)):
         return fail('This student ID belongs to another account. Ask your teacher.')
     u = User(username=email, email=email, full_name=full_name, student_id_default=student_id or None, role='student', roles=['student'],
-             password_hash=hash_password(password), must_change_password=False, active=False, approval='pending', email_verified=False)
+             password_hash=hash_password(password), must_change_password=False, active=False, approval='pending', email_verified=False,
+             demo_env_id=demo_course.demo_env_id if demo_course is not None else None)
     prob = password_problem(password, u)
     if prob:
         return fail(prob)

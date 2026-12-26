@@ -214,12 +214,19 @@ def course_staff_add(cid: int, request: Request, email: str = Form(''), name: st
             return back(f'/admin/courses/{cid}', request, 'This email has no account yet: give the person\'s name too.', 'error')
         pw = random_password()
         u = User(username=email, email=email, full_name=name.strip()[:200], role=role, roles=[role], password_hash=hash_password(pw),
-                 must_change_password=True)
+                 must_change_password=True, demo_env_id=c.demo_env_id)       # 2.16.0: a demo course's people belong to the demo
         db.add(u)
         db.flush()
+    elif (u.demo_env_id or None) != (c.demo_env_id or None):
+        return back(f'/admin/courses/{cid}', request, 'Demo accounts and real accounts cannot be mixed in one course.', 'error')
     courses.enrol(db, u, c.id, role)
     audit(db, request, user, 'course_staff_add', f'course:{c.id}', user=u.id, role=role, new_account=pw is not None)
     db.commit()
+    # 2.16.0: the email names the course and the role: a link to choose a password (new account) or to sign in (existing account)
+    from .. import enrolmail
+    if enrolmail.send(db, u, c, role, new=pw is not None, by=user.full_name):
+        return back(f'/admin/courses/{cid}', request, f'{u.full_name} is now {enrolmail.ROLE[role]} in {c.code}. An email with '
+                    + ('a link to choose a password' if pw is not None else 'a sign-in link') + f' went to {u.email}.')
     if pw is not None:
         return _invite_or_show(request, db, user, [(u, pw)], f'/admin/courses/{cid}')
     return back(f'/admin/courses/{cid}', request, f'{u.full_name} is now {role} in {c.code}.')

@@ -74,7 +74,8 @@ def test_excel_roundtrip_review_and_apply(db, login):
     x = a.get('/teacher/course/template.xlsx')
     assert x.status_code == 200 and x.content[:2] == b'PK'
     wb = load_workbook(io.BytesIO(x.content))
-    assert wb.sheetnames == ['Read me', 'Course', 'Weeks', 'Outcomes', 'Assessment', 'About'] and wb['Weeks'].max_row == 15
+    assert wb.sheetnames == ['Read me', 'Course', 'Weeks', 'Outcomes', 'Assessment', 'About', 'Assignments', 'Rubric', 'Peer review',
+                             'Materials', 'Announcement'] and wb['Weeks'].max_row == 15
     buf = io.BytesIO(); wb.save(buf)
     a.post('/teacher/course/import', files={'file': ('same.xlsx', buf.getvalue())}, data={})
     assert 'Nothing: the file matches the current setup.' in a.get('/teacher/course/import').text   # an untouched template changes nothing

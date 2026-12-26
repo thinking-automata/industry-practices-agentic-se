@@ -5,9 +5,9 @@
 <p class="muted">Each criterion has 2 to 5 levels; each level has points, a short label and what it looks like. The total of the chosen levels is scaled to the assignment's {{ t.max_points|num }} marks. Tag a criterion with the course outcomes it shows (for example "CO1, CO3").</p>
 {% if marked %}<div class="note"><b>{{ marked }} submission(s) were already marked with a rubric.</b> Saving changes keeps their scores and the rubric they were marked with; only new marking uses the changed rubric.</div>{% endif %}
 {% if origin %}<p class="note">{{ origin }}</p>{% endif %}
-<p class="small">Start from a template: {% for k, v in starters.items() %}<a class="btn small secondary" href="/teacher/task/{{ t.id }}/rubric?start={{ k }}">{{ v[0] }}</a> {% endfor %}{% if t.rubric %}<a class="btn small secondary" href="/teacher/task/{{ t.id }}/rubric?convert=1">Convert the text rubric</a>{% endif %}</p>
+<p class="small">Start from a template: {% for k, v in starters.items() %}<a class="btn small secondary" href="/teacher/task/{{ t.id }}/rubric?start={{ k }}{% if nxt %}&amp;next={{ nxt|urlencode }}{% endif %}">{{ v[0] }}</a> {% endfor %}{% if t.rubric %}<a class="btn small secondary" href="/teacher/task/{{ t.id }}/rubric?convert=1">Convert the text rubric</a>{% endif %}</p>
 {% if t.rubric %}<details class="card"><summary>The text rubric (read-only)</summary><div class="md taskmd small">{{ t.rubric|md }}</div></details>{% endif %}
-{% if can_edit %}<form method="post" action="/teacher/task/{{ t.id }}/rubric"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% if can_edit %}<form method="post" action="/teacher/task/{{ t.id }}/rubric"><input type="hidden" name="csrf" value="{{ csrf }}">{% if nxt %}<input type="hidden" name="next" value="{{ nxt }}">{% endif %}
 {% for c in rows %}{% set i = loop.index %}<fieldset class="card rubcrit"><legend>Criterion {{ i }}</legend>
 <div class="grid"><div><label for="c{{ i }}_name">Name</label><input type="text" id="c{{ i }}_name" name="c{{ i }}_name" maxlength="120" value="{{ c.name }}"></div>
 <div><label for="c{{ i }}_cos">Course outcomes (optional)</label><input type="text" id="c{{ i }}_cos" name="c{{ i }}_cos" maxlength="60" value="{{ c.cos|join(', ') }}" placeholder="CO1, CO2"></div></div>

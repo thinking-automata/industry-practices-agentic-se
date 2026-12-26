@@ -6,10 +6,10 @@
 
 {% if step == 0 %}
 <div class="grid two">
-<section class="card stepcard"><h2>Step by step</h2><p>Six short blocks: code and title, structure (weeks and their titles), about the course, outcomes, assessment, and finish (course plan PDF, publish to students).</p>
+<section class="card stepcard"><h2>Step by step</h2><p>Ten short blocks: code and title, structure (weeks and their titles), about the course, outcomes, assessment, assignments, rubrics, peer review, materials and a welcome announcement, and finish (course plan PDF, publish to students).</p>
 <p><a class="btn" href="?step=1">Start</a></p></section>
 <section class="card stepcard"><h2>I already have an Excel sheet</h2>
-<p>Download the template. It is already filled with this course's current setup: change what you need, or paste from your own sheet, and upload it. You see every change before it is applied.</p>
+<p>Download the template. It is already filled with this course's current setup: change what you need, or paste from your own sheet, and upload it. It covers everything the steps do, including assignments, rubrics, peer review, materials and the first announcement. You see every change before it is applied.</p>
 <p><a class="btn secondary" href="/teacher/course/template.xlsx">Download the template (.xlsx)</a></p>
 <form method="post" action="/teacher/course/import" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}">
 <label for="xf">Upload the filled template</label><input id="xf" type="file" name="file" accept=".xlsx" required>
@@ -61,13 +61,70 @@
 <tr><th>Total</th><th>{{ weights|sum(attribute='weight')|num }}%</th><th><span class="sr-only">{{ _('Actions') }}</span></th></tr></table>
 <p class="stepnav"><a class="btn secondary" href="?step=4">Back</a> <a class="btn secondary" href="/teacher/weights">Change the weighting</a> <a class="btn secondary" href="/teacher/tasks">Add or edit assignments</a> <a class="btn" href="?step=6">Continue</a></p></section>
 
+{% elif step == 6 %}
+<section class="card stepcard"><h2>6 · Assignments</h2><p class="small muted">Each assignment: when students see it, when it is due, the marks, individual or team work, and which part of the weighting it counts towards.</p>
+{% if tasks %}<table class="stack"><thead><tr><th scope="col">Assignment</th><th scope="col" class="num">{{ st.unit or 'Week' }}</th><th scope="col">Due</th><th scope="col" class="num">Marks</th><th scope="col">Work</th></tr></thead><tbody>
+{% for t in tasks %}<tr><td data-label="Assignment"><a href="/teacher/task/{{ t.id }}">{{ t.title }}</a></td><td data-label="{{ st.unit or 'Week' }}" class="num">{{ t.week or '–' }}</td><td data-label="Due">{{ t.due_at|dt if t.due_at else '–' }}</td><td data-label="Marks" class="num">{{ t.max_points|num }}</td><td data-label="Work">{{ 'Team' if t.work == 'team' else 'Individual' }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="muted">No assignments yet.</p>{% endif %}
+<details class="addform"{% if not tasks %} open{% endif %}><summary class="btn secondary">Add an assignment</summary>
+<form method="post" action="/teacher/tasks"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="next" value="/teacher/course/guided?step=6"><input type="hidden" name="target" value="all">
+<div class="grid"><div><label for="g_title">Title</label><input id="g_title" name="title" required maxlength="300">
+<label for="g_week">{{ st.unit or 'Week' }}</label><select id="g_week" name="week"><option value="">None</option>{% for w in units() %}<option value="{{ w }}">{{ unit(w) }}</option>{% endfor %}</select>
+<label for="g_cat">Counts towards</label><select id="g_cat" name="category">{% for k, label in categories %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
+<label for="g_work">Work</label><select id="g_work" name="work"><option value="individual">Individual: each student submits</option><option value="team">Team: one submission per team</option></select></div>
+<div><label for="g_open">Students see it from (empty: now)</label><input id="g_open" type="datetime-local" name="opens_at">
+<label for="g_due">Due</label><input id="g_due" type="datetime-local" name="due_at">
+<label for="g_pts">Out of (marks)</label><input id="g_pts" type="number" name="max_points" value="10" min="0" step="0.5">
+<label for="g_late">Late work</label><select id="g_late" name="late_policy"><option value="allow">Accept, mark as late</option><option value="penalty">Accept with a penalty</option><option value="block">Do not accept</option></select>
+<label class="plain"><input type="checkbox" name="allow_files" value="1" checked> Students upload files (untick for text only)</label></div></div>
+<label for="g_desc">Instructions</label><textarea id="g_desc" name="description" rows="4"></textarea>
+<p><button class="btn">Add the assignment</button></p></form></details>
+<p class="stepnav"><a class="btn secondary" href="?step=5">Back</a> <a class="btn" href="?step=7">Continue</a></p></section>
+
+{% elif step == 7 %}
+<section class="card stepcard"><h2>7 · Rubrics</h2><p class="small muted">A rubric per assignment: criteria with 2 to 5 levels each. Start from a template (report, project, presentation) and change it. Students see it unless you hide it.</p>
+{% if tasks %}<ul class="plainlist">{% for t in tasks %}<li><b>{{ t.title }}</b>: {% if t.rubric_data %}{{ t.rubric_data.criteria|length }} criteria <a class="btn small secondary" href="/teacher/task/{{ t.id }}/rubric?next=/teacher/course/guided%3Fstep%3D7">Change</a>{% else %}<span class="muted">no rubric yet</span> <a class="btn small" href="/teacher/task/{{ t.id }}/rubric?next=/teacher/course/guided%3Fstep%3D7">Make the rubric</a>{% endif %}</li>{% endfor %}</ul>
+{% else %}<p class="muted">Add assignments first (step 6).</p>{% endif %}
+<p class="stepnav"><a class="btn secondary" href="?step=6">Back</a> <a class="btn" href="?step=8">Continue</a></p></section>
+
+{% elif step == 8 %}
+<section class="card stepcard"><h2>8 · Peer review</h2><p class="small muted">A window in which students rate each teammate (or their team, themselves, the course). Ratings never become marks by themselves.</p>
+{% if forms %}<ul class="plainlist">{% for f in forms %}<li><a href="/teacher/feedback-forms/{{ f.id }}">{{ f.title }}</a> · {{ f.opens_at|dt if f.opens_at else 'open now' }} – {{ f.closes_at|dt if f.closes_at else 'no end' }}</li>{% endfor %}</ul>{% else %}<p class="muted">No peer review window yet.</p>{% endif %}
+{% if peer_on %}<details class="addform"{% if not forms %} open{% endif %}><summary class="btn secondary">Add a peer review window</summary>
+<form method="post" action="/teacher/feedback-forms"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="next" value="/teacher/course/guided?step=8">
+<div class="grid"><div><label for="p_title">Title</label><input id="p_title" name="title" required maxlength="200" value="{{ ('Peer review: ' ~ tasks[0].title) if tasks else 'Peer review' }}">
+<label for="p_kind">Who is rated</label><select id="p_kind" name="kind"><option value="peer">Each teammate</option><option value="team">The team as a whole</option><option value="self">Themselves</option><option value="course">The course</option></select>
+<label for="p_week">{{ st.unit or 'Week' }}</label><select id="p_week" name="week"><option value="">None</option>{% for w in units() %}<option value="{{ w }}">{{ unit(w) }}</option>{% endfor %}</select></div>
+<div><label for="p_open">Opens</label><input id="p_open" type="datetime-local" name="opens_at"><label for="p_close">Closes</label><input id="p_close" type="datetime-local" name="closes_at">
+<label class="plain"><input type="checkbox" name="anonymous" value="1" checked> Anonymous to the person rated</label><input type="hidden" name="recipient_view" value="summary"></div></div>
+<label for="p_dims">Rating items (one per line, rated 1 to 5)</label><textarea id="p_dims" name="dimensions" rows="3">Contribution to the work
+Communication
+Reliability</textarea>
+<label for="p_prompts">Written questions (one per line)</label><textarea id="p_prompts" name="prompts" rows="2">What did this teammate do well?
+What could they do better next time?</textarea>
+<p><button class="btn">Add the window</button></p></form></details>
+{% else %}<p class="note small">Peer feedback is switched off for this course (it needs Teams): turn it on in <a href="/teacher/course">Course setup</a>.</p>{% endif %}
+<p class="stepnav"><a class="btn secondary" href="?step=7">Back</a> <a class="btn" href="?step=9">Continue</a></p></section>
+
+{% elif step == 9 %}
+<section class="card stepcard"><h2>9 · Materials and welcome</h2><p class="small muted">Files and links per {{ (st.unit or 'Week')|lower }} (slides, readings, videos), and the first announcement students see when they join.</p>
+<h3>Materials</h3>{% if res %}<ul class="plainlist">{% for r in res %}<li>{{ unit(r.week) }} · {{ r.title }}{% if r.required %} <span class="badge">required</span>{% endif %}</li>{% endfor %}</ul>{% else %}<p class="muted">No materials yet.</p>{% endif %}
+<p><a class="btn secondary" href="/teacher/materials">Add files and links</a></p>
+<h3>Welcome announcement</h3>{% if anns %}<ul class="plainlist">{% for a in anns %}<li>{{ a.title }} · {{ a.created_at|dt }}</li>{% endfor %}</ul>{% endif %}
+<form method="post" action="/teacher/announcements"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="next" value="/teacher/course/guided?step=9"><input type="hidden" name="target" value="all">
+<label for="w_title">Title</label><input id="w_title" name="title" required maxlength="200" value="Welcome to {{ c.code }}">
+<label for="w_body">Message</label><textarea id="w_body" name="body" rows="4" required>Welcome to {{ c.title }}. The course plan, the first week's materials and the assignments are in the LMS. See you in the first class.</textarea>
+<p class="small muted">Posted now; to email it, send it from Announcements once students have joined, and see who received it.</p>
+<p><button class="btn">Post the announcement</button></p></form>
+<p class="stepnav"><a class="btn secondary" href="?step=8">Back</a> <a class="btn" href="?step={{ finish }}">Continue</a></p></section>
+
 {% else %}
-<section class="card stepcard"><h2>6 · Finish</h2>
+<section class="card stepcard"><h2>{{ finish }} · Finish</h2>
 <p>Download the course plan to check it. When it looks right, publish it: students then get a "Course plan (PDF)" button on their Course page.</p>
 <p><a class="btn" href="/teacher/course/plan.pdf">Download the course plan (PDF)</a> <a class="btn secondary" href="/teacher/course/template.xlsx">Download as Excel</a></p>
-<form method="post" action="/teacher/course/plan/publish"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="next" value="/teacher/course/guided?step=6">
+<form method="post" action="/teacher/course/plan/publish"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="next" value="/teacher/course/guided?step={{ finish }}">
 {% if published %}<p class="note small">Published: students can download the course plan.</p><input type="hidden" name="publish" value="0"><button class="btn secondary small">Hide it from students</button>
 {% else %}<input type="hidden" name="publish" value="1"><button class="btn small">Publish the course plan to students</button>{% endif %}</form>
-<p class="stepnav"><a class="btn secondary" href="?step=5">Back</a> <a class="btn secondary" href="/teacher/course">All course settings</a> <a class="btn secondary" href="/teacher">Dashboard</a></p></section>
+<p class="stepnav"><a class="btn secondary" href="?step=9">Back</a> <a class="btn secondary" href="/teacher/students">Add students</a> <a class="btn secondary" href="/teacher/course">All course settings</a> <a class="btn secondary" href="/teacher">Dashboard</a></p></section>
 {% endif %}
 {% endblock %}

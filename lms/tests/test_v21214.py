@@ -48,7 +48,7 @@ def test_s1_signup_never_carries_or_applies_a_password(db, login):
     assert (u.password_hash, u.active, u.approval) == before                    # the sign-up changed nothing
     toks = list(db.scalars(select(EmailToken).where(EmailToken.user_id == u.id)))
     assert toks and all('password_hash' not in (t.payload or {}) for t in toks)
-    assert {t.purpose for t in toks} == {'setup'}
+    assert {t.purpose for t in toks if not (t.payload or {}).get('invite')} == {'setup'}     # 2.16.0: the import's invitation is apart
     link = link_from(mailer.OUTBOX[-1])
     assert mailer.OUTBOX[-1]['To'] == 'rahim@gmail.com'
     # a mail scanner opening the link changes nothing; the attacker's password never works

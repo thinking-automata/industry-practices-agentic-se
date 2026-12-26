@@ -174,25 +174,47 @@ async def save_marks(tid: int, request: Request, user=Depends(require_staff), db
 def announcements_page(request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
     items = list(db.scalars(select(Announcement).where(Announcement.course_id == cid()).order_by(Announcement.created_at.desc()).limit(100)))
     teams = sorted({u.team for u in db.scalars(select(User).where(User.with_role('student'))) if u.team})
-    return render(request, 'teacher/announcements.html', user=user, items=items, teams=teams, email_ok=config.email_configured())
+    from .. import delivery
+    from ..models import Course
+    c = db.get(Course, cid())
+    sent = {a.id: delivery.report(db, a)[2:] for a in items if a.send_email}      # 2.16.0: "28 of 28 delivered"
+    return render(request, 'teacher/announcements.html', user=user, items=items, teams=teams, sent=sent,
+                  email_ok=config.email_configured() or bool(c and c.demo_env_id))
+
+
+@router.get('/announcements/{aid}/delivery')
+def announce_delivery(aid: int, request: Request, user=Depends(require_staff), db: Session = Depends(get_db)):
+    """2.16.0: per student, whether the announcement's email arrived."""
+    from .. import delivery
+    a = scoped(db, Announcement, aid)
+    if not a:
+        raise HTTPException(404)
+    rows, counts, delivered, total = delivery.report(db, a)
+    return render(request, 'teacher/announcement_delivery.html', user=user, a=a, rows=rows, counts=counts, delivered=delivered, total=total,
+                  label=delivery.LABEL)
 
 
 @router.post('/announcements')
 def announce(request: Request, title: str = Form(''), body: str = Form(''), target: str = Form('all'), team: str = Form(''),
-             send_email: str = Form(''), user=Depends(require_staff), db: Session = Depends(get_db)):
+             send_email: str = Form(''), next: str = Form(''), user=Depends(require_staff), db: Session = Depends(get_db)):
     if not title.strip() or not body.strip():
         return back('/teacher/announcements', request, 'Write a title and a message.', 'error')
     if target not in ('all', 'team') or (target == 'team' and not team.strip()):
         return back('/teacher/announcements', request, 'Choose everyone or a team.', 'error')
+    from ..models import Course
+    c = db.get(Course, cid())
     a = Announcement(course_id=cid(), title=title.strip()[:200], body=body.strip()[:10000], target=target, target_team=team.strip() if target == 'team' else None,
-                     send_email=bool(send_email) and config.email_configured(), created_by=user.id)
+                     send_email=bool(send_email) and (config.email_configured() or bool(c and c.demo_env_id)), created_by=user.id)
     db.add(a)
     db.flush()
     audit(db, request, user, 'announcement', f'announcement:{a.id}', audience=target, team=a.target_team, email=a.send_email)
     db.commit()
     if a.send_email:
         jobs.enqueue('app.tasks.announce', a.id)
-    return back('/teacher/announcements', request, 'Announcement posted' + (' and queued for email.' if a.send_email else '.'))
+    from ..web import guided_next
+    if a.send_email and not guided_next(next):        # 2.16.0: straight to who received it
+        return back(f'/teacher/announcements/{a.id}/delivery', request, 'Announcement posted and emailed to the class.')
+    return back(guided_next(next) or '/teacher/announcements', request, 'Announcement posted' + (' and queued for email.' if a.send_email else '.'))
 
 
 @router.post('/announcements/{aid}/toggle')

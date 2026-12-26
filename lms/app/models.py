@@ -414,6 +414,8 @@ class Task(Base):
     target_team: Mapped[str | None] = mapped_column(String(60))
     target_user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'))
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    opens_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))   # 2.16.0: students see it from this time (empty: now)
+    work: Mapped[str] = mapped_column(String(10), default='individual', server_default='individual')   # 2.16.0: individual | team
     late_policy: Mapped[str] = mapped_column(String(10), default='allow')  # allow | penalty | block
     late_penalty: Mapped[int] = mapped_column(Integer, default=0)          # percent off when late_policy = penalty
     max_points: Mapped[float] = mapped_column(Float, default=10)

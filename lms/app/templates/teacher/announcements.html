@@ -9,7 +9,7 @@
 <label class="plain"><input type="checkbox" name="send_email" value="1" {{ '' if email_ok else 'disabled' }}> Also email it to the students{% if not email_ok %} (email not configured){% endif %}</label>
 <p><button class="btn">Post announcement</button></p></form>
 {% for a in items %}<div class="announce"><h3>{{ a.title }}{% if not a.active %} <span class="badge">hidden</span>{% endif %}</h3><div class="prewrap">{{ a.body }}</div>
-<div class="muted small">{{ a.author.full_name if a.author else '' }} · {{ a.created_at|dt }} · {{ 'everyone' if a.target == 'all' else 'team ' ~ a.target_team }}{% if a.send_email %} · email {{ 'sent ' ~ (a.emailed_at|dt) if a.emailed_at else 'queued' }}{% endif %}
+<div class="muted small">{{ a.author.full_name if a.author else '' }} · {{ a.created_at|dt }} · {{ 'everyone' if a.target == 'all' else 'team ' ~ a.target_team }}{% if a.send_email %} · email {{ 'sent ' ~ (a.emailed_at|dt) if a.emailed_at else 'queued' }} · <a href="/teacher/announcements/{{ a.id }}/delivery">{{ sent[a.id][0] }} of {{ sent[a.id][1] }} delivered</a>{% endif %}
 <form class="inline" method="post" action="/teacher/announcements/{{ a.id }}/toggle"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn">{{ 'Hide' if a.active else 'Show again' }}</button></form></div></div>
 {% else %}<p class="muted">No announcements yet.</p>{% endfor %}
 {% endblock %}
